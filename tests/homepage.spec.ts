@@ -98,7 +98,7 @@ test('homepage uses white branding, only the official artwork in the hero and no
     '/images/elc-block-l-hires.png',
     '/images/elc-block-c-hires.png',
   ])
-  await expect(page.locator('article .centre-photographs img')).toHaveCount(3)
+  await expect(page.locator('article .centre-photographs img')).toHaveCount(6)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Experiential Learning Centre, TIET, Patiala',
   )
@@ -229,6 +229,12 @@ test('photographs open a keyboard-accessible viewer and restore focus when close
   await page.keyboard.press('ArrowRight')
   await expect(viewer.getByRole('heading', { name: 'An idea, made real' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByRole('heading', { name: 'Learning the tools' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByRole('heading', { name: 'Designing a robotic arm' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByRole('heading', { name: 'At the workbench' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
   await expect(viewer.getByRole('heading', { name: 'Working together' })).toBeVisible()
   const accessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -241,6 +247,51 @@ test('photographs open a keyboard-accessible viewer and restore focus when close
   await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
   await expect(page.getByRole('dialog')).not.toBeVisible()
   await expect(photograph).toBeFocused()
+})
+
+test('project previews open original artwork with source details and restore keyboard focus', async ({
+  page,
+}) => {
+  const fullSizeRequests: string[] = []
+  page.on('request', (request) => {
+    if (/\/project-[\w-]+(?<!-preview)\.webp$/.test(request.url()))
+      fullSizeRequests.push(request.url())
+  })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/')
+  const projects = page.locator('.project-list')
+  await projects.scrollIntoViewIfNeeded()
+  await expect(projects.locator('img')).toHaveCount(6)
+  await expect(projects.getByText('Faculty-led research', { exact: true })).toBeVisible()
+  expect(fullSizeRequests).toEqual([])
+
+  const poster = page.getByRole('button', { name: 'View poster: Cyclone detection model' })
+  await poster.focus()
+  await page.keyboard.press('Enter')
+  const viewer = page.getByRole('dialog')
+  await expect(viewer.getByRole('heading', { name: 'Cyclone detection model' })).toBeVisible()
+  await expect(viewer.getByText(/Source: ELC centre brief, Cyclone Detection Model/)).toBeVisible()
+  const artwork = viewer.getByRole('img')
+  await expect(artwork).toHaveAttribute('src', '/images/project-cyclone-detection.webp')
+  await expect
+    .poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBe(2500)
+  await expect(viewer.getByRole('link', { name: 'Open full-size poster' })).toHaveAttribute(
+    'href',
+    '/images/project-cyclone-detection.webp',
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze()
+  expect(accessibility.violations.map((item) => item.id)).toEqual([])
+  await page.keyboard.press('ArrowLeft')
+  await expect(
+    viewer.getByRole('heading', { name: 'Autonomous self-balancing robot' }),
+  ).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(viewer).not.toBeVisible()
+  await expect(poster).toBeFocused()
 })
 
 test('learning areas reveal practical information with keyboard activation', async ({ page }) => {

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import RotatingLogo from '../components/RotatingLogo'
 import PhotoGallery from '../components/PhotoGallery'
+import ProjectShowcase from '../components/ProjectShowcase'
 import Reveal from '../components/Reveal'
-import { leaders, learningAreas, learningJourney, projects, portalUrl } from '../content'
+import { leaders, learningAreas, learningJourney, portalUrl } from '../content'
 
 export default function HomePage() {
   return (
@@ -119,18 +120,13 @@ export default function HomePage() {
         <Reveal className="project-layout layout-row">
           <div className="reading-label">
             <h2>Projects developed at ELC</h2>
-            <p className="side-note">Engineering applied to mobility, automation and healthcare.</p>
+            <p className="side-note">
+              Student teams, summer internships and faculty-led work, captured in photographs and
+              project posters.
+            </p>
           </div>
           <div>
-            <div className="project-list">
-              {projects.map((project) => (
-                <div className="project" key={project.name}>
-                  <p className="eyebrow">{project.field}</p>
-                  <h3>{project.name}</h3>
-                  <p>{project.description}</p>
-                </div>
-              ))}
-            </div>
+            <ProjectShowcase />
             <p className="body-copy project-context">
               The centre’s wider work includes robotic systems, drone projects, materials-testing
               machines and support systems for the Thapar Satellite Project.
