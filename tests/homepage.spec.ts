@@ -112,17 +112,14 @@ test('navigation leads to the introduction and existing portal destinations', as
   await expect(page.getByRole('heading', { name: 'About the centre' })).toBeInViewport()
   const expected = [
     ['Sign in', '/signin'],
-    ['Register', '/signin?tab=signup'],
+    ['Register', '/register'],
     ['Activities', '/activities'],
-    ['Explore student teams', '/teams'],
-    ['View activities and proofs', '/activities'],
-    ['Verify a credential', '/verify'],
+    ['Explore student teams', 'https://elc-portal.pages.dev/teams'],
+    ['View activities', '/activities'],
+    ['Verify a credential', 'https://elc-portal.pages.dev/verify'],
   ]
   for (const [name, path] of expected)
-    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute(
-      'href',
-      `https://elc-portal.pages.dev${path}`,
-    )
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
 })
 
 test('mobile and tablet layouts fit the screen with directly accessible navigation', async ({
