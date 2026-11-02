@@ -3,38 +3,72 @@ import AxeBuilder from '@axe-core/playwright'
 
 const letters = ['E', 'L', 'C']
 
+type SpinObservation = {
+  order: string[]
+  overlap: boolean
+  stationary: boolean
+  finished: boolean
+  samples: Record<string, number>
+}
+
 test('blue blocks spin E, then L, then C around their own axes', async ({ page }) => {
   await page.goto('/')
   const mark = page.getByRole('button', { name: /ELC logo. Spin the blue blocks/ })
-  const rotation = (letter: string) =>
-    page
-      .locator(`[data-letter="${letter}"]`)
-      .evaluate((el) => Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m23))
-  const stationary = page.locator('.logo-object, .logo-caption')
-  const initial = await stationary.evaluateAll((elements) =>
-    elements.map((el) => getComputedStyle(el).transform),
-  )
+  // Observe every rendered frame so short spins cannot fall between test polls.
+  await page.evaluate(() => {
+    const observation: SpinObservation = {
+      order: [],
+      overlap: false,
+      stationary: true,
+      finished: false,
+      samples: { E: 0, L: 0, C: 0 },
+    }
+    ;(window as Window & { spinObservation: SpinObservation }).spinObservation = observation
+    const panels = Array.from(document.querySelectorAll('.spin-letter'))
+    const stationary = Array.from(document.querySelectorAll('.logo-object, .logo-caption'))
+    const initial = stationary.map((el) => getComputedStyle(el).transform)
+    function observe() {
+      const active = panels
+        .filter((el) => {
+          const matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform)
+          return Math.abs(matrix.m23) + Math.abs(matrix.m33 - 1) > 0.02
+        })
+        .map((el) => el.getAttribute('data-letter')!)
+      if (active.length > 1) observation.overlap = true
+      for (const letter of active) {
+        observation.samples[letter] += 1
+        if (observation.order.at(-1) !== letter) observation.order.push(letter)
+      }
+      if (stationary.some((el, index) => getComputedStyle(el).transform !== initial[index]))
+        observation.stationary = false
+      if (observation.order.length >= 3 && active.length === 0) {
+        observation.finished = true
+        return
+      }
+      requestAnimationFrame(observe)
+    }
+    requestAnimationFrame(observe)
+  })
   await mark.hover()
   // Repeated activation while playing must not overlap or restart the sequence.
   await mark.click()
-  for (const letter of letters) {
-    await expect.poll(() => rotation(letter)).toBeGreaterThan(0.1)
-    for (const other of letters.filter((other) => other !== letter))
-      expect(await rotation(other)).toBeLessThan(0.001)
-    expect(
-      await stationary.evaluateAll((elements) =>
-        elements.map((el) => getComputedStyle(el).transform),
-      ),
-    ).toEqual(initial)
-  }
-  await expect
-    .poll(async () => Math.max(...(await Promise.all(letters.map(rotation)))))
-    .toBeLessThan(0.001)
+  const observations = () =>
+    page.evaluate(() => (window as Window & { spinObservation: SpinObservation }).spinObservation)
+  await expect.poll(async () => (await observations()).finished).toBe(true)
+  const result = await observations()
+  expect(result.order).toEqual(letters)
+  expect(result.overlap).toBe(false)
+  expect(result.stationary).toBe(true)
+  for (const letter of letters) expect(result.samples[letter]).toBeGreaterThan(2)
   await page.waitForTimeout(150)
   await page.mouse.move(4, 100)
   await mark.focus()
   await page.keyboard.press('Enter')
-  await expect.poll(() => rotation('E')).toBeGreaterThan(0.1)
+  const rotation = (letter: string) =>
+    page
+      .locator(`[data-letter="${letter}"]`)
+      .evaluate((el) => Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m23))
+  await expect.poll(() => rotation('E'), { intervals: [20, 30, 50] }).toBeGreaterThan(0.1)
   expect(await rotation('L')).toBeLessThan(0.001)
   expect(await rotation('C')).toBeLessThan(0.001)
 })
@@ -95,7 +129,7 @@ test('mobile and tablet layouts fit the screen with directly accessible navigati
   page,
 }) => {
   await page.goto('/')
-  for (const width of [280, 320, 390, 600, 768, 1024]) {
+  for (const width of [280, 320, 390, 600, 768, 1024, 1440, 1920, 2560]) {
     await page.setViewportSize({ width, height: 844 })
     await page.evaluate(() => scrollTo(0, 0))
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
@@ -164,4 +198,65 @@ test('all local images load and desktop and mobile pass automated accessibility 
     ).toEqual([])
   }
   expect(errors).toEqual([])
+})
+
+test('hero fills the viewport and the page uses wide desktop screens', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  for (const width of [390, 1440, 2560]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.goto('/')
+    const hero = await page.locator('.hero').boundingBox()
+    const article = await page.locator('.reading-page').boundingBox()
+    expect(Math.abs(hero!.y + hero!.height - 1000)).toBeLessThan(2)
+    expect(article!.width).toBe(width)
+    expect(article!.y).toBeGreaterThanOrEqual(999)
+  }
+})
+
+test('photographs open a keyboard-accessible viewer and restore focus when closed', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const photograph = page.getByRole('button', { name: 'View photograph: Working together' })
+  await photograph.click()
+  const viewer = page.getByRole('dialog')
+  await expect(viewer).toBeVisible()
+  const backgroundScroll = await page.evaluate(() => scrollY)
+  await page.mouse.move(5, 400)
+  await page.mouse.wheel(0, 600)
+  await page.waitForTimeout(120)
+  expect(await page.evaluate(() => scrollY)).toBe(backgroundScroll)
+  await expect(viewer.getByRole('heading', { name: 'Working together' })).toBeVisible()
+  await viewer.getByRole('button', { name: 'Next', exact: true }).click()
+  await expect(viewer.getByRole('heading', { name: 'Learning with mentors' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByRole('heading', { name: 'An idea, made real' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByRole('heading', { name: 'Working together' })).toBeVisible()
+  const accessibility = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+    .analyze()
+  expect(accessibility.violations.map((item) => item.id)).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(viewer).not.toBeVisible()
+  await expect(photograph).toBeFocused()
+  await photograph.click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await expect(photograph).toBeFocused()
+})
+
+test('learning areas reveal practical information with keyboard activation', async ({ page }) => {
+  await page.goto('/')
+  const robotics = page.locator('.learning-area').first()
+  const summary = robotics.locator('summary')
+  await summary.focus()
+  await summary.press('Enter')
+  await expect(robotics).toHaveAttribute('open', '')
+  await expect(robotics.getByText(/students design and assemble an arm/)).toBeVisible()
+  await expect(robotics.getByText('Tools and exposure')).toBeVisible()
+  await summary.press('Space')
+  await expect(robotics).not.toHaveAttribute('open', '')
+  await expect(robotics.getByText(/students design and assemble an arm/)).not.toBeVisible()
+  await expect(page.getByRole('heading', { name: 'THAR-EV', exact: true })).toHaveCount(1)
 })

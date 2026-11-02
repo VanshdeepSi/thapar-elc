@@ -1,18 +1,7 @@
 import { animate, motion, useMotionValue } from 'framer-motion'
 import type { AnimationPlaybackControls } from 'framer-motion'
-import { useEffect, useRef, useSyncExternalStore } from 'react'
-
-const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
-
-function subscribeToMotionPreference(onChange: () => void) {
-  const query = window.matchMedia(reducedMotionQuery)
-  query.addEventListener('change', onChange)
-  return () => query.removeEventListener('change', onChange)
-}
-
-function getMotionPreference() {
-  return window.matchMedia(reducedMotionQuery).matches
-}
+import { useEffect, useRef } from 'react'
+import useReducedMotion from '../hooks/useReducedMotion'
 
 // Coordinates are taken directly from the 544 × 291 official raster artwork.
 const panels = [
@@ -22,7 +11,7 @@ const panels = [
 ]
 
 export default function RotatingLogo() {
-  const reduced = useSyncExternalStore(subscribeToMotionPreference, getMotionPreference, () => true)
+  const reduced = useReducedMotion()
   const e = useMotionValue(0)
   const l = useMotionValue(0)
   const c = useMotionValue(0)
