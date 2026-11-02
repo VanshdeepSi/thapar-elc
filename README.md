@@ -23,7 +23,7 @@ A sticky institutional header, a thin reading-progress line and short, one-time 
 
 Account pages are **frontend-only**, as requested. Password visibility controls work, submissions validate the fields and clearly report that account access is coming soon. No credentials are sent or persisted and no accounts or sessions are simulated.
 
-All pages share the institutional header/footer and use the approved white, navy and red styling without SVGs. Vercel rewrites allow direct page visits and reloads on the SPA routes.
+All pages share the institutional header/footer and use the approved white, navy and red styling without SVGs. Vercel rewrites allow direct page visits and reloads on the SPA routes. The fallback targets `/index.html`; `cleanUrls` is left disabled so Vercel can resolve that target.
 
 ## Content and assets
 
