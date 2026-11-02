@@ -25,6 +25,18 @@ Manrope and IBM Plex Mono are self-hosted Google Fonts, licensed under the SIL O
 
 This project implements the homepage only. It includes no backend, login, or content management service.
 
+## Deployment
+
+The project is hosted on [Vercel](https://elc-jade.vercel.app) and connected to the private GitHub repository `ATHRVAGGARAWAL/elc`. Pushes to `main` trigger production deployments.
+
+The custom domain is `elc.athrv.dev`. Its DNS is managed by Cloudflare and requires the following record:
+
+| Type  | Name | Target                              | Proxy status |
+| ----- | ---- | ----------------------------------- | ------------ |
+| CNAME | elc  | 9ae3ea6bf59b7e00.vercel-dns-017.com | DNS only     |
+
+Vercel builds the Vite application with `npm run build` and serves the `dist` directory. No runtime environment variables are required.
+
 ## Verification
 
 ```sh
