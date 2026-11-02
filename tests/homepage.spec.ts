@@ -93,10 +93,10 @@ test('homepage uses white branding, only the official artwork in the hero and no
     .locator('.hero img')
     .evaluateAll((images) => images.map((img) => img.getAttribute('src')))
   expect(sources).toEqual([
-    '/images/elc-logo-caption.png',
-    '/images/elc-block-e.png',
-    '/images/elc-block-l.png',
-    '/images/elc-block-c.png',
+    '/images/elc-logo-caption-hires.png',
+    '/images/elc-block-e-hires.png',
+    '/images/elc-block-l-hires.png',
+    '/images/elc-block-c-hires.png',
   ])
   await expect(page.locator('article .centre-photographs img')).toHaveCount(3)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(

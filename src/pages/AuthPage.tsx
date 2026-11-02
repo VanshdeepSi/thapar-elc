@@ -123,10 +123,10 @@ export default function AuthPage({ mode }: { mode: Mode }) {
       <div className="auth-brand">
         <Link className="auth-logo" to="/" aria-label="ELC home">
           <img
-            src="/images/elc-logo.png"
+            src="/images/elc-logo-hires.png"
             alt="Experiential Learning Centre, TIET, Patiala"
-            width="544"
-            height="291"
+            width="2176"
+            height="1164"
           />
         </Link>
         <h2>Hands-on engineering at Thapar.</h2>

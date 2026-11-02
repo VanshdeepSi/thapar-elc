@@ -3,7 +3,7 @@ import type { AnimationPlaybackControls } from 'framer-motion'
 import { useEffect, useRef } from 'react'
 import useReducedMotion from '../hooks/useReducedMotion'
 
-// Coordinates are taken directly from the 544 × 291 official raster artwork.
+// Logical coordinates follow the original 544 × 291 artwork; PNGs render at 4× resolution.
 const panels = [
   { letter: 'E', x: 34, y: 32, width: 145, height: 173 },
   { letter: 'L', x: 194, y: 27, width: 134, height: 179 },
@@ -72,10 +72,10 @@ export default function RotatingLogo() {
       <span className="logo-object" aria-hidden="true">
         <img
           className="logo-caption"
-          src="/images/elc-logo-caption.png"
+          src="/images/elc-logo-caption-hires.png"
           alt=""
-          width="544"
-          height="291"
+          width="2176"
+          height="1164"
           fetchPriority="high"
         />
         {panels.map((panel, index) => (
@@ -92,10 +92,10 @@ export default function RotatingLogo() {
             <motion.img
               className="spin-letter"
               data-letter={panel.letter}
-              src={`/images/elc-block-${panel.letter.toLowerCase()}.png`}
+              src={`/images/elc-block-${panel.letter.toLowerCase()}-hires.png`}
               alt=""
-              width={panel.width}
-              height={panel.height}
+              width={panel.width * 4}
+              height={panel.height * 4}
               fetchPriority="high"
               style={{ rotateX: rotations[index] }}
             />
