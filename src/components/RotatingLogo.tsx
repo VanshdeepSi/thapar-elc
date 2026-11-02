@@ -1,11 +1,28 @@
-import { animate, motion, useMotionValue, useReducedMotion } from 'framer-motion'
+import { animate, motion, useMotionValue } from 'framer-motion'
 import type { AnimationPlaybackControls } from 'framer-motion'
-import { useEffect, useRef, useState } from 'react'
-import { ArrowRight, Rotate3D } from 'lucide-react'
+import { useEffect, useRef, useSyncExternalStore } from 'react'
 
-export default function RotatingLogo({ motionEnabled }: { motionEnabled: boolean }) {
-  const reduced = useReducedMotion()
-  const enabled = motionEnabled && !reduced
+const reducedMotionQuery = '(prefers-reduced-motion: reduce)'
+
+function subscribeToMotionPreference(onChange: () => void) {
+  const query = window.matchMedia(reducedMotionQuery)
+  query.addEventListener('change', onChange)
+  return () => query.removeEventListener('change', onChange)
+}
+
+function getMotionPreference() {
+  return window.matchMedia(reducedMotionQuery).matches
+}
+
+// Coordinates are taken directly from the 544 × 291 official raster artwork.
+const panels = [
+  { letter: 'E', x: 34, y: 32, width: 145, height: 173 },
+  { letter: 'L', x: 194, y: 27, width: 134, height: 179 },
+  { letter: 'C', x: 349, y: 35, width: 157, height: 174 },
+]
+
+export default function RotatingLogo() {
+  const reduced = useSyncExternalStore(subscribeToMotionPreference, getMotionPreference, () => true)
   const e = useMotionValue(0)
   const l = useMotionValue(0)
   const c = useMotionValue(0)
@@ -13,102 +30,89 @@ export default function RotatingLogo({ motionEnabled }: { motionEnabled: boolean
   const busy = useRef(false)
   const generation = useRef(0)
   const animation = useRef<AnimationPlaybackControls | null>(null)
-  const [activeLetter, setActiveLetter] = useState(-1)
 
   useEffect(() => {
-    if (!enabled) {
-      generation.current += 1
-      animation.current?.stop()
-      busy.current = false
-      e.set(0)
-      l.set(0)
-      c.set(0)
-      setActiveLetter(-1)
-    }
+    // Changing the preference during a spin cancels and restores all panels.
+    generation.current += 1
+    animation.current?.stop()
+    busy.current = false
+    e.set(0)
+    l.set(0)
+    c.set(0)
     return () => {
       generation.current += 1
       animation.current?.stop()
       busy.current = false
     }
-  }, [enabled, e, l, c])
+  }, [reduced, e, l, c])
 
   async function spinLetters() {
-    if (!enabled || busy.current) return
+    if (reduced || busy.current) return
     busy.current = true
     const run = ++generation.current
     try {
-      // Each local axis completes a full roll before the next one starts.
-      for (let index = 0; index < rotations.length; index += 1) {
+      // A block completes its full local-axis spin before the next one begins.
+      for (const rotation of rotations) {
         if (run !== generation.current) return
-        setActiveLetter(index)
-        animation.current = animate(rotations[index], 360, {
+        animation.current = animate(rotation, 360, {
           duration: 0.85,
           ease: [0.45, 0, 0.2, 1],
         })
         await animation.current
         if (run !== generation.current) return
-        rotations[index].set(0)
+        rotation.set(0)
       }
     } finally {
       if (run === generation.current) {
         busy.current = false
         animation.current = null
-        setActiveLetter(-1)
       }
     }
   }
 
   return (
-    <div className="logo-experience">
-      <motion.button
-        type="button"
-        className="logo-stage"
-        aria-label="Spin the ELC letters in order: E, then L, then C. Hover, tap, or press Enter."
-        onPointerEnter={(event) => {
-          if (event.pointerType === 'mouse') void spinLetters()
-        }}
-        onClick={() => void spinLetters()}
-        initial={{ opacity: 0, y: enabled ? 24 : 0 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.9, delay: 0.15 }}
-      >
-        <div className="logo-object" aria-hidden="true">
-          {['E', 'L', 'C'].map((letter, index) => (
-            <div key={letter} className="letter-perspective">
-              <motion.div
-                className={`spin-letter spin-letter-${letter.toLowerCase()}`}
-                data-letter={letter}
-                data-spinning={activeLetter === index ? 'true' : 'false'}
-                style={{ rotateX: enabled ? rotations[index] : 0 }}
-              >
-                {Array.from({ length: 10 }, (_, depth) => (
-                  <span
-                    key={depth}
-                    className="letter-depth"
-                    style={{ transform: `translateZ(${-depth * 2}px)` }}
-                  >
-                    {letter}
-                  </span>
-                ))}
-                <span className="letter-face">{letter}</span>
-                <span className="letter-back">{letter}</span>
-              </motion.div>
-              <span className="letter-word">{['Experiential', 'Learning', 'Centre'][index]}</span>
-            </div>
-          ))}
-        </div>
-      </motion.button>
-      <div className="logo-caption">
-        <Rotate3D size={15} strokeWidth={1.5} />
-        <span>
-          {activeLetter === -1
-            ? 'A little nudge. A new perspective.'
-            : `${['E', 'L', 'C'][activeLetter]} is taking a turn.`}
-        </span>
-        <span className="spin-order" aria-hidden="true">
-          E <ArrowRight size={10} /> L <ArrowRight size={10} /> C
-        </span>
-      </div>
-    </div>
+    <button
+      type="button"
+      className="logo-stage"
+      aria-label="ELC logo. Spin the blue blocks in order: E, then L, then C."
+      onPointerEnter={(event) => {
+        if (event.pointerType === 'mouse') void spinLetters()
+      }}
+      onClick={() => void spinLetters()}
+    >
+      <span className="logo-object" aria-hidden="true">
+        <img
+          className="logo-caption"
+          src="/images/elc-logo-caption.png"
+          alt=""
+          width="544"
+          height="291"
+          fetchPriority="high"
+        />
+        {panels.map((panel, index) => (
+          <span
+            key={panel.letter}
+            className="letter-perspective"
+            style={{
+              left: `${(panel.x / 544) * 100}%`,
+              top: `${(panel.y / 291) * 100}%`,
+              width: `${(panel.width / 544) * 100}%`,
+              height: `${(panel.height / 291) * 100}%`,
+            }}
+          >
+            <motion.img
+              className="spin-letter"
+              data-letter={panel.letter}
+              src={`/images/elc-block-${panel.letter.toLowerCase()}.png`}
+              alt=""
+              width={panel.width}
+              height={panel.height}
+              fetchPriority="high"
+              style={{ rotateX: rotations[index] }}
+            />
+          </span>
+        ))}
+      </span>
+    </button>
   )
 }

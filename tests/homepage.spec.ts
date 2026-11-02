@@ -1,147 +1,167 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('ELC letters spin individually in E, L, C order, and motion can be paused', async ({
-  page,
-}) => {
+const letters = ['E', 'L', 'C']
+
+test('blue blocks spin E, then L, then C around their own axes', async ({ page }) => {
   await page.goto('/')
-  const mark = page.getByRole('button', { name: /Spin the ELC letters/ })
-  const letters = page.locator('.spin-letter')
-  const word = page.locator('.logo-object')
-  await expect(mark).toBeVisible()
-  await page.mouse.move(5, 100)
-  const wordTransform = await word.evaluate((el) => getComputedStyle(el).transform)
-  const isSpinning = async () =>
-    letters.evaluateAll((items) =>
-      items
-        .filter((item) => item.getAttribute('data-spinning') === 'true')
-        .map((item) => item.getAttribute('data-letter'))
-        .join(''),
-    )
+  const mark = page.getByRole('button', { name: /ELC logo. Spin the blue blocks/ })
   const rotation = (letter: string) =>
     page
-      .locator('[data-letter="' + letter + '"]')
+      .locator(`[data-letter="${letter}"]`)
       .evaluate((el) => Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m23))
+  const stationary = page.locator('.logo-object, .logo-caption')
+  const initial = await stationary.evaluateAll((elements) =>
+    elements.map((el) => getComputedStyle(el).transform),
+  )
   await mark.hover()
-  for (const letter of ['E', 'L', 'C']) {
-    await expect.poll(isSpinning).toBe(letter)
+  // Repeated activation while playing must not overlap or restart the sequence.
+  await mark.click()
+  for (const letter of letters) {
     await expect.poll(() => rotation(letter)).toBeGreaterThan(0.1)
-    for (const other of ['E', 'L', 'C'].filter((other) => other !== letter))
+    for (const other of letters.filter((other) => other !== letter))
       expect(await rotation(other)).toBeLessThan(0.001)
-    expect(await word.evaluate((el) => getComputedStyle(el).transform)).toBe(wordTransform)
+    expect(
+      await stationary.evaluateAll((elements) =>
+        elements.map((el) => getComputedStyle(el).transform),
+      ),
+    ).toEqual(initial)
   }
-  await expect.poll(isSpinning).toBe('')
-  await page.mouse.move(5, 100)
+  await expect
+    .poll(async () => Math.max(...(await Promise.all(letters.map(rotation)))))
+    .toBeLessThan(0.001)
+  await page.waitForTimeout(150)
+  await page.mouse.move(4, 100)
   await mark.focus()
   await page.keyboard.press('Enter')
-  await expect.poll(isSpinning).toBe('E')
-  await page.getByRole('button', { name: 'Turn animations off' }).click()
-  await expect(page.getByRole('button', { name: 'Turn animations on' })).toBeVisible()
-  await expect.poll(isSpinning).toBe('')
-  await mark.hover()
-  await page.waitForTimeout(350)
-  for (const letter of ['E', 'L', 'C']) expect(await rotation(letter)).toBeLessThan(0.001)
+  await expect.poll(() => rotation('E')).toBeGreaterThan(0.1)
+  expect(await rotation('L')).toBeLessThan(0.001)
+  expect(await rotation('C')).toBeLessThan(0.001)
 })
 
-test('project details open and Escape returns focus to the project', async ({ page }) => {
+test('homepage uses white branding, only the official artwork in the hero and no SVG', async ({
+  page,
+}) => {
+  const svgRequests: string[] = []
+  page.on('request', (request) => {
+    if (/\.svg(?:[?#]|$)/i.test(request.url())) svgRequests.push(request.url())
+  })
   await page.goto('/')
-  const project = page.getByRole('button', { name: 'Explore THAR–EV' })
-  await project.click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'THAR–EV', exact: true })).toBeVisible()
-  await expect(page.getByText('WHAT CAME TO LIFE')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).not.toBeVisible()
-  await expect(project).toBeFocused()
-  await page.getByRole('button', { name: 'Explore JEE–1 VENTILATOR' }).click()
-  await expect(page.getByRole('heading', { name: 'JEE–1 VENTILATOR', exact: true })).toBeVisible()
-  await page.getByRole('button', { name: 'Back to exploring' }).click()
-  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await expect(page.locator('svg')).toHaveCount(0)
+  expect(svgRequests).toEqual([])
+  expect(await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe(
+    'none',
+  )
+  expect(await page.locator('html').evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(
+    'rgb(255, 255, 255)',
+  )
+  const sources = await page
+    .locator('.hero img')
+    .evaluateAll((images) => images.map((img) => img.getAttribute('src')))
+  expect(sources).toEqual([
+    '/images/elc-logo-caption.png',
+    '/images/elc-block-e.png',
+    '/images/elc-block-l.png',
+    '/images/elc-block-c.png',
+  ])
+  await expect(page.locator('article .centre-photographs img')).toHaveCount(3)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    'Experiential Learning Centre, TIET, Patiala',
+  )
+  await expect(page.locator('footer')).toContainText('Bhadson Road, Patiala, Punjab')
 })
 
-test('semester tabs support keyboard navigation and reveal real activity details', async ({
+test('navigation leads to the introduction and existing portal destinations', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('link', { name: 'Learn about ELC' }).click()
+  await expect(page).toHaveURL(/#about$/)
+  await expect(page.getByRole('heading', { name: 'About the centre' })).toBeInViewport()
+  const expected = [
+    ['Sign in', '/signin'],
+    ['Register', '/signin?tab=signup'],
+    ['Activities', '/activities'],
+    ['Explore student teams', '/teams'],
+    ['View activities and proofs', '/activities'],
+    ['Verify a credential', '/verify'],
+  ]
+  for (const [name, path] of expected)
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute(
+      'href',
+      `https://elc-portal.pages.dev${path}`,
+    )
+})
+
+test('mobile and tablet layouts fit the screen with directly accessible navigation', async ({
   page,
 }) => {
   await page.goto('/')
-  const secondSemester = page.getByRole('tab', { name: 'SEMESTER 02' })
-  await secondSemester.click()
-  await expect(secondSemester).toHaveAttribute('aria-selected', 'true')
-  const robotics = page.getByRole('button', { name: /Robotic arm \/ Arduino programming/ })
-  await robotics.click()
-  await expect(robotics).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByText('Design, build, program, and test a robotic arm')).toBeVisible()
-  await secondSemester.focus()
-  await page.keyboard.press('ArrowRight')
-  await expect(page.getByRole('tab', { name: 'SEMESTER 03' })).toBeFocused()
-  await expect(page.getByText('Connect. Analyse. Improve.')).toBeVisible()
-  await page.keyboard.press('End')
-  await expect(page.getByText('Bring it all together.')).toBeVisible()
-})
-
-test('mobile navigation works and the page fits narrow screens', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Open navigation menu' }).click()
-  const menu = page.getByRole('dialog', { name: 'Navigation' })
-  await expect(menu).toBeVisible()
-  await menu.getByRole('link', { name: /Our projects/ }).click()
-  await expect(menu).not.toBeVisible()
-  await expect(page).toHaveURL(/#projects$/)
-  for (const width of [320, 390, 768]) {
+  for (const width of [280, 320, 390, 600, 768, 1024]) {
     await page.setViewportSize({ width, height: 844 })
+    await page.evaluate(() => scrollTo(0, 0))
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.getByRole('navigation')).toBeInViewport()
+    await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
+    const logo = await page.locator('.logo-stage').boundingBox()
+    expect(logo).not.toBeNull()
+    expect(Math.abs(logo!.x + logo!.width / 2 - width / 2)).toBeLessThan(1)
   }
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('link', { name: 'About ELC', exact: true }).click()
+  await expect(page).toHaveURL(/#about$/)
 })
 
-test('reduced-motion preference starts with decorative animations disabled', async ({ page }) => {
+test('reduced motion disables spins and cancels an active sequence', async ({ page }) => {
+  const transforms = () =>
+    page
+      .locator('.spin-letter')
+      .evaluateAll((blocks) =>
+        blocks.map((el) => Math.abs(new DOMMatrixReadOnly(getComputedStyle(el).transform).m23)),
+      )
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Turn animations on' })).toBeVisible()
-  await expect(page.locator('html')).toHaveAttribute('data-motion', 'off')
-  await page.getByRole('button', { name: /Spin the ELC letters/ }).hover()
-  await page.waitForTimeout(300)
-  expect(
-    await page
-      .locator('.spin-letter')
-      .evaluateAll((letters) =>
-        letters.every(
-          (letter) =>
-            letter.getAttribute('data-spinning') === 'false' &&
-            Math.abs(new DOMMatrixReadOnly(getComputedStyle(letter).transform).m23) < 0.001,
-        ),
-      ),
-  ).toBe(true)
+  const mark = page.getByRole('button', { name: /ELC logo. Spin/ })
+  await mark.hover()
+  await mark.click()
+  await page.waitForTimeout(150)
+  expect(await transforms()).toEqual([0, 0, 0])
+  expect(await page.locator('html').evaluate((el) => getComputedStyle(el).scrollBehavior)).toBe(
+    'auto',
+  )
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.waitForTimeout(100)
+  await mark.click()
+  await expect.poll(async () => (await transforms())[0]).toBeGreaterThan(0.1)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(transforms).toEqual([0, 0, 0])
+  await page.waitForTimeout(1100)
+  expect(await transforms()).toEqual([0, 0, 0])
 })
 
-test('homepage passes automated WCAG accessibility checks and loads all images', async ({
+test('all local images load and desktop and mobile pass automated accessibility checks', async ({
   page,
 }) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
-  // Bring every lazy image and reveal into view before checking the whole page.
-  const height = await page.evaluate(() => document.documentElement.scrollHeight)
-  for (let y = 0; y <= height; y += 600) {
-    await page.evaluate((y) => scrollTo(0, y), y)
-    await page.waitForTimeout(100)
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 1000 })
+    await page.evaluate(async () => {
+      for (const image of Array.from(document.images)) {
+        image.loading = 'eager'
+        await image.decode()
+      }
+    })
+    const accessibility = await new AxeBuilder({ page })
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
+      .analyze()
+    expect(
+      accessibility.violations.map((item) => ({
+        id: item.id,
+        nodes: item.nodes.map((node) => node.target),
+      })),
+    ).toEqual([])
   }
-  await page.waitForTimeout(900)
-  const images = await page
-    .locator('main img')
-    .evaluateAll((images) =>
-      images.every(
-        (image) =>
-          (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0,
-      ),
-    )
-  expect(images).toBe(true)
-  const accessibility = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
-    .analyze()
-  expect(
-    accessibility.violations.map((violation) => ({
-      id: violation.id,
-      nodes: violation.nodes.map((node) => ({ target: node.target, summary: node.failureSummary })),
-    })),
-  ).toEqual([])
+  expect(errors).toEqual([])
 })
