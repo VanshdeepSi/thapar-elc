@@ -1,6 +1,9 @@
 // Set to false to keep facts and faculty profiles while restoring the simpler project cards.
 export const showProjectStories = true
 
+// Set to false to restore the plain white hero without changing its layout.
+export const showHeroBackdrop = true
+
 // Homepage selection only. Other documented projects and their original artwork are retained.
 export const featuredProjectIds = [
   'thar-ev',

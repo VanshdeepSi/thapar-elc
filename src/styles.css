@@ -193,12 +193,51 @@ summary:focus-visible {
   pointer-events: none;
 }
 .hero {
+  position: relative;
+  isolation: isolate;
   min-height: max(560px, calc(100svh - var(--header-height)));
   padding: 52px var(--page-gutter) 28px;
   display: flex;
   flex-direction: column;
   justify-content: center;
   text-align: center;
+}
+.hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  mask-image:
+    radial-gradient(ellipse 44% 66% at 50% 48%, transparent 54%, #000 96%),
+    linear-gradient(transparent, #000 16%, #000 80%, transparent);
+  mask-composite: intersect;
+}
+.hero-dot-grid {
+  position: absolute;
+  inset: -32px 0;
+  background-image: radial-gradient(circle, rgb(7 37 92 / 24%) 1px, transparent 1.5px);
+  background-size: 32px 32px;
+  opacity: 0.7;
+  animation: hero-dot-drift 24s linear infinite;
+  animation-play-state: paused;
+}
+.hero-backdrop[data-animate='true'] .hero-dot-grid {
+  animation-play-state: running;
+}
+@keyframes hero-dot-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 0.7;
+  }
+  50% {
+    transform: translate3d(0, -16px, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -32px, 0);
+    opacity: 0.7;
+  }
 }
 .hero-centre {
   width: 100%;
@@ -1659,6 +1698,9 @@ h3 {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  .hero-dot-grid {
+    animation: none;
+  }
   html {
     scroll-behavior: auto;
   }

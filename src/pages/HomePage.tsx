@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RotatingLogo from '../components/RotatingLogo'
+import HeroBackdrop from '../components/HeroBackdrop'
 import PhotoGallery from '../components/PhotoGallery'
 import ProjectShowcase from '../components/ProjectShowcase'
 import FacultyProfiles from '../components/FacultyProfiles'
@@ -8,7 +9,7 @@ import FacultyProfileDialog from '../components/FacultyProfileDialog'
 import Reveal from '../components/Reveal'
 import { centreFacts, learningAreas, learningJourney, portalUrl } from '../content'
 import { faculty } from '../data/faculty'
-import { showProjectStories } from '../data/homepageDesign'
+import { showHeroBackdrop, showProjectStories } from '../data/homepageDesign'
 
 export default function HomePage() {
   const [selectedFaculty, setSelectedFaculty] = useState<string | null>(null)
@@ -21,6 +22,7 @@ export default function HomePage() {
   return (
     <main id="home" tabIndex={-1}>
       <div className="hero" aria-labelledby="page-title">
+        {showHeroBackdrop && <HeroBackdrop />}
         <div className="hero-centre">
           <h1 id="page-title" className="visually-hidden">
             Experiential Learning Centre, TIET, Patiala
