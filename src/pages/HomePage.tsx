@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RotatingLogo from '../components/RotatingLogo'
 import HeroBackdrop from '../components/HeroBackdrop'
+import HeroPreview from '../components/HeroPreview'
 import PhotoGallery from '../components/PhotoGallery'
 import ProjectShowcase from '../components/ProjectShowcase'
 import FacultyProfiles from '../components/FacultyProfiles'
@@ -9,7 +10,7 @@ import FacultyProfileDialog from '../components/FacultyProfileDialog'
 import Reveal from '../components/Reveal'
 import { centreFacts, learningAreas, learningJourney, portalUrl } from '../content'
 import { faculty } from '../data/faculty'
-import { showHeroBackdrop, showProjectStories } from '../data/homepageDesign'
+import { showHeroBackdrop, showHeroPreview, showProjectStories } from '../data/homepageDesign'
 
 export default function HomePage() {
   const [selectedFaculty, setSelectedFaculty] = useState<string | null>(null)
@@ -21,7 +22,10 @@ export default function HomePage() {
   }
   return (
     <main id="home" tabIndex={-1}>
-      <div className="hero" aria-labelledby="page-title">
+      <div
+        className={`hero${showHeroPreview ? ' hero--with-preview' : ''}`}
+        aria-labelledby="page-title"
+      >
         {showHeroBackdrop && <HeroBackdrop />}
         <div className="hero-centre">
           <h1 id="page-title" className="visually-hidden">
@@ -35,6 +39,7 @@ export default function HomePage() {
             </Link>
           </div>
           <p className="logo-hint">Hover or tap the logo. Give it a spin.</p>
+          {showHeroPreview && <HeroPreview />}
         </div>
         <div className="hero-bottom">
           <span>TIET, Patiala</span>

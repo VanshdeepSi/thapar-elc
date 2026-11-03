@@ -73,9 +73,7 @@ test('blue blocks spin E, then L, then C around their own axes', async ({ page }
   expect(await rotation('C')).toBeLessThan(0.001)
 })
 
-test('homepage uses white branding, only the official artwork in the hero and no SVG', async ({
-  page,
-}) => {
+test('homepage uses white branding, the official logo artwork and no SVG', async ({ page }) => {
   const svgRequests: string[] = []
   page.on('request', (request) => {
     if (/\.svg(?:[?#]|$)/i.test(request.url())) svgRequests.push(request.url())
@@ -90,7 +88,7 @@ test('homepage uses white branding, only the official artwork in the hero and no
     'rgb(255, 255, 255)',
   )
   const sources = await page
-    .locator('.hero img')
+    .locator('.hero .logo-stage img')
     .evaluateAll((images) => images.map((img) => img.getAttribute('src')))
   expect(sources).toEqual([
     '/images/elc-logo-caption-hires.png',
