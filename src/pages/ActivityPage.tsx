@@ -1,6 +1,8 @@
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { activities } from '../data/activities'
+import { getActivityPresentation } from '../data/activityPresentation'
 import NotFoundPage from './NotFoundPage'
+import '../activities.css'
 
 function Paragraphs({ text }: { text: string }) {
   return (
@@ -20,6 +22,7 @@ export default function ActivityPage() {
   const [parameters] = useSearchParams()
   const activity = activities.find((item) => item.slug === slug)
   if (!activity) return <NotFoundPage />
+  const { photo } = getActivityPresentation(activity)
   const suffix = parameters.size ? `?${parameters.toString()}` : ''
   return (
     <main id="page-content" className="activity-detail inner-page" tabIndex={-1}>
@@ -32,6 +35,15 @@ export default function ActivityPage() {
         </p>
         <h1>{activity.title}</h1>
       </div>
+      {photo && (
+        <figure className="activity-context-photo">
+          <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} />
+          <figcaption>
+            <strong>{photo.caption}</strong>
+            <span>{photo.source}. A related learning environment.</span>
+          </figcaption>
+        </figure>
+      )}
       <div className="activity-detail-layout">
         <article className="activity-prose" aria-label="Activity information">
           <div>

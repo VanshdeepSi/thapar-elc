@@ -53,10 +53,7 @@ test('activities support search, combined filters and clearing an empty result',
 
 test('activity details work on direct entry and retain catalogue filters', async ({ page }) => {
   await page.goto('/activities?q=robotic&semester=2')
-  await page
-    .locator('.activity-entry')
-    .filter({ hasText: 'Robotic arm and Arduino programming' })
-    .click()
+  await page.getByRole('link', { name: 'Robotic arm and Arduino programming', exact: true }).click()
   await expect(page).toHaveURL(/\/activities\/robotic-arm-arduino\?q=robotic&semester=2$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
     'Robotic arm and Arduino programming',

@@ -26,12 +26,14 @@ This presentation is reversible: set `showProjectStories` to `false` in `src/dat
 
 ## Portal pages
 
-- `/activities`: searchable catalogue of 26 documented undergraduate activities, department and semester filters, shareable query parameters and progressive loading.
-- `/activities/:slug`: the challenge, process, learning outcomes, equipment and faculty for each activity.
+- `/activities`: visual catalogue of 26 documented undergraduate activities, a photo introduction, card/list display modes, quick topic searches, department and semester filters, shareable query parameters and progressive loading. Quick-view dialogs show the challenge, learning outcomes and tool highlights before opening the full activity. The chosen list/card mode and filters survive direct visits, reloads and detail-page round trips. Short card transitions, image zoom and dialog entrances respect reduced-motion preferences.
+- `/activities/:slug`: the challenge, process, learning outcomes, equipment and faculty for each activity, with a captioned contextual photograph where appropriate.
 - `/register`: name, email, password and confirmation fields with accessible validation.
 - `/signin`: email/password form with validation. `/sign-in` and the older signup-tab URL redirect to the corresponding local page.
 
 Account pages are **frontend-only**, as requested. Password visibility controls work, submissions validate the fields and clearly report that account access is coming soon. No credentials are sent or persisted and no accounts or sessions are simulated.
+
+Activity presentation metadata lives in `src/data/activityPresentation.ts`. Eight catalogue activities use captioned photographs of related learning environments from the existing Thapar ELC gallery; these are not claimed as photographs of a particular activity cohort. The added robotic-arm close-up comes from `https://www.thapar.edu/upload/images/p10.jpg`. Other activities show factual tool and technique highlights taken from their equipment and process records. No stock or generated activity photography is used. The preview keeps its Close and Open full activity controls visible while its content scrolls on small screens, locks background scrolling and restores focus when dismissed.
 
 All pages share the institutional header/footer and use the approved white, navy and red styling without SVGs. Vercel rewrites allow direct page visits and reloads on the SPA routes. The fallback targets `/index.html`; `cleanUrls` is left disabled so Vercel can resolve that target.
 
