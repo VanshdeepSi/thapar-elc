@@ -1,11 +1,23 @@
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import RotatingLogo from '../components/RotatingLogo'
 import PhotoGallery from '../components/PhotoGallery'
 import ProjectShowcase from '../components/ProjectShowcase'
+import FacultyProfiles from '../components/FacultyProfiles'
+import FacultyProfileDialog from '../components/FacultyProfileDialog'
 import Reveal from '../components/Reveal'
-import { leaders, learningAreas, learningJourney, portalUrl } from '../content'
+import { centreFacts, learningAreas, learningJourney, portalUrl } from '../content'
+import { faculty } from '../data/faculty'
+import { showProjectStories } from '../data/homepageDesign'
 
 export default function HomePage() {
+  const [selectedFaculty, setSelectedFaculty] = useState<string | null>(null)
+  const facultyOpener = useRef<HTMLButtonElement | null>(null)
+  const selectedMember = faculty.find((member) => member.id === selectedFaculty)
+  function selectFaculty(id: string, opener: HTMLButtonElement) {
+    facultyOpener.current = opener
+    setSelectedFaculty(id)
+  }
   return (
     <main id="home" tabIndex={-1}>
       <div className="hero" aria-labelledby="page-title">
@@ -57,6 +69,24 @@ export default function HomePage() {
               final-year capstone work.
             </p>
           </div>
+        </Reveal>
+        <Reveal className="centre-facts">
+          <div className="facts-introduction">
+            <h2>ELC at a glance</h2>
+            <p>Learning spaces and academic reach.</p>
+          </div>
+          <dl className="facts-grid">
+            {centreFacts.map((fact) => (
+              <div className="centre-fact" key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd className="fact-value">{fact.value}</dd>
+                <dd className="fact-detail">{fact.detail}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="media-source">
+            Facilities and academic scope documented in the ELC centre brief.
+          </p>
         </Reveal>
         <Reveal>
           <PhotoGallery />
@@ -119,6 +149,16 @@ export default function HomePage() {
                 cutting, electronics testing equipment, soldering stations and drone-testing
                 facilities.
               </p>
+              <dl className="facility-facts">
+                <div>
+                  <dt>Workbenches</dt>
+                  <dd>60</dd>
+                </div>
+                <div>
+                  <dt>Activity-space capacity</dt>
+                  <dd>240 students</dd>
+                </div>
+              </dl>
             </div>
           </div>
         </Reveal>
@@ -131,7 +171,7 @@ export default function HomePage() {
             </p>
           </div>
           <div>
-            <ProjectShowcase />
+            <ProjectShowcase interactive={showProjectStories} onFacultySelect={selectFaculty} />
             <p className="body-copy project-context">
               The centre’s wider work includes robotic systems, drone projects, materials-testing
               machines and support systems for the Thapar Satellite Project.
@@ -149,28 +189,7 @@ export default function HomePage() {
               Faculty expertise supports the work from its first idea to its practical application.
             </p>
           </div>
-          <div className="leadership">
-            {leaders.map((leader) => (
-              <div className="leader" key={leader.name}>
-                <img
-                  src={leader.photo}
-                  alt={leader.name}
-                  width="112"
-                  height="136"
-                  loading="lazy"
-                  decoding="async"
-                  style={{ objectPosition: leader.photoPosition }}
-                />
-                <div className="leader-details">
-                  <h3>{leader.name}</h3>
-                  <p className="leader-role">{leader.role}</p>
-                  <p className="leader-department">{leader.department}</p>
-                  <p className="leader-specialisation">{leader.specialisation}</p>
-                  <a href={`mailto:${leader.email}`}>{leader.email}</a>
-                </div>
-              </div>
-            ))}
-          </div>
+          <FacultyProfiles onSelect={selectFaculty} />
         </Reveal>
         <Reveal className="portal-layout layout-row">
           <div className="reading-label">
@@ -195,6 +214,15 @@ export default function HomePage() {
           </div>
         </Reveal>
       </article>
+      {selectedMember && (
+        <FacultyProfileDialog
+          member={selectedMember}
+          onClose={(restoreFocus) => {
+            setSelectedFaculty(null)
+            if (restoreFocus) facultyOpener.current?.focus()
+          }}
+        />
+      )}
     </main>
   )
 }

@@ -1,0 +1,122 @@
+[
+  {
+    "id": "atul-kumar-upadhyay",
+    "name": "Dr. Atul Kumar Upadhyay",
+    "designation": "Associate Professor",
+    "role": "Department faculty coordinator",
+    "department": "Biotechnology",
+    "photo": "/images/faculty-atul-kumar-upadhyay.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "davinder-sharma",
+    "name": "Dr. Davinder Sharma",
+    "designation": "Assistant Professor",
+    "role": "Department faculty coordinator",
+    "department": "Biotechnology",
+    "photo": "/images/faculty-davinder-sharma.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "himanshu-chawla",
+    "name": "Dr. Himanshu Chawla",
+    "designation": "Associate Professor",
+    "role": "Department faculty coordinator",
+    "department": "Civil Engineering",
+    "photo": "/images/faculty-himanshu-chawla.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "vivek-panwar",
+    "name": "Dr. Vivek Panwar",
+    "designation": "Assistant Professor",
+    "role": "Department faculty coordinator",
+    "department": "Chemical Engineering",
+    "photo": "/images/faculty-vivek-panwar.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "raman-kumar-goyal",
+    "name": "Dr. Raman Kumar Goyal",
+    "designation": "Assistant Professor",
+    "role": "Department faculty coordinator",
+    "department": "Computer Science and Engineering",
+    "photo": "/images/faculty-raman-kumar-goyal.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "sourav-roy",
+    "name": "Dr. Sourav Roy",
+    "designation": "Assistant Professor",
+    "role": "Department faculty coordinator",
+    "department": "Computer Science and Engineering",
+    "photo": "/images/faculty-sourav-roy.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "shakti-singh",
+    "name": "Dr. Shakti Singh",
+    "designation": "Associate Professor",
+    "role": "Department faculty coordinator",
+    "department": "Electrical and Instrumentation Engineering",
+    "photo": "/images/faculty-shakti-singh.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "yogesh-narayanrao-tatte",
+    "name": "Dr. Yogesh Narayanrao Tatte",
+    "designation": "Assistant Professor",
+    "role": "Department faculty coordinator",
+    "department": "Electrical and Instrumentation Engineering",
+    "photo": "/images/faculty-yogesh-narayanrao-tatte.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "anil-arora",
+    "name": "Dr. Anil Arora",
+    "designation": "Associate Professor",
+    "role": "Department faculty coordinator",
+    "department": "Electronics and Communication Engineering",
+    "photo": "/images/faculty-anil-arora.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "sandeep-mandia",
+    "name": "Dr. Sandeep Mandia",
+    "designation": "Assistant Professor",
+    "role": "Department faculty coordinator",
+    "department": "Electronics and Communication Engineering",
+    "photo": "/images/faculty-sandeep-mandia.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "bikramjit-sharma",
+    "name": "Dr. Bikramjit Sharma",
+    "designation": "Associate Professor",
+    "role": "Department faculty coordinator",
+    "department": "Mechanical Engineering",
+    "photo": "/images/faculty-bikramjit-sharma.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  },
+  {
+    "id": "raja-rout",
+    "name": "Dr. Raja Rout",
+    "designation": "Assistant Professor",
+    "role": "Department faculty coordinator",
+    "department": "Mechanical Engineering",
+    "photo": "/images/faculty-raja-rout.webp",
+    "photoPosition": "50% 30%",
+    "source": "ELC centre brief, People \u2014 Department Faculty Coordinators"
+  }
+]

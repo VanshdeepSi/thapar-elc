@@ -1,6 +1,30 @@
-// Logo, domains, leaders and photographs: https://elc-portal.pages.dev/.
-// History, academic integration, facilities and project details: supplied ELCWebsite.docx.
+// Logo, domains, leadership expertise and gallery photographs: https://elc-portal.pages.dev/.
+// History, academic integration, facilities, project details and faculty portraits: supplied ELCWebsite.docx.
 export const portalUrl = 'https://elc-portal.pages.dev'
+
+// Source: ELCWebsite.docx, Centre and Facilities. These are documented figures, not live counters.
+export const centreFacts = [
+  {
+    value: '2018',
+    label: 'Established in January',
+    detail: 'Early exposure to engineering practice.',
+  },
+  {
+    value: '1–5',
+    label: 'Undergraduate semesters',
+    detail: 'Experiential activities through the first five semesters.',
+  },
+  {
+    value: '3',
+    label: 'Activity spaces',
+    detail: '60 workbenches with power and internet access.',
+  },
+  {
+    value: '3',
+    label: 'Makerspaces',
+    detail: 'Mechanical, electrical & electronics, and robotics.',
+  },
+]
 
 export type CentrePhoto = {
   src: string
@@ -147,6 +171,14 @@ export const learningJourney = [
 export const projects = [
   {
     name: 'THAR-EV',
+    id: 'thar-ev',
+    facultyIds: ['r-k-duvedi'],
+    challenge:
+      'Convert an existing diesel Thar into an electric vehicle through interdisciplinary engineering.',
+    built:
+      'A working electric conversion, with the first fully functional version completed in March 2023.',
+    evidence:
+      'Development began in November 2018. The brief records the functional milestone and credits the interdisciplinary student team and its mentors.',
     field: 'Electric mobility',
     category: 'Interdisciplinary student team',
     period: '2018–2023',
@@ -169,6 +201,14 @@ export const projects = [
   },
   {
     name: 'Outdoor autonomous vehicle',
+    id: 'outdoor-autonomous-vehicle',
+    facultyIds: ['r-k-duvedi', 'bikramjit-sharma'],
+    challenge:
+      'Create a custom outdoor vehicle test system for electronic control of driving, steering and braking.',
+    built:
+      'An outdoor vehicle test platform designed around drive-by-wire, steer-by-wire and brake-by-wire capabilities.',
+    evidence:
+      'The project began in January 2019. Faculty and students showcased its functional prototype at the Military Literature Festival in Patiala on 28–29 January 2023.',
     field: 'Autonomous systems',
     category: 'Faculty-mentored project',
     period: 'Started 2019',
@@ -191,6 +231,14 @@ export const projects = [
   },
   {
     name: 'Materials-testing machines',
+    id: 'materials-testing-machines',
+    facultyIds: [],
+    challenge:
+      'Develop machines for experimental materials testing during a student summer internship.',
+    built:
+      'Assembled materials-testing equipment, shown with the student team in the original project photograph.',
+    evidence:
+      'Documented as Development of Materials Testing Machines, ELC Summer Internship 2024.',
     field: 'Mechanical engineering',
     category: 'Student summer internship',
     period: '2024',
@@ -212,6 +260,14 @@ export const projects = [
   },
   {
     name: 'Autonomous self-balancing robot',
+    id: 'autonomous-self-balancing-robot',
+    facultyIds: [],
+    challenge:
+      'Design a compact robotic system that can maintain its balance using sensing and control.',
+    built:
+      'A robot combining mechanical design, sensors, electronics and a control system. The poster shows both its CAD model and hardware.',
+    evidence:
+      'The original ELC Summer Internship 2025 poster presents the methodology, software, control approach and student-team credits.',
     field: 'Robotics & control',
     category: 'Student summer internship',
     period: '2025',
@@ -233,6 +289,14 @@ export const projects = [
   },
   {
     name: 'Cyclone detection model',
+    id: 'cyclone-detection-model',
+    facultyIds: [],
+    challenge:
+      'Use satellite imagery to develop a cyclone-detection model and make it accessible through a graphical interface.',
+    built:
+      'A cyclone-detection model with a cross-platform graphical interface, documented in the student project poster.',
+    evidence:
+      'The original ELC Summer Internship 2023 poster records the problem statement, methodology, results and team credits.',
     field: 'Satellite imagery & computing',
     category: 'Student summer internship',
     period: '2023',
@@ -254,6 +318,14 @@ export const projects = [
   },
   {
     name: 'Jee-1 mechanical ventilator',
+    id: 'jee-1-mechanical-ventilator',
+    facultyIds: ['r-k-duvedi', 'bikramjit-sharma'],
+    challenge:
+      'Develop an Ambu-bag-based mechanical ventilator under a project from CIBioD, PGIMER, Chandigarh.',
+    built:
+      'The Jee-1 mechanical ventilator, developed between June 2020 and January 2021 by the faculty team credited in the brief.',
+    evidence:
+      'The centre brief includes the device photograph, development dates and faculty credits.',
     field: 'Healthcare engineering',
     category: 'Faculty-led research',
     period: '2020–2021',
@@ -278,21 +350,23 @@ export const projects = [
 
 export const leaders = [
   {
+    id: 'r-k-duvedi',
     name: 'Dr. R. K. Duvedi',
     role: 'Head, ELC & Associate Dean',
     department: 'Mechanical Engineering',
     specialisation: 'CAD/CAM robotics, multi-axis CNC machining and mechatronics.',
     email: 'rkduvedi@thapar.edu',
-    photo: '/images/leader_2.webp',
+    photo: '/images/faculty-r-k-duvedi.webp',
     photoPosition: '50% 35%',
   },
   {
+    id: 'sharad-saxena',
     name: 'Dr. Sharad Saxena',
     role: 'Coordinator, ELC',
     department: 'Computer Science & Engineering',
     specialisation: 'Wireless sensor networks, IoT, cloud computing and ad-hoc systems.',
     email: 'sharad.saxena@thapar.edu',
-    photo: '/images/leader_3.webp',
+    photo: '/images/faculty-sharad-saxena.webp',
     photoPosition: '50% 30%',
   },
 ]

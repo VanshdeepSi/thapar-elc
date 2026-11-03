@@ -261,7 +261,7 @@ test('project previews open original artwork with source details and restore key
   await page.goto('/')
   const projects = page.locator('.project-list')
   await projects.scrollIntoViewIfNeeded()
-  await expect(projects.locator('img')).toHaveCount(6)
+  await expect(projects.locator('.project-artwork img')).toHaveCount(6)
   await expect(projects.getByText('Faculty-led research', { exact: true })).toBeVisible()
   expect(fullSizeRequests).toEqual([])
 

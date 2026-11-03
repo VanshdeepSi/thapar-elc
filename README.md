@@ -14,6 +14,16 @@ The hero fills the viewport, and the page uses fluid margins across the full scr
 
 A sticky institutional header, a thin reading-progress line and short, one-time scroll reveals make the longer page easier to explore. Reduced-motion preferences disable reveals, image zoom and logo spins. Activities, Register and Sign in now use local pages on this site. Student-team and credential-ledger links continue to use the existing portal.
 
+## Facts, faculty and project stories
+
+The homepage’s facts row shows the centre’s January 2018 founding, activities through semesters 1–5, three activity spaces and three makerspaces. The facilities copy includes 60 workbenches and an activity-space capacity of 240 students. These are documented figures from the supplied brief, not live usage counts. The autonomous-vehicle story also records its January 2023 showcase, as documented in the brief’s Evidence section.
+
+Two leadership cards and an expandable directory of 12 department faculty coordinators open accessible profiles. Names, academic designations, departments and all 14 portraits are paired with the People entries in ELCWebsite.docx; leadership specialisations and contact emails also use the public portal. Coordinator portraits map sequentially to `word/media/image25.jpeg` through `image36.png` (using their original mixed extensions); the leadership portraits use `image23.jpeg` and `image24.png`. No missing biographies, emails or mentor assignments are invented.
+
+Project cards expand into the challenge, what was built, documented evidence and mentor credits. Dr. R. K. Duvedi’s profile connects to THAR-EV, the outdoor autonomous vehicle and Jee-1; Dr. Bikramjit Sharma’s profile connects to the latter two. Other credited mentors remain named in the project stories without fabricated profiles. Profile links back to a project close the dialog and preserve the intended scroll destination.
+
+This presentation is reversible: set `showProjectStories` to `false` in `src/data/homepageDesign.ts` to restore the simpler project cards while retaining all facts, professor profiles, photos and the original full-size image viewer. Both settings were checked locally; the current preview uses `true`.
+
 ## Portal pages
 
 - `/activities`: searchable catalogue of 26 documented undergraduate activities, department and semester filters, shareable query parameters and progressive loading.
