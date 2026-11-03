@@ -15,6 +15,11 @@ export default function HomePage() {
           </h1>
           <RotatingLogo />
           <p className="hero-description">Hands-on, multidisciplinary engineering at Thapar.</p>
+          <div className="hero-actions">
+            <Link className="button-link" to="/activities">
+              Explore activities
+            </Link>
+          </div>
           <p className="logo-hint">Hover or tap the logo. Give it a spin.</p>
         </div>
         <div className="hero-bottom">

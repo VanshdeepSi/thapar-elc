@@ -8,7 +8,7 @@ npm run dev
 npm run build
 ```
 
-The white homepage uses the official navy/red ELC logo, Inter typography and a simple institutional header and footer. Each original blue logo block, including its white letter, spins around its own horizontal axis in E → L → C order when hovered or activated by tap, Enter or Space. The overall mark and red caption remain stationary. Operating-system reduced-motion preferences disable the animation and cancel active spins.
+The white homepage uses the official navy/red ELC logo, Inter typography and a simple institutional header and footer. The hero balances the centered logo with a short introduction and one “Explore activities” action, using tighter spacing and a slightly larger desktop mark. Each original blue logo block, including its white letter, spins around its own horizontal axis in E → L → C order when hovered or activated by tap, Enter or Space. The overall mark and red caption remain stationary. Operating-system reduced-motion preferences disable the animation and cancel active spins.
 
 The hero fills the viewport, and the page uses fluid margins across the full screen. The continuous information page introduces ELC’s history, academic integration, learning areas, design process, facilities, documented projects and leadership. Domain disclosures provide more detail on practical activities and tools. Six genuine centre photographs and six illustrated project stories open an accessible viewer with previous/next controls, keyboard navigation, source captions, original-size artwork links and focus restoration. On small screens the activity photo strip supports swiping. Project images use lightweight previews; full-size photos and posters load when the viewer opens.
 
