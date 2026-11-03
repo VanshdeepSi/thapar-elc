@@ -261,24 +261,28 @@ test('project previews open original artwork with source details and restore key
   await page.goto('/')
   const projects = page.locator('.project-list')
   await projects.scrollIntoViewIfNeeded()
-  await expect(projects.locator('.project-artwork img')).toHaveCount(6)
+  await expect(projects.locator('.project-artwork img')).toHaveCount(4)
+  await expect(projects.getByRole('heading', { name: 'Cyclone detection model' })).toHaveCount(0)
+  await expect(
+    projects.getByRole('heading', { name: 'Autonomous self-balancing robot' }),
+  ).toHaveCount(0)
   await expect(projects.getByText('Faculty-led research', { exact: true })).toBeVisible()
   expect(fullSizeRequests).toEqual([])
 
-  const poster = page.getByRole('button', { name: 'View poster: Cyclone detection model' })
-  await poster.focus()
+  const photograph = page.getByRole('button', { name: 'View photo: Jee-1 mechanical ventilator' })
+  await photograph.focus()
   await page.keyboard.press('Enter')
   const viewer = page.getByRole('dialog')
-  await expect(viewer.getByRole('heading', { name: 'Cyclone detection model' })).toBeVisible()
-  await expect(viewer.getByText(/Source: ELC centre brief, Cyclone Detection Model/)).toBeVisible()
+  await expect(viewer.getByRole('heading', { name: 'Jee-1 mechanical ventilator' })).toBeVisible()
+  await expect(viewer.getByText(/Source: ELC centre brief, Jee-1/)).toBeVisible()
   const artwork = viewer.getByRole('img')
-  await expect(artwork).toHaveAttribute('src', '/images/project-cyclone-detection.webp')
+  await expect(artwork).toHaveAttribute('src', '/images/project-jee-1.webp')
   await expect
     .poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth))
-    .toBe(2500)
-  await expect(viewer.getByRole('link', { name: 'Open full-size poster' })).toHaveAttribute(
+    .toBe(1142)
+  await expect(viewer.getByRole('link', { name: 'Open full-size photo' })).toHaveAttribute(
     'href',
-    '/images/project-cyclone-detection.webp',
+    '/images/project-jee-1.webp',
   )
   await page.setViewportSize({ width: 390, height: 844 })
   const accessibility = await new AxeBuilder({ page })
@@ -286,12 +290,13 @@ test('project previews open original artwork with source details and restore key
     .analyze()
   expect(accessibility.violations.map((item) => item.id)).toEqual([])
   await page.keyboard.press('ArrowLeft')
-  await expect(
-    viewer.getByRole('heading', { name: 'Autonomous self-balancing robot' }),
-  ).toBeVisible()
+  await expect(viewer.getByRole('heading', { name: 'Materials-testing machines' })).toBeVisible()
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ArrowRight')
+  await expect(viewer.getByRole('heading', { name: 'THAR-EV' })).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(viewer).not.toBeVisible()
-  await expect(poster).toBeFocused()
+  await expect(photograph).toBeFocused()
 })
 
 test('learning areas reveal practical information with keyboard activation', async ({ page }) => {

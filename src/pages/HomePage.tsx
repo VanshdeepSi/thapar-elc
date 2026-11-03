@@ -166,8 +166,8 @@ export default function HomePage() {
           <div className="reading-label">
             <h2>Projects developed at ELC</h2>
             <p className="side-note">
-              Student teams, summer internships and faculty-led work, captured in photographs and
-              project posters.
+              Student teams, summer internships and faculty-led work, captured in project
+              photographs.
             </p>
           </div>
           <div>

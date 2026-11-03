@@ -1,10 +1,14 @@
 import { useRef, useState } from 'react'
 import { projects } from '../content'
 import { faculty } from '../data/faculty'
+import { featuredProjectIds } from '../data/homepageDesign'
 import type { SelectFaculty } from './FacultyProfiles'
 import PhotoViewer from './PhotoViewer'
 
-const projectPhotos = projects.map((project) => project.photo)
+const featuredProjects = projects.filter((project) =>
+  featuredProjectIds.some((id) => id === project.id),
+)
+const projectPhotos = featuredProjects.map((project) => project.photo)
 
 export default function ProjectShowcase({
   interactive,
@@ -19,7 +23,7 @@ export default function ProjectShowcase({
   return (
     <>
       <div className={`project-list${interactive ? ' project-list-interactive' : ''}`}>
-        {projects.map((project, index) => (
+        {featuredProjects.map((project, index) => (
           <div className="project" id={`project-${project.id}`} key={project.name}>
             {interactive && (
               <div className="project-card-header">
@@ -114,7 +118,7 @@ export default function ProjectShowcase({
         ))}
       </div>
       <p className="media-source project-source">
-        Project details, photographs and student posters are documented in the ELC centre brief.
+        Project details and photographs are documented in the ELC centre brief.
       </p>
       {selected !== null && (
         <PhotoViewer
