@@ -299,7 +299,7 @@ summary:focus-visible {
   padding: 0 0 24px;
 }
 .hero--with-preview .logo-stage {
-  width: clamp(300px, 40vw, 560px);
+  width: clamp(430px, 48vw, 720px);
 }
 .hero--with-preview .hero-description {
   margin-top: 14px;
@@ -1526,7 +1526,7 @@ h3 {
     padding: 16px 0 32px;
   }
   .hero--with-preview .logo-stage {
-    width: min(310px, 100%);
+    width: min(430px, 100%);
   }
   .hero-preview {
     margin-top: 24px;
@@ -1777,6 +1777,14 @@ h3 {
   .leader > img {
     width: 70px;
     height: 92px;
+  }
+}
+@media (max-height: 900px) {
+  .hero--with-preview {
+    padding-block: 20px;
+  }
+  .hero--with-preview .hero-centre {
+    padding-bottom: 0;
   }
 }
 @media (prefers-reduced-motion: reduce) {
