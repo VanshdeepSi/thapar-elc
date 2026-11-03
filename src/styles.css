@@ -109,11 +109,47 @@ summary:focus-visible {
   gap: 32px;
 }
 .institution-link {
+  position: relative;
+  flex-shrink: 0;
+  width: 256px;
+  height: 45px;
+  text-decoration: none;
+}
+.header-brand {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  opacity: 0;
+  transition: opacity 180ms ease;
+  pointer-events: none;
+}
+.header-brand.is-active {
+  opacity: 1;
+}
+.header-brand img {
+  width: 100%;
+  height: auto;
+}
+.header-brand-elc {
+  gap: 14px;
+}
+.header-brand-elc img {
+  width: 100px;
   flex-shrink: 0;
 }
-.institution-link img {
-  width: 256px;
-  height: auto;
+.header-brand-caption {
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.header-brand-caption small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 400;
 }
 .site-header nav {
   display: flex;
@@ -1222,8 +1258,17 @@ h3 {
   :root {
     --page-gutter: 28px;
   }
-  .institution-link img {
+  .institution-link {
     width: 210px;
+  }
+  .header-brand-elc {
+    gap: 10px;
+  }
+  .header-brand-elc img {
+    width: 84px;
+  }
+  .header-brand-caption {
+    font-size: 12px;
   }
   .site-header nav {
     gap: 20px;
@@ -1360,8 +1405,9 @@ h3 {
     justify-content: center;
     gap: 18px;
   }
-  .institution-link img {
+  .institution-link {
     width: 224px;
+    height: 39px;
   }
   .site-header nav {
     justify-content: center;

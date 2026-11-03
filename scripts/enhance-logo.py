@@ -140,6 +140,9 @@ def main():
     size = (source.width * SCALE, source.height * SCALE)
     logo = Image.fromarray(np.rint(pixels).astype(np.uint8)).resize(size, Image.Resampling.LANCZOS)
     logo.save(ASSETS / 'elc-logo-hires.png', optimize=True)
+    # A compact version of the official blue blocks for the sticky header.
+    header_crop = tuple(coordinate * SCALE for coordinate in (34, 27, 506, 209))
+    logo.crop(header_crop).save(ASSETS / 'elc-header-mark.png', optimize=True)
     caption = logo.copy()
     for letter, box in PANELS:
         crop = tuple(coordinate * SCALE for coordinate in box)

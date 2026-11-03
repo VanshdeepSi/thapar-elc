@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { motion, useScroll } from 'framer-motion'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { activities } from '../data/activities'
+import HeaderBrand from './HeaderBrand'
 
 function RouteEffects() {
   const { pathname, hash } = useLocation()
@@ -42,18 +43,7 @@ export default function SiteLayout() {
       </a>
       <header className="site-header">
         <div className="header-inner">
-          <a
-            className="institution-link"
-            href="https://www.thapar.edu/"
-            aria-label="Thapar Institute of Engineering and Technology"
-          >
-            <img
-              src="/images/thapar-logo.png"
-              alt="Thapar Institute of Engineering & Technology"
-              width="612"
-              height="107"
-            />
-          </a>
+          <HeaderBrand />
           <nav aria-label="Main navigation">
             <Link to="/#about">About ELC</Link>
             <NavLink to="/activities">Activities</NavLink>
