@@ -1,0 +1,363 @@
+.activities-page.activity-directory {
+  width: 100%;
+  max-width: 1248px;
+  margin-inline: auto;
+  padding: 174px 48px 84px;
+  color: #222e34;
+}
+.directory-introduction {
+  margin-bottom: 44px;
+}
+.directory-eyebrow {
+  margin: 0 0 17px;
+  color: var(--red);
+  font:
+    11px/1.6 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.activity-directory h1 {
+  margin: 0;
+  max-width: 840px;
+  color: #1e2d36;
+  font-size: clamp(38px, 4.1vw, 56px);
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -1.7px;
+}
+.directory-search {
+  padding-bottom: 17px;
+  border-bottom: 1px solid #dedfd9;
+}
+.directory-search > input {
+  width: 100%;
+  min-height: 51px;
+  padding: 13px 21px;
+  border: 1px solid #deded7;
+  border-radius: 28px;
+  background: #ffffff80;
+  color: var(--navy);
+  font: inherit;
+  font-size: 14px;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background 160ms ease;
+}
+.directory-search > input::placeholder {
+  color: #737770;
+  opacity: 1;
+}
+.directory-search > input:hover {
+  border-color: #a8b0ad;
+}
+.directory-search > input:focus {
+  outline: 2px solid #163354;
+  outline-offset: 3px;
+  background: #ffffffbd;
+}
+.department-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 13px;
+}
+.department-pills button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 35px;
+  padding: 7px 15px;
+  max-width: 100%;
+  border: 1px solid #be1e2d9e;
+  border-radius: 22px;
+  background: transparent;
+  color: #a71e2c;
+  font:
+    11px/1.5 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  cursor: pointer;
+  transition:
+    background 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease;
+}
+.department-pills button:hover {
+  background: #be1e2d08;
+  border-color: var(--red);
+}
+.department-pills button[aria-pressed='true'] {
+  color: #fff;
+  background: var(--red);
+  border-color: var(--red);
+}
+.directory-filter-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 15px;
+}
+.directory-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.directory-status > p {
+  margin: 0;
+  color: #616b69;
+  font:
+    11px/1.7 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+}
+.directory-clear {
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  color: var(--red);
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.directory-semester {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #616b69;
+  font-size: 11px;
+}
+.directory-semester select {
+  padding: 5px 23px 5px 9px;
+  border: 1px solid #deded7;
+  border-radius: 8px;
+  min-height: 31px;
+  background: #ffffff60;
+  font: inherit;
+  color: var(--navy);
+  cursor: pointer;
+}
+.directory-semester select:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 3px;
+}
+.activity-department {
+  margin-top: 43px;
+}
+.activity-department + .activity-department {
+  margin-top: 56px;
+}
+.department-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 20px;
+  padding-bottom: 13px;
+  border-bottom: 2px solid #2f3b3f;
+}
+.department-heading h2 {
+  margin: 0;
+  color: #23323a;
+  font-size: clamp(23px, 2.2vw, 29px);
+  font-weight: 650;
+  letter-spacing: -0.6px;
+  line-height: 1.25;
+}
+.department-heading > span {
+  flex-shrink: 0;
+  color: var(--red);
+  font:
+    10px/1.6 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+}
+.directory-row {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) 116px;
+  gap: 22px;
+  align-items: start;
+  border-bottom: 1px solid #dedfd9;
+  padding: 21px 0 22px;
+  transition: background 180ms ease;
+}
+.directory-row:hover {
+  background: #16335402;
+}
+.directory-row-semester {
+  padding-top: 5px;
+  color: #ad2733;
+  font:
+    11px/1.6 ui-monospace,
+    SFMono-Regular,
+    Consolas,
+    monospace;
+  white-space: nowrap;
+}
+.directory-row-copy {
+  min-width: 0;
+}
+.directory-row-copy h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.45;
+  letter-spacing: -0.2px;
+  overflow-wrap: anywhere;
+}
+.directory-row-copy h3 a {
+  text-decoration: none;
+  color: #25323a;
+}
+.directory-row-copy h3 a:hover {
+  color: var(--red);
+}
+.directory-row-copy p {
+  margin: 6px 0 0;
+  color: #606b68;
+  font-size: 12px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.directory-row-copy .directory-row-lead {
+  font-size: 13px;
+  margin-top: 7px;
+}
+.directory-row-preview {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-height: 35px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #af2431;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.directory-row-preview:hover {
+  color: #861420;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.activity-directory > .activity-source {
+  margin-top: 38px;
+  max-width: 88ch;
+  font-size: 11px;
+  line-height: 1.8;
+}
+@media (max-width: 900px) {
+  .activities-page.activity-directory {
+    padding: 147px 32px 68px;
+  }
+  .directory-row {
+    grid-template-columns: 62px minmax(0, 1fr) 107px;
+    gap: 16px;
+  }
+  .directory-row-copy h3 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 600px) {
+  .activities-page.activity-directory {
+    padding: 123px 24px 54px;
+  }
+  .activity-directory h1 {
+    font-size: clamp(32px, 8.5vw, 43px);
+    letter-spacing: -1px;
+    line-height: 1.12;
+  }
+  .directory-introduction {
+    margin-bottom: 31px;
+  }
+  .directory-eyebrow {
+    font-size: 10px;
+    margin-bottom: 13px;
+  }
+  .directory-search > input {
+    font-size: 16px;
+    padding-inline: 16px;
+  }
+  .department-pills {
+    gap: 7px;
+  }
+  .department-pills button {
+    font-size: 10px;
+    padding: 7px 12px;
+    text-align: left;
+  }
+  .directory-semester {
+    font-size: 11px;
+  }
+  .directory-semester select {
+    font-size: 12px;
+  }
+  .activity-department {
+    margin-top: 34px;
+  }
+  .department-heading {
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+  }
+  .department-heading h2 {
+    font-size: 23px;
+  }
+  .department-heading > span {
+    font-size: 9px;
+  }
+  .directory-row {
+    grid-template-columns: 43px minmax(0, 1fr);
+    gap: 5px 13px;
+    padding-block: 19px;
+  }
+  .directory-row-copy h3 {
+    font-size: 17px;
+  }
+  .directory-row-semester {
+    font-size: 10px;
+    padding-top: 4px;
+  }
+  .directory-row-preview {
+    grid-column: 2;
+    justify-self: start;
+    padding-block: 6px;
+    font-size: 11px;
+  }
+  .directory-row-copy p,
+  .directory-row-copy .directory-row-lead {
+    font-size: 11px;
+  }
+}
+@media (max-width: 350px) {
+  .activities-page.activity-directory {
+    padding-inline: 18px;
+  }
+  .activity-directory h1 {
+    font-size: 30px;
+  }
+  .directory-row {
+    grid-template-columns: 37px minmax(0, 1fr);
+    gap: 5px 9px;
+  }
+  .department-pills button {
+    font-size: 9px;
+    padding-inline: 9px;
+  }
+}

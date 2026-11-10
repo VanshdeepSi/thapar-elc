@@ -33,11 +33,22 @@ function FacultyCard({ member, onSelect }: { member: FacultyMember; onSelect: Se
   )
 }
 
-export default function FacultyProfiles({ onSelect }: { onSelect: SelectFaculty }) {
+export default function FacultyProfiles({
+  onSelect,
+  expanded = false,
+}: {
+  onSelect: SelectFaculty
+  expanded?: boolean
+}) {
+  const [query, setQuery] = useState('')
   const [department, setDepartment] = useState('')
   const selectId = useId()
   const coordinators = faculty.slice(2)
-  const visible = coordinators.filter((member) => !department || member.department === department)
+  const visible = coordinators.filter(
+    (member) =>
+      (!department || member.department === department) &&
+      `${member.name} ${member.department}`.toLowerCase().includes(query.trim().toLowerCase()),
+  )
 
   return (
     <div>
@@ -46,7 +57,7 @@ export default function FacultyProfiles({ onSelect }: { onSelect: SelectFaculty 
           <FacultyCard key={member.id} member={member} onSelect={onSelect} />
         ))}
       </div>
-      <details className="faculty-directory">
+      <details className="faculty-directory" open={expanded || undefined}>
         <summary>
           <span>Meet the department coordinators</span>
           <span className="directory-count">12 faculty members</span>
@@ -57,6 +68,17 @@ export default function FacultyProfiles({ onSelect }: { onSelect: SelectFaculty 
         </summary>
         <div className="faculty-directory-content">
           <div className="faculty-filter">
+            {expanded && (
+              <label className="people-search">
+                Search coordinators
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Name or department"
+                />
+              </label>
+            )}
             <label htmlFor={selectId}>Department</label>
             <select
               id={selectId}
@@ -74,6 +96,11 @@ export default function FacultyProfiles({ onSelect }: { onSelect: SelectFaculty 
               {visible.length} faculty {visible.length === 1 ? 'member' : 'members'}
             </p>
           </div>
+          {visible.length === 0 && (
+            <p className="people-empty">
+              No coordinators match. Try a different name or department.
+            </p>
+          )}
           <div className="faculty-grid faculty-coordinators">
             {visible.map((member) => (
               <FacultyCard key={member.id} member={member} onSelect={onSelect} />

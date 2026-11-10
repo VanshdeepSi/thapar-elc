@@ -5,13 +5,16 @@ import useReducedMotion from '../hooks/useReducedMotion'
 export default function Reveal({
   children,
   className,
+  id,
 }: {
   children: ReactNode
   className?: string
+  id?: string
 }) {
   const reduced = useReducedMotion()
   return (
     <motion.div
+      id={id}
       className={className}
       initial={reduced ? false : { opacity: 0, y: 16 }}
       animate={reduced ? { opacity: 1, y: 0 } : undefined}

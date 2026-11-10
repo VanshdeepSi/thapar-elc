@@ -21,7 +21,7 @@ test('project stories connect to credited professors and back to the project', a
   await expect(profile.getByText(/Source: ELC centre brief, People/)).toBeVisible()
   await expect(profile.getByRole('link', { name: 'THAR-EV', exact: true })).toHaveAttribute(
     'href',
-    '#project-thar-ev',
+    '/#project-thar-ev',
   )
   const accessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
@@ -69,5 +69,10 @@ test('faculty directory filters departments and its profiles work on small scree
   const directoryAccessibility = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21aa'])
     .analyze()
-  expect(directoryAccessibility.violations.map((item) => item.id)).toEqual([])
+  expect(
+    directoryAccessibility.violations.map((item) => ({
+      id: item.id,
+      nodes: item.nodes.map((node) => ({ target: node.target, summary: node.failureSummary })),
+    })),
+  ).toEqual([])
 })

@@ -6,49 +6,57 @@ test('header routes to the local activities and account pages', async ({ page })
   const navigation = page.getByRole('navigation', { name: 'Main navigation' })
   await navigation.getByRole('link', { name: 'Activities', exact: true }).click()
   await expect(page).toHaveURL(/\/activities$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Explore ELC activities')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+    '26 activities across semesters 1 to 5',
+  )
   await expect(navigation.getByRole('link', { name: 'Activities', exact: true })).toHaveAttribute(
     'aria-current',
     'page',
   )
-  await navigation.getByRole('link', { name: 'Register', exact: true }).click()
-  await expect(page).toHaveURL(/\/register$/)
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Create your account')
+  await expect(navigation.getByRole('link', { name: 'Register', exact: true })).toHaveCount(0)
   await navigation.getByRole('link', { name: 'Sign in', exact: true }).click()
   await expect(page).toHaveURL(/\/signin$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
-  await navigation.getByRole('link', { name: 'About ELC', exact: true }).click()
-  await expect(page).toHaveURL(/\/#about$/)
-  await expect(page.getByRole('heading', { name: 'About the centre' })).toBeInViewport()
+  await navigation.getByRole('link', { name: 'About', exact: true }).click()
+  await expect(page).toHaveURL(/\/about$/)
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(
+    'An idea becomes understanding',
+  )
 })
 
 test('activities support search, combined filters and clearing an empty result', async ({
   page,
 }) => {
   await page.goto('/activities')
-  await expect(page.getByRole('status')).toHaveText('26 activities to explore')
+  await expect(page.getByRole('status')).toHaveText('26 activities shown')
   await page.getByLabel('Search activities').fill('robotic')
   await expect(page).toHaveURL(/q=robotic/)
   await expect(
     page.getByRole('heading', { name: 'Robotic arm and Arduino programming', exact: true }),
   ).toBeVisible()
-  await page.getByLabel('Department', { exact: true }).selectOption('Computer Science')
+  await page
+    .getByRole('group', { name: 'Filter by department' })
+    .getByRole('button', { name: 'Computer Science', exact: true })
+    .click()
   await page.getByLabel('Semester', { exact: true }).selectOption('2')
-  await expect(page.getByRole('status')).toHaveText('1 activity found')
+  await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await page.reload()
   await expect(page.getByLabel('Search activities')).toHaveValue('robotic')
-  await expect(page.getByLabel('Department', { exact: true })).toHaveValue('Computer Science')
-  await expect(page.getByRole('status')).toHaveText('1 activity found')
+  await expect(
+    page
+      .getByRole('group', { name: 'Filter by department' })
+      .getByRole('button', { name: 'Computer Science', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await page.getByLabel('Search activities').fill('nothing-matches-this')
   await expect(
     page.getByRole('heading', { name: 'No activities match these filters' }),
   ).toBeVisible()
   await page.getByRole('button', { name: 'Show all activities' }).click()
   await expect(page.getByLabel('Search activities')).toHaveValue('')
-  await expect(page.getByRole('status')).toHaveText('26 activities to explore')
-  await expect(page.locator('.activity-entry')).toHaveCount(8)
-  await page.getByRole('button', { name: 'Show more activities' }).click()
-  await expect(page.locator('.activity-entry')).toHaveCount(16)
+  await expect(page.getByRole('status')).toHaveText('26 activities shown')
+  await expect(page.locator('.directory-row')).toHaveCount(26)
+  await expect(page.locator('.activity-department')).toHaveCount(4)
 })
 
 test('activity details work on direct entry and retain catalogue filters', async ({ page }) => {

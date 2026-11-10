@@ -1,27 +1,23 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('topic filters, display modes and quick previews preserve the browsing context', async ({
+test('department pills, semester filters and previews preserve the browsing context', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/activities')
-  await page.getByRole('button', { name: 'Robotics', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Robotics', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
-  await expect(page.getByLabel('Search activities')).toHaveValue('robot')
-  await page.getByLabel('Department', { exact: true }).selectOption('Computer Science')
+  await expect(page.locator('.directory-row')).toHaveCount(26)
+  await expect(page.locator('.activity-department')).toHaveCount(4)
+  await page.getByLabel('Search activities').fill('robot')
+  const computerScience = page
+    .getByRole('group', { name: 'Filter by department' })
+    .getByRole('button', { name: 'Computer Science', exact: true })
+  await computerScience.click()
+  await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel('Semester', { exact: true }).selectOption('2')
-  await page.getByRole('button', { name: 'List view', exact: true }).click()
-  await expect(page.locator('.activity-catalogue')).toHaveAttribute('data-view', 'list')
   await page.reload()
-  await expect(page.getByRole('status')).toHaveText('1 activity found')
-  await expect(page.getByRole('button', { name: 'List view', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  )
+  await expect(page.getByRole('status')).toHaveText('1 activity shown')
+  await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
   const opener = page.getByRole('button', {
     name: 'Preview Robotic arm and Arduino programming',
     exact: true,
@@ -43,48 +39,52 @@ test('topic filters, display modes and quick previews preserve the browsing cont
   await opener.click()
   await preview.getByRole('link', { name: 'Open full activity', exact: true }).click()
   await expect(page).toHaveURL(/\/activities\/robotic-arm-arduino\?/)
-  expect(new URL(page.url()).searchParams.get('view')).toBe('list')
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('')
   await page.getByRole('link', { name: 'All activities', exact: true }).click()
   await expect(page.getByLabel('Search activities')).toHaveValue('robot')
-  await expect(page.locator('.activity-catalogue')).toHaveAttribute('data-view', 'list')
+  await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByLabel('Semester', { exact: true })).toHaveValue('2')
   await page.getByRole('button', { name: 'Clear filters' }).click()
-  await expect(page.getByRole('status')).toHaveText('26 activities to explore')
-  await expect(page.locator('.activity-catalogue')).toHaveAttribute('data-view', 'list')
+  await expect(page.getByRole('status')).toHaveText('26 activities shown')
 })
 
-test('activity photos load, both views fit the screen and reduced motion disables image zoom', async ({
+test('directory groups all activities, searches faculty and fits small screens', async ({
   page,
-}) => {
+}, testInfo) => {
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/activities')
-  for (let count = 0; count < 3; count++)
-    await page.getByRole('button', { name: 'Show more activities', exact: true }).click()
-  await expect(page.locator('.activity-entry')).toHaveCount(26)
-  await page.evaluate(async () => {
-    for (const image of Array.from(document.images)) {
-      image.loading = 'eager'
-      await image.decode()
-    }
-  })
-  for (const view of ['Card view', 'List view']) {
-    await page.getByRole('button', { name: view, exact: true }).click()
-    await expect(page.locator('.activity-entry')).toHaveCount(26)
-    for (const width of [280, 320, 390, 768, 1440, 1920]) {
-      await page.setViewportSize({ width, height: 844 })
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
-        true,
-      )
+  const groups = page.locator('.activity-department')
+  expect(await groups.locator('.department-heading > span').allTextContents()).toEqual([
+    '12 activities',
+    '5 activities',
+    '5 activities',
+    '4 activities',
+  ])
+  for (const group of await groups.all()) {
+    const semesters = (await group.locator('.directory-row-semester').allTextContents()).map(
+      (label) => Number(label.match(/[1-5]/)![0]),
+    )
+    expect(semesters).toEqual([...semesters].sort())
+  }
+  await page.getByLabel('Search activities').fill('Samya semester 3')
+  await expect(page.getByRole('status')).toHaveText('1 activity shown')
+  await expect(page.locator('.directory-row')).toContainText('Dr. Samya Muhuri')
+  await page.getByLabel('Search activities').fill('semester 2')
+  await expect(page.locator('.directory-row')).toHaveCount(5)
+  for (const label of await page.locator('.directory-row-semester').allTextContents())
+    expect(label).toContain('2')
+  await page.getByRole('button', { name: 'Clear filters' }).click()
+  for (const width of [280, 320, 390, 768, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 1000 })
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await expect(page.locator('.directory-row')).toHaveCount(26)
+    if (width === 390 || width === 1440) {
+      await page.evaluate(() => document.fonts.ready)
+      await page.screenshot({ path: testInfo.outputPath(`activities-${width}.png`) })
     }
   }
-  await page.getByRole('button', { name: 'Card view', exact: true }).click()
-  const cover = page.locator('.activity-cover-photo').first()
-  await cover.hover()
-  expect(await cover.locator('img').evaluate((image) => getComputedStyle(image).transform)).toBe(
-    'none',
-  )
   await expect(page.locator('svg')).toHaveCount(0)
   expect(errors).toEqual([])
 })

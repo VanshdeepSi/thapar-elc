@@ -1,223 +1,198 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
+import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { activities, departments } from '../data/activities'
 import type { Activity } from '../data/activities'
-import { activityTopics } from '../data/activityPresentation'
-import ActivityCard from '../components/ActivityCard'
+import { getActivityPresentation } from '../data/activityPresentation'
 import ActivityPreview from '../components/ActivityPreview'
 import '../activities.css'
+import '../activityDirectory.css'
+
+// Preserve the supplied names; only remove list markers and repeated role labels for the directory.
+function facultySummary(text: string) {
+  const lines = text
+    .split(/\n+/)
+    .filter((line) => line.trim() && !/^activity coordinators:?$/i.test(line.trim()))
+  const clean = (line: string) =>
+    line
+      .replace(/^\s*(?:[•*]|\d+[.)]|[lI][.)])\s*/, '')
+      .replace(/\s*\((?:Activity|Team) Lead\)/gi, '')
+      .replace(/\s*\((?:(?:Assistant|Associate) )?Professor[^)]*\)/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  const leads = lines.filter((line) => /\((?:Activity|Team) Lead\)/i.test(line))
+  return { names: lines.map(clean).join(', '), lead: leads.length === 1 ? clean(leads[0]) : null }
+}
 
 export default function ActivitiesPage() {
   const [parameters, setParameters] = useSearchParams()
-  const [visibleCount, setVisibleCount] = useState(8)
   const [preview, setPreview] = useState<Activity | null>(null)
   const previewOpener = useRef<HTMLButtonElement | null>(null)
-  const view = parameters.get('view') === 'list' ? 'list' : 'cards'
   const query = parameters.get('q') ?? ''
   const department = parameters.get('department') ?? ''
   const semester = parameters.get('semester') ?? ''
+  const normalized = query.trim().toLowerCase()
+  const searchedSemesters = [...normalized.matchAll(/\bsem(?:ester)?\s*([1-5])\b/g)].map((match) =>
+    Number(match[1]),
+  )
+  if (/^[1-5]$/.test(normalized)) searchedSemesters.push(Number(normalized))
+  const terms = (
+    /^[1-5]$/.test(normalized) ? '' : normalized.replace(/\bsem(?:ester)?\s*[1-5]\b/g, ' ')
+  )
+    .split(/\s+/)
+    .filter(Boolean)
   const filtered = activities.filter((activity) => {
     const text =
-      `${activity.title} ${activity.department} ${activity.summary} ${activity.equipment}`.toLowerCase()
+      `${activity.title} ${activity.department} ${activity.summary} ${activity.equipment} ${activity.faculty}`.toLowerCase()
     return (
-      query
-        .trim()
-        .toLowerCase()
-        .split(/\s+/)
-        .every((term) => text.includes(term)) &&
+      terms.every((term) => text.includes(term)) &&
+      searchedSemesters.every((value) => value === activity.semester) &&
       (!department || activity.department === department) &&
       (!semester || String(activity.semester) === semester)
     )
   })
-
-  useEffect(() => {
-    setVisibleCount(8)
-  }, [query, department, semester])
+  const groups = departments
+    .map((name, index) => ({
+      name,
+      id: `department-${index}`,
+      items: filtered
+        .filter((activity) => activity.department === name)
+        .sort((a, b) => a.semester - b.semester),
+    }))
+    .filter((group) => group.items.length)
+  const hasFilters = Boolean(query || department || semester)
+  const suffix = parameters.size ? `?${parameters.toString()}` : ''
 
   function changeFilter(name: string, value: string) {
-    const next = new URLSearchParams(parameters)
+    const next = new URLSearchParams(window.location.search)
+    next.delete('view')
     if (value) next.set(name, value)
     else next.delete(name)
     setParameters(next, { replace: true })
   }
-  const suffix = parameters.size ? `?${parameters.toString()}` : ''
-  const hasFilters = Boolean(query || department || semester)
   function clearFilters() {
-    setParameters(view === 'list' ? { view: 'list' } : {})
+    setParameters({}, { replace: true })
   }
 
   return (
-    <main id="page-content" className="activities-page inner-page" tabIndex={-1}>
-      <div className="page-introduction">
-        <div>
-          <Link className="back-home" to="/">
-            ELC home
-          </Link>
-          <p className="eyebrow">Experiential learning</p>
-          <h1>Explore ELC activities</h1>
-          <p className="activities-lead">
-            Find a problem worth solving. Explore the tools, work with your team and learn by
-            building something real.
-          </p>
-          <p className="activities-overview">
-            {activities.length} documented activities · {departments.length} departments · Semesters
-            1–5
-          </p>
-        </div>
-        <div className="activities-photo-collage" aria-label="Learning at ELC">
-          <figure className="collage-primary">
-            <img
-              src="/images/elc-arm-team.webp"
-              alt="Students and a mentor examining a robotic arm at an ELC workbench"
-              width="400"
-              height="266"
-              fetchPriority="high"
-            />
-            <figcaption>Robotic-arm work at ELC</figcaption>
-          </figure>
-          <div className="collage-secondary">
-            <figure>
-              <img
-                src="/images/elc-tools-session.webp"
-                alt="Students using laptops during a learning session at Thapar"
-                width="400"
-                height="266"
-              />
-              <figcaption>Learning the tools</figcaption>
-            </figure>
-            <figure>
-              <img
-                src="/images/elc-workspace.webp"
-                alt="Teams working in a shared ELC activity workspace"
-                width="400"
-                height="266"
-              />
-              <figcaption>Working together</figcaption>
-            </figure>
-          </div>
-        </div>
+    <main id="page-content" className="activities-page activity-directory inner-page" tabIndex={-1}>
+      <div className="directory-introduction">
+        <p className="directory-eyebrow">Activities</p>
+        <h1>
+          {activities.length} activities across <br />
+          semesters 1 to 5
+        </h1>
       </div>
-      <div className="activity-filters" role="search" aria-label="Find learning activities">
-        <div className="field">
-          <label htmlFor="activity-search">Search activities</label>
-          <input
-            id="activity-search"
-            type="search"
-            value={query}
-            placeholder="Try robotics, IoT or image processing"
-            onChange={(event) => changeFilter('q', event.target.value)}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="department-filter">Department</label>
-          <select
-            id="department-filter"
-            value={department}
-            onChange={(event) => changeFilter('department', event.target.value)}
-          >
-            <option value="">All departments</option>
-            {departments.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="semester-filter">Semester</label>
-          <select
-            id="semester-filter"
-            value={semester}
-            onChange={(event) => changeFilter('semester', event.target.value)}
-          >
-            <option value="">All semesters</option>
-            {[1, 2, 3, 4, 5].map((item) => (
-              <option key={item} value={item}>
-                Semester {item}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      <div className="activity-topic-filters">
-        <span>Explore a topic</span>
-        {activityTopics.map((topic) => (
+      <div className="directory-search" role="search" aria-label="Find learning activities">
+        <label className="visually-hidden" htmlFor="activity-search">
+          Search activities
+        </label>
+        <input
+          id="activity-search"
+          type="search"
+          value={query}
+          placeholder="Search by activity, faculty or semester"
+          onChange={(event) => changeFilter('q', event.target.value)}
+        />
+        <div className="department-pills" role="group" aria-label="Filter by department">
           <button
-            key={topic.query}
             type="button"
-            aria-pressed={query.toLowerCase() === topic.query}
-            onClick={() =>
-              changeFilter('q', query.toLowerCase() === topic.query ? '' : topic.query)
-            }
+            aria-pressed={!department}
+            onClick={() => changeFilter('department', '')}
           >
-            {topic.label}
+            All
           </button>
-        ))}
-      </div>
-      <div className="results-summary">
-        <div className="results-status">
-          <p role="status">
-            {filtered.length} {filtered.length === 1 ? 'activity' : 'activities'}
-            {hasFilters ? ' found' : ' to explore'}
-          </p>
-          {hasFilters && (
-            <button className="text-button" type="button" onClick={clearFilters}>
-              Clear filters
+          {departments.map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={department === name}
+              onClick={() => changeFilter('department', name)}
+            >
+              {name}
             </button>
-          )}
+          ))}
         </div>
-        <div className="catalogue-view-controls" aria-label="Catalogue display">
-          <button
-            type="button"
-            aria-label="Card view"
-            aria-pressed={view === 'cards'}
-            onClick={() => changeFilter('view', '')}
-          >
-            Cards
-          </button>
-          <button
-            type="button"
-            aria-label="List view"
-            aria-pressed={view === 'list'}
-            onClick={() => changeFilter('view', 'list')}
-          >
-            List
-          </button>
-        </div>
-      </div>
-      {filtered.length ? (
-        <>
-          <div className="activity-catalogue" data-view={view}>
-            <AnimatePresence initial={false}>
-              {filtered.slice(0, visibleCount).map((activity) => (
-                <ActivityCard
-                  key={activity.slug}
-                  activity={activity}
-                  suffix={suffix}
-                  onPreview={(item, opener) => {
-                    previewOpener.current = opener
-                    setPreview(item)
-                  }}
-                />
-              ))}
-            </AnimatePresence>
-          </div>
-          <div className="catalogue-bottom">
-            <p>
-              Showing {Math.min(visibleCount, filtered.length)} of {filtered.length} activities
+        <div className="directory-filter-summary">
+          <div className="directory-status">
+            <p role="status">
+              {filtered.length} {filtered.length === 1 ? 'activity' : 'activities'} shown
             </p>
-            {visibleCount < filtered.length && (
-              <button
-                className="outline-button"
-                type="button"
-                onClick={() => setVisibleCount((count) => count + 8)}
-              >
-                Show more activities
+            {hasFilters && (
+              <button className="directory-clear" type="button" onClick={clearFilters}>
+                Clear filters
               </button>
             )}
           </div>
-        </>
+          <div className="directory-semester">
+            <label htmlFor="semester-filter">Semester</label>
+            <select
+              id="semester-filter"
+              value={semester}
+              onChange={(event) => changeFilter('semester', event.target.value)}
+            >
+              <option value="">All semesters</option>
+              {[1, 2, 3, 4, 5].map((value) => (
+                <option key={value} value={value}>
+                  Semester {value}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+      </div>
+      {groups.length ? (
+        <div className="activity-directory-groups">
+          {groups.map((group) => (
+            <section className="activity-department" key={group.name} aria-labelledby={group.id}>
+              <div className="department-heading">
+                <h2 id={group.id}>{group.name}</h2>
+                <span>
+                  {group.items.length} {group.items.length === 1 ? 'activity' : 'activities'}
+                </span>
+              </div>
+              <div>
+                {group.items.map((activity) => {
+                  const faculty = facultySummary(activity.faculty)
+                  const { photo } = getActivityPresentation(activity)
+                  return (
+                    <article
+                      key={activity.slug}
+                      className="directory-row"
+                      aria-labelledby={`title-${activity.slug}`}
+                    >
+                      <span className="directory-row-semester">
+                        <span className="visually-hidden">Semester </span>
+                        <span aria-hidden="true">Sem </span>
+                        {activity.semester}
+                      </span>
+                      <div className="directory-row-copy">
+                        <h3 id={`title-${activity.slug}`}>
+                          <Link to={`/activities/${activity.slug}${suffix}`}>{activity.title}</Link>
+                        </h3>
+                        {faculty.lead && <p className="directory-row-lead">Lead: {faculty.lead}</p>}
+                        <p className="directory-row-faculty">
+                          <span className="visually-hidden">Faculty: </span>
+                          {faculty.names}
+                        </p>
+                      </div>
+                      <button
+                        className="directory-row-preview"
+                        type="button"
+                        aria-label={`Preview ${activity.title}`}
+                        onClick={(event) => {
+                          previewOpener.current = event.currentTarget
+                          setPreview(activity)
+                        }}
+                      >
+                        {photo ? 'Photo preview' : 'Quick view'} <span aria-hidden="true">↗</span>
+                      </button>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
       ) : (
         <div className="empty-state">
           <h2>No activities match these filters</h2>
@@ -228,9 +203,8 @@ export default function ActivitiesPage() {
         </div>
       )}
       <p className="activity-source">
-        These learning activities are drawn from the ELC programme brief. Semester labels describe
-        curriculum placement. Photographs show related learning environments from Thapar’s ELC
-        gallery.
+        Activities and faculty are listed in the ELC programme brief. Photo previews show related
+        learning environments from Thapar’s ELC gallery.
       </p>
       {preview && (
         <ActivityPreview

@@ -1,8 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import RotatingLogo from '../components/RotatingLogo'
-import HeroBackdrop from '../components/HeroBackdrop'
-import HeroPreview from '../components/HeroPreview'
+import EngineeringHero from '../components/EngineeringHero'
 import PhotoGallery from '../components/PhotoGallery'
 import ProjectShowcase from '../components/ProjectShowcase'
 import FacultyProfiles from '../components/FacultyProfiles'
@@ -10,7 +8,7 @@ import FacultyProfileDialog from '../components/FacultyProfileDialog'
 import Reveal from '../components/Reveal'
 import { centreFacts, learningAreas, learningJourney, portalUrl } from '../content'
 import { faculty } from '../data/faculty'
-import { showHeroBackdrop, showHeroPreview, showProjectStories } from '../data/homepageDesign'
+import { showProjectStories } from '../data/homepageDesign'
 
 export default function HomePage() {
   const [selectedFaculty, setSelectedFaculty] = useState<string | null>(null)
@@ -22,35 +20,27 @@ export default function HomePage() {
   }
   return (
     <main id="home" tabIndex={-1}>
-      <div
-        className={`hero${showHeroPreview ? ' hero--with-preview' : ''}`}
-        aria-labelledby="page-title"
-      >
-        {showHeroBackdrop && <HeroBackdrop />}
-        <div className="hero-centre">
-          <h1 id="page-title" className="visually-hidden">
-            Experiential Learning Centre, TIET, Patiala
-          </h1>
-          <RotatingLogo />
-          <p className="hero-description">Hands-on, multidisciplinary engineering at Thapar.</p>
-          <div className="hero-actions">
-            <Link className="button-link" to="/activities">
-              Explore activities
-            </Link>
+      <EngineeringHero />
+      <article className="reading-page" aria-labelledby="about-title" tabIndex={-1}>
+        <Reveal className="centre-facts">
+          <div className="facts-introduction">
+            <h2>ELC at a glance</h2>
+            <p>Learning spaces and academic reach.</p>
           </div>
-          <p className="logo-hint">Hover or tap the logo. Give it a spin.</p>
-          {showHeroPreview && <HeroPreview />}
-        </div>
-        <div className="hero-bottom">
-          <span>TIET, Patiala</span>
-          <a className="hero-link" href="#about">
-            Learn about ELC
-          </a>
-          <span>Learning through practice, since 2018</span>
-        </div>
-      </div>
-      <article id="about" className="reading-page" aria-labelledby="about-title" tabIndex={-1}>
-        <Reveal className="overview layout-row">
+          <dl className="facts-grid">
+            {centreFacts.map((fact) => (
+              <div className="centre-fact" key={fact.label}>
+                <dt>{fact.label}</dt>
+                <dd className="fact-value">{fact.value}</dd>
+                <dd className="fact-detail">{fact.detail}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="media-source">
+            Facilities and academic scope documented in the ELC centre brief.
+          </p>
+        </Reveal>
+        <Reveal id="about" className="overview layout-row">
           <div className="reading-label">
             <h2 id="about-title">About the centre</h2>
             <p className="side-note">
@@ -76,24 +66,6 @@ export default function HomePage() {
               final-year capstone work.
             </p>
           </div>
-        </Reveal>
-        <Reveal className="centre-facts">
-          <div className="facts-introduction">
-            <h2>ELC at a glance</h2>
-            <p>Learning spaces and academic reach.</p>
-          </div>
-          <dl className="facts-grid">
-            {centreFacts.map((fact) => (
-              <div className="centre-fact" key={fact.label}>
-                <dt>{fact.label}</dt>
-                <dd className="fact-value">{fact.value}</dd>
-                <dd className="fact-detail">{fact.detail}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="media-source">
-            Facilities and academic scope documented in the ELC centre brief.
-          </p>
         </Reveal>
         <Reveal>
           <PhotoGallery />

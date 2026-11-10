@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { projects } from '../content'
 import type { FacultyMember } from '../data/faculty'
@@ -10,6 +11,7 @@ export default function FacultyProfileDialog({
   member: FacultyMember
   onClose: (restoreFocus: boolean) => void
 }) {
+  const { pathname } = useLocation()
   const viewer = useRef<HTMLDialogElement>(null)
   const restoreFocus = useRef(true)
   const titleId = useId()
@@ -79,15 +81,15 @@ export default function FacultyProfileDialog({
             <ul className="profile-projects">
               {relatedProjects.map((project) => (
                 <li key={project.id}>
-                  <a
-                    href={`#project-${project.id}`}
+                  <Link
+                    to={`${pathname === '/' ? '/' : '/projects'}#project-${project.id}`}
                     onClick={() => {
                       restoreFocus.current = false
                       viewer.current?.close()
                     }}
                   >
                     {project.name}
-                  </a>
+                  </Link>
                   <span>{project.period}</span>
                 </li>
               ))}

@@ -8,22 +8,24 @@ import PhotoViewer from './PhotoViewer'
 const featuredProjects = projects.filter((project) =>
   featuredProjectIds.some((id) => id === project.id),
 )
-const projectPhotos = featuredProjects.map((project) => project.photo)
 
 export default function ProjectShowcase({
   interactive,
   onFacultySelect,
+  items = featuredProjects,
 }: {
   interactive: boolean
+  items?: typeof projects
   onFacultySelect: SelectFaculty
 }) {
+  const projectPhotos = items.map((project) => project.photo)
   const [selected, setSelected] = useState<number | null>(null)
   const opener = useRef<HTMLButtonElement | null>(null)
 
   return (
     <>
       <div className={`project-list${interactive ? ' project-list-interactive' : ''}`}>
-        {featuredProjects.map((project, index) => (
+        {items.map((project, index) => (
           <div className="project" id={`project-${project.id}`} key={project.name}>
             {interactive && (
               <div className="project-card-header">
