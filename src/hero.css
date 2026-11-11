@@ -1,4 +1,52 @@
 @font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/SourceSerif4-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'Source Serif 4';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/SourceSerif4-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-400.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-500.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Sans';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/IBMPlexSans-600.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/fonts/IBMPlexMono-400.woff2') format('woff2');
+}
+
+@font-face {
   font-family: 'Source Serif';
   font-style: normal;
   font-weight: 500;
@@ -118,8 +166,9 @@
 }
 
 .engineering-hero {
-  min-height: max(790px, 100svh);
-  padding: 132px var(--page-gutter) 0;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: clamp(110px, 12.8vh, 134px) var(--page-gutter) 0;
   justify-content: flex-start;
   text-align: center;
   overflow: hidden;
@@ -761,8 +810,8 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  width: 100vw;
-  margin: -8px calc((100% - 100vw) / 2) 0;
+  width: 100%;
+  margin: -8px 0 0;
   padding-top: 40px;
   min-height: 360px;
 }
@@ -1112,3 +1161,480 @@
   font-weight: inherit;
   letter-spacing: inherit;
 }
+
+/* ==========================================================================
+   HERO SECTION & SIGNATURE SCENE ("THE TRACE" + COLORED THAR-EV)
+   ========================================================================== */
+.hero-section.engineering-hero {
+  position: relative;
+  height: 100svh;
+  min-height: 680px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+  padding: clamp(92px, 10vh, 108px) var(--page-gutter, 24px) 0;
+  text-align: left;
+}
+
+.hero-container {
+  width: 100%;
+  max-width: 1240px;
+  margin-inline: auto;
+  position: relative;
+  z-index: 10;
+  pointer-events: none; /* Crucial: transparent layout container must not intercept scene clicks */
+}
+
+.hero-main-content.engineering-intro {
+  position: relative;
+  z-index: 10;
+  max-width: 860px;
+  margin: 0;
+  text-align: left;
+  pointer-events: auto; /* All links, buttons, and text inside intro remain fully interactive */
+}
+
+.hero-eyebrow {
+  display: inline-block;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0F2756;
+  margin-bottom: 0.75rem;
+}
+
+.hero-title,
+.engineering-hero h1 {
+  font-family: 'Source Serif 4', 'Source Serif', Georgia, serif;
+  font-weight: 500;
+  font-size: clamp(3.25rem, 5.4vw, 5.25rem);
+  line-height: 1.04;
+  letter-spacing: -0.02em;
+  color: #14171C;
+  text-wrap: balance;
+  margin-bottom: 0.85rem;
+  text-align: left;
+}
+
+.hero-lead,
+.engineering-description {
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: clamp(1.125rem, 1.35vw, 1.25rem);
+  line-height: 1.62;
+  color: #383E48;
+  max-width: 66ch;
+  text-wrap: pretty;
+  margin: 0 0 1.15rem 0;
+  text-align: left;
+}
+
+.hero-cta-group,
+.engineering-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 28px;
+  margin-top: 0.5rem;
+  position: relative;
+  z-index: 30;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #FFFFFF;
+  background-color: #0F2756;
+  border: 1px solid #0F2756;
+  border-radius: 4px;
+  min-height: 44px;
+  padding: 10px 22px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 200ms ease, transform 200ms ease;
+}
+
+.btn-primary:hover {
+  background-color: #091838;
+  transform: translateY(-1px);
+  color: #FFFFFF;
+}
+
+.link-editorial {
+  display: inline-block;
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #0F2756;
+  text-decoration: none;
+  position: relative;
+  padding-bottom: 2px;
+  cursor: pointer;
+  transition: color 200ms ease;
+}
+
+.link-editorial::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  background-color: #0F2756;
+  transform: scaleX(0);
+  transform-origin: bottom left;
+  transition: transform 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.link-editorial:hover::after,
+.link-editorial:focus-visible::after {
+  transform: scaleX(1);
+}
+
+/* Hero Signature Scene ("THE TRACE" Wave + Car + Rocket Tower) */
+.hero-signature-scene.engineering-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 20; /* Elevate above hero-container so rocket buttons & inspector are directly clickable */
+  -webkit-mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  mask-image: linear-gradient(to right, transparent, black 4%, black 96%, transparent);
+  pointer-events: none;
+  margin: 0;
+  padding: 0;
+}
+
+#heroWaveCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Interactive Rocket Launch & Reset Pill Button */
+.rocket-action-btn,
+#rocketLaunchBtn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: auto;
+  min-width: 104px;
+  height: 36px;
+  padding: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  cursor: pointer;
+  z-index: 50;
+  outline: none;
+  pointer-events: auto !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+  user-select: none;
+}
+
+#rocketLaunchBtn:focus-visible .tower-launch-hint {
+  outline: 2px solid #BE1E2D;
+  outline-offset: 4px;
+}
+
+.tower-launch-hint {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #BE1E2D;
+  background: #FAF8F4;
+  border: 1px solid rgba(190, 30, 45, 0.45);
+  padding: 6px 14px;
+  border-radius: 4px;
+  opacity: 1 !important;
+  cursor: pointer;
+  pointer-events: none; /* Let clicks pass directly through to the button element */
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(190, 30, 45, 0.12);
+  transition: all 180ms ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  user-select: none;
+}
+
+#rocketLaunchBtn:hover .tower-launch-hint,
+.tower-launch-hint:hover {
+  background: #BE1E2D;
+  color: #FFFFFF;
+  border-color: #BE1E2D;
+  box-shadow: 0 4px 12px rgba(190, 30, 45, 0.35);
+  transform: translateY(-2px);
+}
+
+/* Reset Button Style when Rocket has Exited */
+.tower-launch-hint[data-state="exited"] {
+  color: #0F2756;
+  border-color: rgba(15, 39, 86, 0.45);
+  background: #FAF8F4;
+  box-shadow: 0 2px 6px rgba(15, 39, 86, 0.12);
+}
+
+#rocketLaunchBtn:hover .tower-launch-hint[data-state="exited"],
+.tower-launch-hint[data-state="exited"]:hover {
+  background: #0F2756;
+  color: #FFFFFF;
+  border-color: #0F2756;
+  box-shadow: 0 4px 12px rgba(15, 39, 86, 0.35);
+  transform: translateY(-2px);
+}
+
+/* In-flight / Counting Status */
+.tower-launch-hint[data-state="flying"],
+.tower-launch-hint[data-state="counting"] {
+  color: #713f12;
+  background: #fefce8;
+  border-color: #fde047;
+  box-shadow: none;
+  cursor: default;
+  transform: none !important;
+}
+
+/* Separate Tower Structural Hover Area */
+.tower-info-area {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 60px;
+  height: 150px;
+  cursor: default;
+  z-index: 10;
+  pointer-events: auto;
+}
+
+.tower-info-area:hover .tower-tooltip,
+.tower-info-area:focus-visible .tower-tooltip {
+  opacity: 1;
+}
+
+.tower-tooltip {
+  position: absolute;
+  bottom: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #383E48;
+  background: #FAF8F4;
+  border: 1px solid #E2DDD5;
+  padding: 4px 8px;
+  border-radius: 2px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.rocket-tower-btn:hover .tower-tooltip,
+.rocket-tower-btn:focus-visible .tower-tooltip {
+  opacity: 1;
+}
+
+/* Focusable Interactive Car Area */
+.hero-car-interactive.car-inspector {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 190px;
+  height: 60px;
+  margin-left: -95px;
+  margin-top: -30px;
+  cursor: pointer;
+  z-index: 12;
+  outline: none;
+  pointer-events: auto;
+}
+
+.hero-car-interactive:focus-visible {
+  outline: 2px solid #BE1E2D;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.car-tooltip {
+  position: absolute;
+  top: -32px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: 'IBM Plex Sans', sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #383E48;
+  background: #FAF8F4;
+  border: 1px solid #E2DDD5;
+  padding: 4px 8px;
+  border-radius: 2px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.hero-car-interactive:hover .car-tooltip,
+.hero-car-interactive:focus-visible .car-tooltip {
+  opacity: 1;
+}
+
+/* Hero Wave Scene Caption */
+.hero-scene-caption {
+  position: absolute;
+  bottom: 8px;
+  left: max(clamp(1.5rem, 3vw, 2rem), calc((100% - 1240px) / 2 + clamp(1.5rem, 3vw, 2rem)));
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  line-height: 1.4;
+  color: #555B66;
+  background-color: #FAF8F4;
+  padding: 2px 6px;
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 105;
+  box-shadow: inset 0 0 0 1px #E2DDD5;
+}
+
+.hero-signature-scene .scene-bottomline {
+  position: absolute;
+  bottom: 8px;
+  right: max(clamp(1.5rem, 3vw, 2rem), calc((100% - 1240px) / 2 + clamp(1.5rem, 3vw, 2rem)));
+  pointer-events: auto;
+  z-index: 110;
+  margin: 0;
+  padding: 0;
+}
+
+/* ==========================================================================
+   MOBILE HERO RESPONSIVENESS (<= 960px, <= 768px, <= 480px)
+   Desktop (> 960px) remains untouched.
+   ========================================================================== */
+@media (max-width: 960px) {
+  .hero-section.engineering-hero {
+    height: auto;
+    min-height: max(700px, 100svh);
+    padding: calc(var(--header-bottom, 76px) + 32px) 24px 0;
+  }
+  .hero-title,
+  .engineering-hero h1 {
+    font-size: clamp(2.5rem, 7vw, 3.8rem);
+  }
+  .hero-lead,
+  .engineering-description {
+    font-size: 16px;
+    max-width: 54ch;
+  }
+  .car-project-card {
+    position: fixed;
+    top: auto;
+    bottom: 16px;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    transform: none;
+    width: min(340px, calc(100vw - 24px));
+    z-index: 80;
+    pointer-events: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-section.engineering-hero {
+    height: auto;
+    min-height: max(700px, 100svh);
+    padding: calc(var(--header-bottom, 70px) + 28px) 18px 0;
+  }
+  .hero-eyebrow {
+    font-size: 11px;
+    margin-bottom: 10px;
+    max-width: none;
+  }
+  .hero-title,
+  .engineering-hero h1 {
+    font-size: clamp(2.15rem, 8.8vw, 3.15rem);
+    line-height: 1.06;
+    letter-spacing: -0.025em;
+    margin-bottom: 12px;
+  }
+  .hero-lead,
+  .engineering-description {
+    font-size: 15px;
+    line-height: 1.55;
+    margin-bottom: 14px;
+    max-width: 100%;
+  }
+  .hero-cta-group,
+  .engineering-actions {
+    gap: 12px 20px;
+    margin-top: 8px;
+  }
+  .btn-primary {
+    min-height: 44px;
+    padding: 10px 18px;
+    font-size: 14px;
+  }
+  .link-editorial {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+  }
+  .tower-launch-hint {
+    font-size: 11px;
+    padding: 5px 10px;
+  }
+  .tower-tooltip {
+    left: auto;
+    right: 0;
+    transform: none;
+    max-width: min(220px, calc(100vw - 32px));
+    white-space: normal;
+  }
+  .car-tooltip {
+    left: 0;
+    transform: none;
+    max-width: min(176px, calc(100vw - 32px));
+    white-space: normal;
+  }
+  .hero-scene-caption {
+    left: 16px;
+    right: 16px;
+    bottom: 44px;
+    max-width: fit-content;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .hero-signature-scene .scene-bottomline {
+    right: 16px;
+    left: auto;
+    bottom: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hero-section.engineering-hero {
+    padding: calc(var(--header-bottom, 68px) + 22px) 16px 0;
+  }
+  .hero-title,
+  .engineering-hero h1 {
+    font-size: clamp(2rem, 8.6vw, 2.55rem);
+  }
+}
+

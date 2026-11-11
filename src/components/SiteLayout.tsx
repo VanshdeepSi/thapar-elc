@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { motion, useScroll } from 'framer-motion'
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { activities } from '../data/activities'
 import HeaderBrand from './HeaderBrand'
 
@@ -51,6 +51,30 @@ export default function SiteLayout() {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const header = useRef<HTMLElement>(null)
+
+  useEffect(() => {
+    setMenuOpen(false)
+  }, [pathname])
+
+  useEffect(() => {
+    const headerEl = header.current
+    if (!headerEl) return
+    const updateHeaderBottom = () => {
+      const bottom = Math.ceil(headerEl.getBoundingClientRect().bottom)
+      document.documentElement.style.setProperty('--header-bottom', `${bottom}px`)
+    }
+    updateHeaderBottom()
+    const observer = new ResizeObserver(updateHeaderBottom)
+    observer.observe(headerEl)
+    window.addEventListener('resize', updateHeaderBottom, { passive: true })
+    window.addEventListener('orientationchange', updateHeaderBottom, { passive: true })
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', updateHeaderBottom)
+      window.removeEventListener('orientationchange', updateHeaderBottom)
+    }
+  }, [pathname])
+
   useEffect(() => {
     if (!menuOpen) return
     function closeOnEscape(event: KeyboardEvent) {
@@ -124,19 +148,58 @@ export default function SiteLayout() {
         />
       </header>
       <Outlet />
-      <footer className="site-footer">
+      <footer className="site-footer" role="contentinfo">
         <div className="footer-inner">
-          <div>
-            <p className="footer-name">Experiential Learning Centre (ELC)</p>
-            <address>
-              Thapar Institute of Engineering and Technology
-              <br />
-              Bhadson Road, Patiala, Punjab – 147004
-            </address>
+          <div className="footer-grid">
+            <div>
+              <div className="footer-logos">
+                <img
+                  src="/images/elc-footer-logo.png"
+                  alt="Experiential Learning Centre"
+                  className="footer-logo-img"
+                  width="75"
+                  height="40"
+                />
+                <div className="footer-logo-divider" aria-hidden="true" />
+                <img
+                  src="/images/thapar-official-logo.png"
+                  alt="Thapar Institute of Engineering and Technology"
+                  className="footer-logo-img"
+                  width="83"
+                  height="40"
+                />
+              </div>
+              <address className="footer-address">
+                Experiential Learning Centre, Block B, Thapar Institute of Engineering &amp; Technology,
+                Bhadson Road, Patiala, Punjab 147004, India. Established 2018.
+              </address>
+            </div>
+
+            <div className="footer-nav-block">
+              <nav className="footer-links" aria-label="Footer Navigation">
+                <Link to="/infrastructure" className="footer-link">
+                  Studios
+                </Link>
+                <Link to="/projects" className="footer-link">
+                  Projects
+                </Link>
+                <Link to="/activities" className="footer-link">
+                  Curriculum
+                </Link>
+                <a
+                  href="https://www.thapar.edu"
+                  className="footer-link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Thapar University Main Site
+                </a>
+              </nav>
+              <p className="footer-copyright font-mono">
+                © 2018–2026 Experiential Learning Centre · TIET Patiala. All rights reserved.
+              </p>
+            </div>
           </div>
-          <p className="copyright">
-            © {new Date().getFullYear()} TIET ELC Portal. All rights reserved.
-          </p>
         </div>
       </footer>
     </>

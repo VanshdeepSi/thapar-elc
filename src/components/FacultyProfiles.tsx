@@ -1,116 +1,141 @@
-import { useId, useState } from 'react'
+import { useState, useMemo } from 'react'
 import { faculty, facultyDepartments } from '../data/faculty'
-import type { FacultyMember } from '../data/faculty'
 
 export type SelectFaculty = (id: string, opener: HTMLButtonElement) => void
 
-function FacultyCard({ member, onSelect }: { member: FacultyMember; onSelect: SelectFaculty }) {
-  return (
-    <div className="faculty-card">
-      <img
-        src={member.photo}
-        alt={member.name}
-        width="112"
-        height="136"
-        loading="lazy"
-        decoding="async"
-        style={{ objectPosition: member.photoPosition }}
-      />
-      <div className="faculty-card-copy">
-        <p className="eyebrow">{member.role}</p>
-        <h3>{member.name}</h3>
-        <p className="faculty-designation">{member.designation}</p>
-        <p className="faculty-department">{member.department}</p>
-        <button
-          type="button"
-          aria-label={`View profile: ${member.name}`}
-          onClick={(event) => onSelect(member.id, event.currentTarget)}
-        >
-          View profile
-        </button>
-      </div>
-    </div>
-  )
-}
-
 export default function FacultyProfiles({
   onSelect,
-  expanded = false,
 }: {
   onSelect: SelectFaculty
   expanded?: boolean
 }) {
-  const [query, setQuery] = useState('')
-  const [department, setDepartment] = useState('')
-  const selectId = useId()
-  const coordinators = faculty.slice(2)
-  const visible = coordinators.filter(
-    (member) =>
-      (!department || member.department === department) &&
-      `${member.name} ${member.department}`.toLowerCase().includes(query.trim().toLowerCase()),
-  )
+  const [selectedDept, setSelectedDept] = useState<string>('')
+
+  const leaders = useMemo(() => faculty.slice(0, 2), [])
+  const coordinators = useMemo(() => faculty.slice(2), [])
+
+  const filteredCoordinators = useMemo(() => {
+    return coordinators.filter((m) => {
+      const matchDept = !selectedDept || m.department === selectedDept
+      return matchDept
+    })
+  }, [coordinators, selectedDept])
 
   return (
-    <div>
-      <div className="faculty-grid faculty-leadership">
-        {faculty.slice(0, 2).map((member) => (
-          <FacultyCard key={member.id} member={member} onSelect={onSelect} />
+    <section className="leadership-section-wrapper" aria-labelledby="leadership-heading">
+      <div className="leadership-section-header">
+        <div className="centre-kicker font-mono">
+          <span aria-hidden="true" />
+          FACULTY MENTORSHIP &amp; GOVERNANCE
+        </div>
+        <h2 id="leadership-heading" className="font-display">Leadership and mentorship</h2>
+        <p className="font-body">
+          Faculty expertise supports the work from its first idea to its practical application.
+        </p>
+      </div>
+
+      {/* TWO PROMINENT CENTRE LEADERS */}
+      <div className="leadership-duo-grid" role="region" aria-label="ELC Leadership">
+        {leaders.map((leader) => (
+          <button
+            key={leader.id}
+            type="button"
+            className="leader-spotlight-card"
+            onClick={(e) => onSelect(leader.id, e.currentTarget)}
+            aria-label={`View full leadership profile: ${leader.name}, ${leader.role}`}
+          >
+            <div className="leader-portrait-frame">
+              <img
+                src={leader.photo}
+                alt={leader.name}
+                width="200"
+                height="240"
+                loading="lazy"
+                decoding="async"
+                style={{ objectPosition: leader.photoPosition }}
+                className="leader-portrait-img"
+              />
+            </div>
+            <div className="leader-info-content">
+              <span className="leader-role-kicker font-mono">{leader.role}</span>
+              <h3 className="leader-name font-display">{leader.name}</h3>
+              <p className="leader-designation font-body">
+                {leader.designation} · {leader.department}
+              </p>
+              {leader.specialisation && (
+                <p className="leader-spec font-body">{leader.specialisation}</p>
+              )}
+              {leader.email && (
+                <span className="leader-email font-mono">{leader.email}</span>
+              )}
+            </div>
+          </button>
         ))}
       </div>
-      <details className="faculty-directory" open={expanded || undefined}>
-        <summary>
-          <span>Meet the department coordinators</span>
-          <span className="directory-count">12 faculty members</span>
-          <span className="area-toggle">
-            <span className="when-closed">Explore</span>
-            <span className="when-open">Less</span>
-          </span>
-        </summary>
-        <div className="faculty-directory-content">
-          <div className="faculty-filter">
-            {expanded && (
-              <label className="people-search">
-                Search coordinators
-                <input
-                  type="search"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Name or department"
-                />
-              </label>
-            )}
-            <label htmlFor={selectId}>Department</label>
-            <select
-              id={selectId}
-              value={department}
-              onChange={(event) => setDepartment(event.target.value)}
-            >
-              <option value="">All departments</option>
-              {facultyDepartments.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <p aria-live="polite">
-              {visible.length} faculty {visible.length === 1 ? 'member' : 'members'}
-            </p>
+
+      {/* COMPACT ROSTER OF 12 DEPARTMENT COORDINATORS */}
+      <div className="coordinators-roster-block" role="region" aria-label="Department Coordinators Roster">
+        <div className="roster-header-bar">
+          <div className="roster-meta-col">
+            <span className="roster-kicker font-mono">12 DEPARTMENT COORDINATORS</span>
+            <h3 className="roster-heading font-display">Cross-disciplinary academic coordinators</h3>
           </div>
-          {visible.length === 0 && (
-            <p className="people-empty">
-              No coordinators match. Try a different name or department.
-            </p>
-          )}
-          <div className="faculty-grid faculty-coordinators">
-            {visible.map((member) => (
-              <FacultyCard key={member.id} member={member} onSelect={onSelect} />
+
+          {/* Department Filter Chips */}
+          <div className="roster-filter-pills" role="group" aria-label="Filter coordinators by department">
+            <button
+              type="button"
+              className={`roster-pill-btn font-mono ${!selectedDept ? 'is-active' : ''}`}
+              onClick={() => setSelectedDept('')}
+              aria-pressed={!selectedDept}
+            >
+              All Departments
+            </button>
+            {facultyDepartments.map((dept) => (
+              <button
+                key={dept}
+                type="button"
+                className={`roster-pill-btn font-mono ${selectedDept === dept ? 'is-active' : ''}`}
+                onClick={() => setSelectedDept(dept)}
+                aria-pressed={selectedDept === dept}
+              >
+                {dept}
+              </button>
             ))}
           </div>
-          <p className="media-source">
-            Faculty roles, departments and coordinator portraits are listed in the ELC centre brief.
-          </p>
         </div>
-      </details>
-    </div>
+
+        {/* Compact Coordinator Cards Grid (Whole card is the clickable link) */}
+        <div className="coordinators-compact-grid">
+          {filteredCoordinators.map((member) => (
+            <button
+              key={member.id}
+              type="button"
+              className="coordinator-compact-card"
+              onClick={(e) => onSelect(member.id, e.currentTarget)}
+              aria-label={`View coordinator profile: ${member.name}, ${member.department}`}
+            >
+              <div className="coordinator-avatar-frame">
+                <img
+                  src={member.photo}
+                  alt={member.name}
+                  width="64"
+                  height="64"
+                  loading="lazy"
+                  decoding="async"
+                  style={{ objectPosition: member.photoPosition }}
+                  className="coordinator-avatar-img"
+                />
+              </div>
+              <div className="coordinator-text-body">
+                <h4 className="coordinator-name font-display">{member.name}</h4>
+                <p className="coordinator-dept font-body">{member.department}</p>
+                <span className="coordinator-role font-mono">{member.role}</span>
+              </div>
+            </button>
+          ))}
+        </div>
+      </div>
+    </section>
   )
 }

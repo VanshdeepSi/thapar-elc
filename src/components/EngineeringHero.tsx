@@ -3,23 +3,33 @@ import EngineeringScene from './EngineeringScene'
 
 export default function EngineeringHero() {
   return (
-    <section className="hero engineering-hero" aria-labelledby="page-title">
-      <div className="engineering-intro">
-        <h1 id="page-title">
-          Build it before <br />
-          you <em>graduate.</em>
-        </h1>
-        <p className="engineering-description">
-          Big ideas deserve more than a classroom. <br className="desktop-break" />
-          Design, build and test them at Thapar’s open workshop.
-        </p>
-        <div className="engineering-actions">
-          <Link className="button-link hero-primary" to="/activities">
-            Explore activities <span aria-hidden="true">↗</span>
-          </Link>
-          <a className="hero-secondary" href="#about">
-            Discover the centre <span aria-hidden="true">↓</span>
-          </a>
+    <section id="hero" className="hero hero-section engineering-hero" aria-labelledby="hero-title">
+      <div className="site-container hero-container">
+        <div className="hero-main-content engineering-intro">
+          <span className="hero-eyebrow font-mono">Experiential Learning Centre, TIET Patiala</span>
+          <h1 id="hero-title" className="hero-title font-display">
+            Build it before you graduate.
+          </h1>
+          <p className="hero-lead font-body engineering-description">
+            ELC is Thapar's open workshop. From the first semester, students build real hardware
+            (circuits, powertrains, robots, a satellite calibration chamber) in three studios on campus.
+          </p>
+          <div className="hero-cta-group engineering-actions">
+            <Link
+              className="btn-primary button-link hero-primary"
+              to="/activities"
+              aria-label="Explore activities"
+            >
+              Explore the studios <span aria-hidden="true">↗</span>
+            </Link>
+            <a
+              className="link-editorial hero-secondary"
+              href="#about"
+              aria-label="Discover the centre"
+            >
+              Read the projects <span aria-hidden="true">↓</span>
+            </a>
+          </div>
         </div>
       </div>
       <EngineeringScene />

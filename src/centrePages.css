@@ -1,6 +1,12 @@
 /* Shared page rhythm, built around the homepage's paper, ink and restrained red. */
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
 .site-header {
   width: min(1240px, calc(100% - 48px));
+  z-index: 60;
 }
 .header-inner {
   gap: 20px;
@@ -27,6 +33,17 @@
   padding-top: 174px;
   padding-bottom: 0;
   color: var(--navy);
+}
+.centre-page::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-bottom, 94px);
+  background: var(--paper, #faf9f6);
+  z-index: 45;
+  pointer-events: none;
 }
 .centre-page-heading {
   max-width: 930px;
@@ -600,61 +617,153 @@
     gap: 24px;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 768px) {
   .site-header {
-    top: 12px;
+    top: 10px;
     width: calc(100% - 24px);
+    border-radius: 16px;
+    z-index: 60;
   }
   .header-inner {
-    min-height: 62px;
-    padding: 8px 10px;
+    min-height: 56px;
+    padding: 8px 12px;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
     gap: 8px;
   }
+  .institution-link {
+    width: auto;
+    height: auto;
+  }
+  .dock-thapar,
+  .dock-brand-divider {
+    display: none;
+  }
+  .site-header .dock-logo {
+    width: 60px;
+    height: 36px;
+    min-height: 36px;
+  }
+  .dock-elc {
+    width: 56px;
+    height: auto;
+  }
   .site-header nav {
-    gap: 2px;
+    width: auto;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 4px;
+    font-size: 12px;
   }
   .site-header nav a {
-    padding: 10px 8px;
-    font-size: 11px;
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 8px 10px;
+    font-size: 12px;
   }
   .site-header nav .button-link {
     min-height: 38px;
-    padding: 9px 12px;
+    padding: 8px 12px;
     margin-left: 2px;
-    font-size: 11px;
+    font-size: 12px;
   }
   .dock-menu-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: 38px;
     gap: 6px;
-    padding: 10px 8px;
-    font-size: 11px;
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+  .dock-pages.is-open {
+    width: min(340px, calc(100vw - 24px));
+    right: 0;
+    max-height: calc(100dvh - 96px);
+    grid-template-columns: 1fr 1fr;
+    padding: 14px;
+    z-index: 70;
+  }
+  .site-header .dock-pages a {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    padding: 10px 12px;
+    font-size: 13px;
+  }
+  input[type='text'],
+  input[type='search'],
+  input[type='email'],
+  input[type='password'],
+  input[type='tel'],
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  .photo-viewer,
+  .photo-viewer.profile-viewer {
+    width: calc(100% - 20px);
+    max-width: calc(100vw - 20px);
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+  }
+  .viewer-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #fff;
+    padding: 12px 16px;
+  }
+  .viewer-toolbar button {
+    min-width: 44px;
+    min-height: 40px;
+  }
+  .viewer-content {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding: 16px;
+  }
+  .viewer-content img {
+    max-height: 46dvh;
+  }
+  .viewer-navigation {
+    padding: 12px 16px;
+  }
+  .profile-content {
+    padding: 18px 16px;
+  }
+  .profile-introduction {
+    flex-direction: column;
+    gap: 14px;
   }
   .centre-page {
-    width: calc(100% - 40px);
-    padding-top: 132px;
+    width: calc(100% - 32px);
+    padding-top: calc(var(--header-bottom, 76px) + 32px);
   }
   .centre-page-heading {
     margin-bottom: 40px;
   }
   .centre-page-heading h1 {
-    font-size: clamp(36px, 8vw, 54px);
+    font-size: clamp(34px, 8vw, 54px);
   }
   .centre-page-intro {
     font-size: 15px;
-    margin-top: 22px;
+    margin-top: 20px;
   }
   .centre-kicker {
-    font-size: 10px;
-    margin-bottom: 18px;
+    font-size: 11px;
+    margin-bottom: 16px;
   }
   .centre-section {
-    margin-block: 52px;
+    margin-block: 48px;
   }
   .centre-stat-strip {
     grid-template-columns: 1fr 1fr;
-    gap: 28px 20px;
+    gap: 24px 18px;
   }
   .centre-stat-strip dd {
-    font-size: 42px;
+    font-size: 40px;
   }
   .centre-split,
   .facility-overview,
@@ -665,6 +774,25 @@
   .contact-location {
     grid-template-columns: 1fr;
     gap: 24px;
+  }
+  .people-section .faculty-filter {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .people-search {
+    min-width: 0;
+    width: 100%;
+  }
+  .faculty-filter select {
+    width: 100%;
+    min-height: 44px;
+  }
+  .faculty-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .centre-wide-photo img {
+    border-radius: 14px;
   }
   .centre-wide-photo figcaption {
     flex-direction: column;
@@ -678,11 +806,19 @@
     margin-top: 24px;
   }
   .facility-overview > img {
-    height: 250px;
+    height: 240px;
     min-height: 0;
   }
   .facility-overview > div {
-    padding: 6px 24px 24px;
+    padding: 8px 20px 24px;
+  }
+  .facility-overview dl > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .facility-overview dt {
+    max-width: none;
   }
   .space-row {
     padding-block: 28px;
@@ -697,6 +833,9 @@
     flex-direction: column;
     gap: 20px;
   }
+  .centre-callout .button-link {
+    min-height: 44px;
+  }
   .project-index {
     grid-template-columns: 1fr 1fr;
     gap: 0 20px;
@@ -704,28 +843,32 @@
   .project-index a {
     gap: 8px;
     font-size: 11px;
+    min-height: 44px;
   }
   .publication-item {
     padding-block: 28px;
   }
   .publication-item h3,
   .space-row h3 {
-    font-size: 26px;
+    font-size: 24px;
+  }
+  .publication-art {
+    padding: 14px;
   }
   .publication-note,
   .contact-person,
   .contact-visit {
-    padding: 24px;
+    padding: 20px;
   }
   .archive-label {
     align-items: flex-start;
     flex-direction: column;
-    gap: 6px;
+    gap: 8px;
   }
   .news-item {
     grid-template-columns: 1fr;
     gap: 16px;
-    padding-block: 30px;
+    padding-block: 28px;
   }
   .news-date {
     display: flex;
@@ -741,39 +884,48 @@
     height: 200px;
   }
   .news-item h2 {
-    font-size: 27px;
+    font-size: 24px;
   }
   .contact-person-header {
-    gap: 18px;
+    gap: 16px;
+    flex-wrap: wrap;
   }
 }
-@media (max-width: 360px) {
-  .site-header .dock-logo {
-    width: 48px;
-  }
-  .header-inner {
-    padding-inline: 8px;
-    gap: 3px;
-  }
-  .site-header nav a {
-    padding-inline: 5px;
-    font-size: 10px;
-  }
-  .dock-menu-toggle {
-    padding-inline: 5px;
-    gap: 4px;
-    font-size: 10px;
-  }
-  .site-header nav .button-link {
-    padding-inline: 8px;
-    font-size: 10px;
-  }
+@media (max-width: 480px) {
+  .centre-stat-strip,
   .centre-steps,
   .project-index {
     grid-template-columns: 1fr;
   }
+}
+@media (max-width: 360px) {
+  .site-header .dock-logo {
+    width: 50px;
+    height: 32px;
+    min-height: 32px;
+  }
+  .dock-elc {
+    width: 46px;
+  }
+  .header-inner {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .site-header nav a {
+    padding-inline: 7px;
+    font-size: 11px;
+  }
+  .dock-menu-toggle {
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .site-header nav .button-link {
+    padding-inline: 10px;
+    font-size: 11px;
+  }
   .contact-person {
-    padding: 18px;
+    padding: 16px;
   }
 }
 @media print {
