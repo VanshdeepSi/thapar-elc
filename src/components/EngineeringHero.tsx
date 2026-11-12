@@ -25,8 +25,8 @@ export default function EngineeringHero() {
             </Link>
             <a
               className="link-editorial hero-secondary"
-              href="#about"
-              aria-label="Discover the centre"
+              href="#projects"
+              aria-label="Read the projects"
             >
               Read the projects <span aria-hidden="true">↓</span>
             </a>

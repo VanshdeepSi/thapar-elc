@@ -73,6 +73,24 @@ export default function LearningSection() {
                 aria-selected={isActive}
                 aria-controls={`discipline-panel-${idx}`}
                 className={`discipline-tab-btn ${isActive ? 'is-active' : ''}`}
+                tabIndex={isActive ? 0 : -1}
+                onKeyDown={(event) => {
+                  const next =
+                    event.key === 'ArrowDown' || event.key === 'ArrowRight'
+                      ? (idx + 1) % learningAreas.length
+                      : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
+                        ? (idx + learningAreas.length - 1) % learningAreas.length
+                        : event.key === 'Home'
+                          ? 0
+                          : event.key === 'End'
+                            ? learningAreas.length - 1
+                            : null
+                  if (next !== null) {
+                    event.preventDefault()
+                    setActiveArea(next)
+                    document.getElementById(`discipline-tab-${next}`)?.focus()
+                  }
+                }}
                 onClick={() => setActiveArea(idx)}
               >
                 <div className="tab-btn-content">

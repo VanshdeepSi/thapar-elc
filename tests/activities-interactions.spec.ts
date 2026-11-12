@@ -6,15 +6,15 @@ test('department pills, semester filters and previews preserve the browsing cont
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/activities')
-  await expect(page.locator('.directory-row')).toHaveCount(26)
-  await expect(page.locator('.activity-department')).toHaveCount(4)
+  await expect(page.locator('.activity-spec-row')).toHaveCount(26)
+  await expect(page.locator('.semester-split-section')).toHaveCount(5)
   await page.getByLabel('Search activities').fill('robot')
   const computerScience = page
     .getByRole('group', { name: 'Filter by department' })
     .getByRole('button', { name: 'Computer Science', exact: true })
   await computerScience.click()
   await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
-  await page.getByLabel('Semester', { exact: true }).selectOption('2')
+  await page.getByLabel('Filter by semester', { exact: true }).selectOption('2')
   await page.reload()
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
@@ -37,14 +37,14 @@ test('department pills, semester filters and previews preserve the browsing cont
   await page.keyboard.press('Escape')
   await expect(opener).toBeFocused()
   await opener.click()
-  await preview.getByRole('link', { name: 'Open full activity', exact: true }).click()
+  await preview.getByRole('link', { name: 'Open full activity blueprint →', exact: true }).click()
   await expect(page).toHaveURL(/\/activities\/robotic-arm-arduino\?/)
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('')
   await page.getByRole('link', { name: 'All activities', exact: true }).click()
   await expect(page.getByLabel('Search activities')).toHaveValue('robot')
   await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
-  await expect(page.getByLabel('Semester', { exact: true })).toHaveValue('2')
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await expect(page.getByLabel('Filter by semester', { exact: true })).toHaveValue('2')
+  await page.getByRole('button', { name: 'Clear all', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('26 activities shown')
 })
 
@@ -55,7 +55,12 @@ test('directory groups all activities, searches faculty and fits small screens',
   page.on('pageerror', (error) => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/activities')
+  await page
+    .getByRole('group', { name: 'Display mode' })
+    .getByRole('button', { name: 'Department', exact: true })
+    .click()
   const groups = page.locator('.activity-department')
+  await expect(groups).toHaveCount(4)
   expect(await groups.locator('.department-heading > span').allTextContents()).toEqual([
     '12 activities',
     '5 activities',
@@ -63,28 +68,27 @@ test('directory groups all activities, searches faculty and fits small screens',
     '4 activities',
   ])
   for (const group of await groups.all()) {
-    const semesters = (await group.locator('.directory-row-semester').allTextContents()).map(
+    const semesters = (await group.locator('.activity-spec-sem-tag').allTextContents()).map(
       (label) => Number(label.match(/[1-5]/)![0]),
     )
     expect(semesters).toEqual([...semesters].sort())
   }
   await page.getByLabel('Search activities').fill('Samya semester 3')
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
-  await expect(page.locator('.directory-row')).toContainText('Dr. Samya Muhuri')
+  await expect(page.locator('.activity-spec-row')).toContainText('Dr. Samya Muhuri')
   await page.getByLabel('Search activities').fill('semester 2')
-  await expect(page.locator('.directory-row')).toHaveCount(5)
-  for (const label of await page.locator('.directory-row-semester').allTextContents())
+  await expect(page.locator('.activity-spec-row')).toHaveCount(5)
+  for (const label of await page.locator('.activity-spec-sem-tag').allTextContents())
     expect(label).toContain('2')
-  await page.getByRole('button', { name: 'Clear filters' }).click()
+  await page.getByRole('button', { name: 'Clear all', exact: true }).click()
   for (const width of [280, 320, 390, 768, 1440, 1920]) {
     await page.setViewportSize({ width, height: 1000 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await expect(page.locator('.directory-row')).toHaveCount(26)
+    await expect(page.locator('.activity-spec-row')).toHaveCount(26)
     if (width === 390 || width === 1440) {
       await page.evaluate(() => document.fonts.ready)
       await page.screenshot({ path: testInfo.outputPath(`activities-${width}.png`) })
     }
   }
-  await expect(page.locator('svg')).toHaveCount(0)
   expect(errors).toEqual([])
 })

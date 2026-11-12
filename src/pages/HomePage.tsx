@@ -93,7 +93,7 @@ export default function HomePage() {
         </Reveal>
 
         {/* B3: PROJECTS (Sticky Left Index + Large Photos with Crossfade & VFS Proof Line) */}
-        <Reveal className="projects-layout-wrapper">
+        <Reveal id="projects" className="projects-layout-wrapper">
           <ProjectShowcase onFacultySelect={selectFaculty} />
         </Reveal>
 

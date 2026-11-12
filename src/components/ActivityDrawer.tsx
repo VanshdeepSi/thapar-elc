@@ -77,27 +77,65 @@ export default function ActivityDrawer({
     }
   }, [hasNext, currentIndex, allActivities, onNavigate])
 
-  // Keyboard navigation: Escape closes drawer, Left/Right arrow navigates
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose()
-      } else if (e.key === 'ArrowLeft' && hasPrev) {
-        handlePrev()
-      } else if (e.key === 'ArrowRight' && hasNext) {
-        handleNext()
-      }
-    }
-
+    const opener = document.activeElement as HTMLElement | null
     const previousOverflow = document.body.style.overflow
+    const previousRootOverflow = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
-    window.addEventListener('keydown', handleKeyDown)
+    document.documentElement.style.overflow = 'hidden'
+    // Keep the visible page out of the keyboard and accessibility tree while previewing.
+    const hidden: { element: HTMLElement; inert: boolean }[] = []
+    let active: HTMLElement | null = drawerRef.current?.parentElement ?? null
+    while (active && active !== document.body) {
+      for (const sibling of Array.from(active.parentElement?.children ?? [])) {
+        if (sibling !== active && sibling instanceof HTMLElement) {
+          hidden.push({ element: sibling, inert: sibling.inert })
+          sibling.inert = true
+        }
+      }
+      active = active.parentElement
+    }
     closeButtonRef.current?.focus()
-
     return () => {
       document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', handleKeyDown)
+      document.documentElement.style.overflow = previousRootOverflow
+      hidden.forEach(({ element, inert }) => {
+        element.inert = inert
+      })
+      if (opener?.isConnected) opener.focus({ preventScroll: true })
     }
+  }, [])
+
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      } else if (event.key === 'ArrowLeft' && hasPrev) {
+        event.preventDefault()
+        handlePrev()
+      } else if (event.key === 'ArrowRight' && hasNext) {
+        event.preventDefault()
+        handleNext()
+      } else if (event.key === 'Tab') {
+        const focusable = Array.from(
+          drawerRef.current?.querySelectorAll<HTMLElement>(
+            'a[href], button:not(:disabled), [tabindex="0"]',
+          ) ?? [],
+        )
+        const first = focusable[0]
+        const last = focusable[focusable.length - 1]
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
   }, [onClose, hasPrev, hasNext, handlePrev, handleNext])
 
   return (
@@ -229,11 +267,7 @@ export default function ActivityDrawer({
 
         {/* Drawer Footer CTA */}
         <div className="activity-drawer-footer">
-          <Link
-            to={`/activities/${activity.slug}${suffix}`}
-            className="drawer-full-btn font-mono"
-            onClick={onClose}
-          >
+          <Link to={`/activities/${activity.slug}${suffix}`} className="drawer-full-btn font-mono">
             Open full activity blueprint →
           </Link>
         </div>

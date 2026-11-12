@@ -5,9 +5,7 @@ test('project stories connect to credited professors and back to the project', a
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   const project = page.locator('#project-thar-ev')
-  const story = project.locator('.project-story')
-  await story.locator('summary').focus()
-  await page.keyboard.press('Enter')
+  const story = project.locator('.project-story-disclosure')
   await expect(story).toHaveAttribute('open', '')
   await expect(
     story.getByText(/first fully functional version completed in March 2023/),
@@ -43,12 +41,16 @@ test('faculty directory filters departments and its profiles work on small scree
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  const directory = page.locator('.faculty-directory')
-  await directory.locator('summary').click()
-  await expect(directory.locator('.faculty-card')).toHaveCount(12)
-  await directory.getByLabel('Department').selectOption('Mechanical Engineering')
-  await expect(directory.locator('.faculty-card')).toHaveCount(2)
-  const professor = directory.getByRole('button', { name: 'View profile: Dr. Bikramjit Sharma' })
+  const directory = page.locator('.coordinators-roster-block')
+  await expect(directory.locator('.coordinators-compact-grid button')).toHaveCount(12)
+  await directory
+    .getByRole('group', { name: 'Filter coordinators by department' })
+    .getByRole('button', { name: 'Mechanical Engineering', exact: true })
+    .click()
+  await expect(directory.locator('.coordinators-compact-grid button')).toHaveCount(2)
+  const professor = directory.getByRole('button', {
+    name: /^View coordinator profile: Dr. Bikramjit Sharma/,
+  })
   await professor.click()
   const profile = page.getByRole('dialog')
   await expect(
@@ -61,7 +63,10 @@ test('faculty directory filters departments and its profiles work on small scree
   expect(accessibility.violations.map((item) => item.id)).toEqual([])
   await page.keyboard.press('Escape')
   await expect(professor).toBeFocused()
-  await directory.getByLabel('Department').selectOption('')
+  await directory
+    .getByRole('group', { name: 'Filter coordinators by department' })
+    .getByRole('button', { name: 'All Departments', exact: true })
+    .click()
   for (const width of [280, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)

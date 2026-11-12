@@ -5,8 +5,6 @@ import ActivityDrawer from '../components/ActivityDrawer'
 import ActivitySpine, { ACTIVITIES_SPINE_ITEMS } from '../components/ActivitySpine'
 import RocketAscentCurve, { STAGES } from '../components/RocketAscentCurve'
 import HardwarePictogram, { getPictogramKeyForActivity } from '../components/HardwarePictogram'
-import '../activities.css'
-import '../activityDirectory.css'
 
 /* ==========================================================================
    HARDWARE STACK AUDIT & DOCX DISCREPANCIES (Bug 7 & QA Report)
@@ -145,24 +143,14 @@ export default function ActivitiesPage() {
   const semester = parameters.get('semester') ?? ''
   const hardwareParam = parameters.get('hardware') ?? ''
   const viewSlug = parameters.get('view') ?? ''
-  const groupBy = parameters.get('group') ?? 'semester'
+  const requestedGroup = parameters.get('group') ?? 'semester'
+  const groupBy = ['semester', 'department', 'matrix'].includes(requestedGroup)
+    ? requestedGroup
+    : 'semester'
 
   const hardwareLens: HardwareLens = HARDWARE_LENSES.includes(hardwareParam as HardwareLens)
     ? (hardwareParam as HardwareLens)
     : 'All Hardware'
-
-  // Document title and meta description
-  useEffect(() => {
-    document.title = 'Activities | Experiential Learning Centre, TIET Patiala'
-    let metaDesc = document.querySelector('meta[name="description"]') as HTMLMetaElement | null
-    if (!metaDesc) {
-      metaDesc = document.createElement('meta')
-      metaDesc.name = 'description'
-      document.head.appendChild(metaDesc)
-    }
-    metaDesc.content =
-      "Explore the 26 hands-on engineering activities at TIET's Experiential Learning Centre across Semesters 1 to 5, spanning robotics, embedded systems, and machine building."
-  }, [])
 
   // Dynamic sticky stacking calculation (BUG 1)
   useEffect(() => {
@@ -226,10 +214,12 @@ export default function ActivitiesPage() {
   }, [viewSlug])
 
   const hasFilters = Boolean(query || department || semester || hardwareLens !== 'All Hardware')
-  const suffix = parameters.size ? `?${parameters.toString()}` : ''
+  const detailParameters = new URLSearchParams(window.location.search)
+  detailParameters.delete('view')
+  const suffix = detailParameters.size ? `?${detailParameters.toString()}` : ''
 
   function changeFilter(name: string, value: string) {
-    const next = new URLSearchParams(parameters)
+    const next = new URLSearchParams(window.location.search)
     if (value) next.set(name, value)
     else next.delete(name)
     setParameters(next, { replace: true })
@@ -243,20 +233,20 @@ export default function ActivitiesPage() {
 
   function openDrawer(activity: Activity, opener?: HTMLButtonElement) {
     if (opener) previewOpener.current = opener
-    const next = new URLSearchParams(parameters)
+    const next = new URLSearchParams(window.location.search)
     next.set('view', activity.slug)
     setParameters(next, { replace: true })
   }
 
   function closeDrawer() {
-    const next = new URLSearchParams(parameters)
+    const next = new URLSearchParams(window.location.search)
     next.delete('view')
     setParameters(next, { replace: true })
     previewOpener.current?.focus()
   }
 
   function navigateDrawer(nextActivity: Activity) {
-    const next = new URLSearchParams(parameters)
+    const next = new URLSearchParams(window.location.search)
     next.set('view', nextActivity.slug)
     setParameters(next, { replace: true })
   }
@@ -497,6 +487,21 @@ export default function ActivitiesPage() {
       </div>
 
       {/* 4. UNIFIED STICKY TELEMETRY RIBBON (BUG 2 & 3) */}
+      <label className="semester-filter">
+        Filter by semester
+        <select
+          aria-label="Filter by semester"
+          value={semester}
+          onChange={(event) => changeFilter('semester', event.target.value)}
+        >
+          <option value="">All semesters</option>
+          {[1, 2, 3, 4, 5].map((value) => (
+            <option key={value} value={value}>
+              Semester {value}
+            </option>
+          ))}
+        </select>
+      </label>
       <RocketAscentCurve
         selectedSemester={semester}
         onSelectSemester={(sem) => changeFilter('semester', sem)}
@@ -537,7 +542,7 @@ export default function ActivitiesPage() {
                               type="button"
                               className={`matrix-cell-btn font-mono ${isCellActive ? 'is-active' : ''}`}
                               onClick={() => {
-                                const next = new URLSearchParams(parameters)
+                                const next = new URLSearchParams(window.location.search)
                                 next.set('department', deptName)
                                 next.set('semester', String(s))
                                 next.set('group', 'semester')

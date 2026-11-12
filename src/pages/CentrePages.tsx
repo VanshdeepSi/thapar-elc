@@ -1,7 +1,9 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router-dom'
-import { centreFacts, gallery, leaders, learningJourney, projects } from '../content'
+import { Link, useSearchParams } from 'react-router-dom'
+import { gallery, leaders, projects } from '../content'
 import PhotoViewer from '../components/PhotoViewer'
+import SectionMasthead from '../components/SectionMasthead'
+import HardwarePictogram, { type PictogramKey } from '../components/HardwarePictogram'
 
 function PageFrame({
   name,
@@ -15,15 +17,12 @@ function PageFrame({
   children: ReactNode
 }) {
   return (
-    <main id="page-content" className="centre-page inner-page" tabIndex={-1}>
-      <header className="centre-page-heading">
-        <p className="centre-kicker">
-          <span aria-hidden="true" />
-          {name}
-        </p>
-        <h1>{title}</h1>
-        <p className="centre-page-intro">{intro}</p>
-      </header>
+    <main
+      id="page-content"
+      className={`centre-page inner-page editorial-page ${name.toLowerCase()}-editorial`}
+      tabIndex={-1}
+    >
+      <SectionMasthead name={name} title={title} intro={intro} />
       {children}
       <div className="centre-page-end">
         <span>Learn by making.</span>
@@ -41,74 +40,6 @@ function SourceNote({ children }: { children?: ReactNode }) {
       {children ??
         'Source: ELC centre brief supplied for this website. Figures and project milestones describe the documented programme.'}
     </p>
-  )
-}
-
-export function AboutPage() {
-  return (
-    <PageFrame
-      name="About"
-      title="An idea becomes understanding when you build it."
-      intro="The Experiential Learning Centre at TIET, Patiala brings engineering out of the textbook and onto the workbench."
-    >
-      <dl className="centre-stat-strip">
-        {centreFacts.map((fact) => (
-          <div key={fact.label}>
-            <dt>{fact.label}</dt>
-            <dd>{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <section className="centre-split centre-section">
-        <div>
-          <p className="centre-kicker">Since January 2018</p>
-          <h2>
-            A place to ask.
-            <br />A place to make.
-          </h2>
-        </div>
-        <div className="centre-prose">
-          <p>
-            ELC gives students an environment to explore open-ended engineering problems, work in
-            small teams and develop solutions for societal and industrial needs.
-          </p>
-          <p>
-            Activities begin in the first undergraduate semester and continue through the fifth.
-            Summer internships give students time to take a prototype further, building experience
-            they can carry into final-year capstone projects.
-          </p>
-          <p>
-            Faculty mentorship and exposure to industrial practices connect the decisions made at
-            the workbench with the principles taught in class.
-          </p>
-          <Link className="centre-text-link" to="/people">
-            Meet the people behind the centre ↗
-          </Link>
-        </div>
-      </section>
-      <figure className="centre-wide-photo">
-        <img src={gallery[5].src} alt={gallery[5].alt} width="400" height="266" loading="lazy" />
-        <figcaption>
-          Ideas take shape at a shared workbench. <span>Thapar ELC gallery</span>
-        </figcaption>
-      </figure>
-      <section className="centre-section">
-        <div className="centre-section-title">
-          <p className="centre-kicker">The learning process</p>
-          <h2>From a question to a working solution.</h2>
-        </div>
-        <ol className="centre-steps">
-          {learningJourney.map((step, index) => (
-            <li key={step.title}>
-              <span>0{index + 1}</span>
-              <h3>{step.title}</h3>
-              <p>{step.description}</p>
-            </li>
-          ))}
-        </ol>
-      </section>
-      <SourceNote />
-    </PageFrame>
   )
 }
 
@@ -142,7 +73,28 @@ const spaces = [
   },
 ]
 
+const studioTools: { diagram: PictogramKey; tools: string[]; label: string }[] = [
+  {
+    diagram: 'cad-tools',
+    tools: ['Fabrication & assembly', 'Materials testing', 'Mechanical design'],
+    label: 'Design → fabricate → test',
+  },
+  {
+    diagram: 'pcb',
+    tools: ['Sensors & measurement', 'Arduino programming', 'Electronic control'],
+    label: 'Connect → measure → refine',
+  },
+  {
+    diagram: 'robotic-arm',
+    tools: ['Mechanisms & actuators', 'Robotic-arm assembly', 'Motion control'],
+    label: 'Sense → compute → move',
+  },
+]
+
 export function InfrastructurePage() {
+  const [selected, setSelected] = useState(0)
+  const space = spaces[selected]
+  const studio = studioTools[selected]
   return (
     <PageFrame
       name="Infrastructure"
@@ -179,30 +131,77 @@ export function InfrastructurePage() {
           <p className="centre-kicker">Three makerspaces</p>
           <h2 id="makerspaces-heading">Different tools. A shared way of learning.</h2>
         </div>
-        <div className="space-list">
-          {spaces.map((space, index) => (
-            <article className="space-row" key={space.name}>
-              <div className="space-photo">
-                <img
-                  src={space.photo.preview ?? space.photo.src}
-                  alt={space.photo.alt}
-                  width={space.photo.width}
-                  height={space.photo.height}
-                  loading="lazy"
-                />
-                <span>Related work at ELC</span>
+        <div className="studio-workbench">
+          <div className="workbench-tabs" role="tablist" aria-label="Explore makerspaces">
+            {spaces.map((item, index) => (
+              <button
+                key={item.name}
+                id={`studio-tab-${index}`}
+                type="button"
+                role="tab"
+                aria-selected={selected === index}
+                aria-controls={`studio-panel-${index}`}
+                tabIndex={selected === index ? 0 : -1}
+                onClick={() => setSelected(index)}
+                onKeyDown={(event) => {
+                  const next =
+                    event.key === 'ArrowRight'
+                      ? (selected + 1) % spaces.length
+                      : event.key === 'ArrowLeft'
+                        ? (selected + spaces.length - 1) % spaces.length
+                        : event.key === 'Home'
+                          ? 0
+                          : event.key === 'End'
+                            ? spaces.length - 1
+                            : null
+                  if (next !== null) {
+                    event.preventDefault()
+                    setSelected(next)
+                    document.getElementById(`studio-tab-${next}`)?.focus()
+                  }
+                }}
+              >
+                <span>0{index + 1}</span>
+                {item.name}
+                <span aria-hidden="true">↗</span>
+              </button>
+            ))}
+          </div>
+          <div
+            className="workbench-panel"
+            role="tabpanel"
+            id={`studio-panel-${selected}`}
+            aria-labelledby={`studio-tab-${selected}`}
+            key={selected}
+            tabIndex={0}
+          >
+            <figure className="workbench-photo">
+              <img
+                src={space.photo.src}
+                alt={space.photo.alt}
+                width={space.photo.width}
+                height={space.photo.height}
+                loading="lazy"
+              />
+              <figcaption>0{selected + 1} / Related work at ELC</figcaption>
+            </figure>
+            <div className="workbench-spec">
+              <div className="workbench-diagram" aria-hidden="true">
+                <HardwarePictogram name={studio.diagram} width={160} height={120} />
               </div>
-              <div>
-                <p className="centre-kicker">0{index + 1} / Makerspace</p>
-                <h3>{space.name}</h3>
-                <p className="space-subtitle">{space.subtitle}</p>
-                <p>{space.detail}</p>
-                <Link className="centre-text-link" to={space.link}>
-                  {space.action} ↗
-                </Link>
-              </div>
-            </article>
-          ))}
+              <p className="centre-kicker">{studio.label}</p>
+              <h3>{space.subtitle}</h3>
+              <p>{space.detail}</p>
+              <ul>
+                {studio.tools.map((tool) => (
+                  <li key={tool}>{tool}</li>
+                ))}
+              </ul>
+              <Link className="centre-text-link" to={space.link}>
+                {space.action} ↗
+              </Link>
+            </div>
+          </div>
         </div>
       </section>
       <div className="centre-callout">
@@ -230,6 +229,20 @@ export function PublicationsPage() {
       title="The work, documented."
       intro="Read original student project posters and explore the methods, prototypes and findings recorded by ELC teams."
     >
+      <div className="archive-register" aria-label="Publication collection">
+        <div>
+          <strong>02</strong>
+          <span>Original project posters</span>
+        </div>
+        <div>
+          <strong>2023–25</strong>
+          <span>Summer internship records</span>
+        </div>
+        <div>
+          <strong>Open access</strong>
+          <span>Read the original artwork</span>
+        </div>
+      </div>
       <section className="centre-section" aria-labelledby="posters-heading">
         <div className="centre-section-title">
           <p className="centre-kicker">Student work</p>
@@ -257,9 +270,21 @@ export function PublicationsPage() {
                 <span>Open original poster ↗</span>
               </button>
               <div>
-                <p className="centre-kicker">{project.period} / Student project poster</p>
+                <p className="centre-kicker">
+                  Record 0{index + 1} / {project.period}
+                </p>
                 <h3>{project.name}</h3>
                 <p>{project.description}</p>
+                <dl className="publication-index">
+                  <div>
+                    <dt>Format</dt>
+                    <dd>Original student poster</dd>
+                  </div>
+                  <div>
+                    <dt>Inside</dt>
+                    <dd>Methodology · findings · team credits</dd>
+                  </div>
+                </dl>
                 <Link className="centre-text-link" to={`/projects/${project.id}`}>
                   Project context ↗
                 </Link>
@@ -350,6 +375,11 @@ const milestones = [
 ]
 
 export function NewsPage() {
+  const [parameters, setParameters] = useSearchParams()
+  const years = [...new Set(milestones.map((item) => item.datetime.slice(0, 4)))]
+  const requestedYear = parameters.get('year') ?? ''
+  const year = years.includes(requestedYear) ? requestedYear : ''
+  const visible = milestones.filter((item) => !year || item.datetime.startsWith(year))
   return (
     <PageFrame
       name="News"
@@ -360,8 +390,27 @@ export function NewsPage() {
         <span>From the archive</span>
         <p>2021–2025 · Documented milestones</p>
       </div>
+      <div className="archive-years" role="group" aria-label="Filter milestones by year">
+        {['', ...years].map((value) => (
+          <button
+            key={value}
+            aria-pressed={year === value}
+            onClick={() => setParameters(value ? { year: value } : {}, { replace: true })}
+          >
+            {value || 'All years'}
+            <span>
+              {value
+                ? milestones.filter((item) => item.datetime.startsWith(value)).length
+                : milestones.length}
+            </span>
+          </button>
+        ))}
+      </div>
+      <p className="archive-result" role="status">
+        {visible.length} documented milestones{year ? ` in ${year}` : ''}
+      </p>
       <section className="news-list" aria-label="Centre milestones">
-        {milestones.map((item) => (
+        {visible.map((item) => (
           <article className="news-item" key={item.title}>
             <div className="news-date">
               <time dateTime={item.datetime}>{item.date}</time>
@@ -394,13 +443,57 @@ export function NewsPage() {
   )
 }
 
+const enquiryTopics = [
+  {
+    label: 'General enquiry',
+    subject: '',
+    guidance: 'Tell us a little about yourself and how the centre can help.',
+  },
+  {
+    label: 'Activities & learning',
+    subject: 'ELC activity enquiry',
+    guidance: 'Include your course, semester and the activity you are interested in.',
+  },
+  {
+    label: 'Project collaboration',
+    subject: 'ELC project collaboration',
+    guidance:
+      'Share your organisation, the problem you want to explore and your proposed timeline.',
+  },
+  {
+    label: 'Workspace visit',
+    subject: 'ELC workspace visit',
+    guidance: 'Mention your preferred date, group size and the workspace you would like to visit.',
+  },
+]
 export function ContactPage() {
+  const [topic, setTopic] = useState(0)
   return (
     <PageFrame
       name="Contact"
       title="Start a conversation."
       intro="Have a question about learning at ELC, a project idea or a potential collaboration? Connect with the centre’s leadership."
     >
+      <section className="enquiry-routing" aria-labelledby="enquiry-heading">
+        <div>
+          <p className="centre-kicker">Make a connection</p>
+          <h2 id="enquiry-heading">What brings you to ELC?</h2>
+        </div>
+        <div>
+          <div className="enquiry-options" role="group" aria-label="Enquiry topic">
+            {enquiryTopics.map((item, index) => (
+              <button
+                key={item.label}
+                aria-pressed={topic === index}
+                onClick={() => setTopic(index)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <p role="status">{enquiryTopics[topic].guidance}</p>
+        </div>
+      </section>
       <section className="contact-grid" aria-label="Centre contacts">
         {leaders.map((leader) => (
           <article className="contact-person" key={leader.id}>
@@ -416,7 +509,13 @@ export function ContactPage() {
             </div>
             <h2>{leader.name}</h2>
             <p>{leader.department}</p>
-            <a className="contact-email" href={`mailto:${leader.email}`}>
+            <Link className="contact-profile-link" to={`/people/${leader.id}`}>
+              Faculty profile ↗
+            </Link>
+            <a
+              className="contact-email"
+              href={`mailto:${leader.email}${enquiryTopics[topic].subject ? `?subject=${encodeURIComponent(enquiryTopics[topic].subject)}` : ''}`}
+            >
               {leader.email}
               <span aria-hidden="true">↗</span>
             </a>

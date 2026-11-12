@@ -2,7 +2,6 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { activities } from '../data/activities'
 import { getActivityPresentation } from '../data/activityPresentation'
 import NotFoundPage from './NotFoundPage'
-import '../activities.css'
 
 function Paragraphs({ text }: { text: string }) {
   return (
@@ -23,7 +22,9 @@ export default function ActivityPage() {
   const activity = activities.find((item) => item.slug === slug)
   if (!activity) return <NotFoundPage />
   const { photo } = getActivityPresentation(activity)
-  const suffix = parameters.size ? `?${parameters.toString()}` : ''
+  const browsing = new URLSearchParams(parameters)
+  browsing.delete('view')
+  const suffix = browsing.size ? `?${browsing.toString()}` : ''
   return (
     <main id="page-content" className="activity-detail inner-page" tabIndex={-1}>
       <Link className="back-home" to={`/activities${suffix}`}>

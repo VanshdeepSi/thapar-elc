@@ -491,7 +491,7 @@ export default function RocketAscentCurve({
           id="ascentCurveSvg"
           viewBox={isMobileView ? '24 2 752 56' : '0 0 800 76'}
           preserveAspectRatio="xMidYMid meet"
-          role="img"
+          role="group"
           aria-label="Five semester cumulative machine building progression"
         >
           {/* Baseline at y = 50 */}

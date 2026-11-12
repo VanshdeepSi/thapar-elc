@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { motion, useScroll } from 'framer-motion'
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom'
 import { activities } from '../data/activities'
 import HeaderBrand from './HeaderBrand'
 import { faculty } from '../data/faculty'
 import { projects } from '../content'
+import PageBoundary, { PageLoading } from './PageBoundary'
 
 export const sitePages = [
   'Home',
+  'Activities',
   'About',
   'People',
   'Infrastructure',
@@ -37,15 +39,76 @@ function RouteEffects() {
           '/signin': 'Sign in',
         } as Record<string, string>
       )[pathname]
-    document.title = page ? `${page} | ELC, TIET` : 'Experiential Learning Centre | TIET, Patiala'
-    const frame = requestAnimationFrame(() => {
-      if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' })
-      else window.scrollTo({ top: 0, behavior: 'instant' })
-      if (!firstVisit.current && !hash)
-        document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true })
+    document.title = page ? `${page} | ELC, TIET` : 'Page not found | ELC, TIET'
+    const descriptions: Record<string, string> = {
+      '/': 'Discover hands-on engineering at the Experiential Learning Centre, TIET Patiala. Explore student projects, studios and faculty mentorship.',
+      '/about':
+        'Explore the ELC learning approach, participating departments and engineering facilities at TIET Patiala.',
+      '/activities':
+        'Explore 26 engineering activities across semesters 1 to 5. Browse by department, hardware and semester.',
+      '/people':
+        'Meet ELC leadership and faculty coordinators. Browse disciplines, expertise and documented project mentorship.',
+      '/projects':
+        'Explore six documented ELC projects, from THAR-EV to robotics, materials testing and healthcare engineering.',
+      '/infrastructure':
+        'Explore ELC makerspaces for mechanical engineering, electronics and robotics, and the work they support.',
+      '/publications':
+        'Read original ELC student project posters, methodologies, findings and team credits.',
+      '/news':
+        'Explore documented ELC student projects and engineering milestones in the 2021–2025 archive.',
+      '/contact':
+        'Contact the Experiential Learning Centre at TIET Patiala about activities, projects, collaborations and workspace visits.',
+      '/signin': 'ELC account access and public learning activities.',
+      '/register': 'ELC account availability and public learning activities.',
+    }
+    const person = faculty.find((member) => pathname === `/people/${member.id}`)
+    const project = projects.find((item) => pathname === `/projects/${item.id}`)
+    const description =
+      descriptions[pathname] ??
+      project?.description ??
+      activity?.summary ??
+      (person
+        ? `${person.name}, ${person.role}. ${person.department}. Explore their work at ELC.`
+        : 'Explore the Experiential Learning Centre at TIET Patiala.')
+    document.querySelector('meta[name="description"]')?.setAttribute('content', description)
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', document.title)
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', description)
+    const robots = document.querySelector('meta[name="robots"]')
+    robots?.setAttribute(
+      'content',
+      page && !['/signin', '/register'].includes(pathname) ? 'index,follow' : 'noindex,follow',
+    )
+    // A lazy route may commit after the navigation effect. Wait for its actual content.
+    const placePage = () => {
+      const main = document.querySelector<HTMLElement>('main:not([data-loading])')
+      if (!main) return false
+      if (hash) {
+        let id: string
+        try {
+          id = decodeURIComponent(hash.slice(1))
+        } catch {
+          id = hash.slice(1)
+        }
+        const target = document.getElementById(id)
+        if (target) target.scrollIntoView({ block: 'start' })
+      } else {
+        window.scrollTo({ top: 0, behavior: 'instant' })
+        if (!firstVisit.current) main.focus({ preventScroll: true })
+      }
       firstVisit.current = false
+      return true
+    }
+    const observer = new MutationObserver(() => {
+      if (placePage()) observer.disconnect()
     })
-    return () => cancelAnimationFrame(frame)
+    const frame = requestAnimationFrame(() => {
+      if (!placePage())
+        observer.observe(document.getElementById('root')!, { childList: true, subtree: true })
+    })
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
   }, [pathname, hash])
   return null
 }
@@ -116,17 +179,25 @@ export default function SiteLayout() {
           >
             <div id="dock-pages" className={`dock-pages${menuOpen ? ' is-open' : ''}`}>
               {sitePages.map((name) => (
-                <NavLink key={name} to={pagePath(name)} end={name === 'Home'}>
+                <NavLink
+                  key={name}
+                  to={pagePath(name)}
+                  end={name === 'Home'}
+                  className={name === 'Activities' ? 'dock-activities' : undefined}
+                >
                   {({ isActive }) => (
                     <>
                       {isActive && glassHighlight}
                       {name}
+                      {name === 'Activities' && (
+                        <span className="dock-status-dot" aria-hidden="true" />
+                      )}
                     </>
                   )}
                 </NavLink>
               ))}
             </div>
-            <NavLink to="/activities">
+            <NavLink to="/activities" className="dock-mobile-activities">
               {({ isActive }) => <>{isActive && glassHighlight}Activities</>}
             </NavLink>
             <button
@@ -151,7 +222,11 @@ export default function SiteLayout() {
           style={{ scaleX: scrollYProgress }}
         />
       </header>
-      <Outlet />
+      <PageBoundary key={pathname}>
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
+      </PageBoundary>
       <footer className="site-footer" role="contentinfo">
         <div className="footer-inner">
           <div className="footer-grid">
@@ -200,7 +275,8 @@ export default function SiteLayout() {
                 </a>
               </nav>
               <p className="footer-copyright font-mono">
-                © 2018–2026 Experiential Learning Centre · TIET Patiala. All rights reserved.
+                © 2018–{new Date().getFullYear()} Experiential Learning Centre · TIET Patiala. All
+                rights reserved.
               </p>
             </div>
           </div>

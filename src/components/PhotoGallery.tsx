@@ -179,6 +179,25 @@ export default function PhotoGallery() {
                   aria-selected={isActive}
                   aria-controls={`panel-${stg.id}`}
                   className={`studio-tab-btn font-mono ${isActive ? 'is-active' : ''}`}
+                  tabIndex={isActive ? 0 : -1}
+                  onKeyDown={(event) => {
+                    const index = STUDIOS.findIndex((studio) => studio.id === stg.id)
+                    const next =
+                      event.key === 'ArrowRight'
+                        ? (index + 1) % STUDIOS.length
+                        : event.key === 'ArrowLeft'
+                          ? (index + STUDIOS.length - 1) % STUDIOS.length
+                          : event.key === 'Home'
+                            ? 0
+                            : event.key === 'End'
+                              ? STUDIOS.length - 1
+                              : null
+                    if (next !== null) {
+                      event.preventDefault()
+                      setActiveStudio(STUDIOS[next].id)
+                      document.getElementById(`tab-${STUDIOS[next].id}`)?.focus()
+                    }
+                  }}
                   onClick={() => setActiveStudio(stg.id)}
                 >
                   <span className="studio-tab-dot" aria-hidden="true" />

@@ -38,7 +38,7 @@ test('activities support search, combined filters and clearing an empty result',
     .getByRole('group', { name: 'Filter by department' })
     .getByRole('button', { name: 'Computer Science', exact: true })
     .click()
-  await page.getByLabel('Semester', { exact: true }).selectOption('2')
+  await page.getByLabel('Filter by semester', { exact: true }).selectOption('2')
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await page.reload()
   await expect(page.getByLabel('Search activities')).toHaveValue('robotic')
@@ -52,11 +52,11 @@ test('activities support search, combined filters and clearing an empty result',
   await expect(
     page.getByRole('heading', { name: 'No activities match these filters' }),
   ).toBeVisible()
-  await page.getByRole('button', { name: 'Show all activities' }).click()
+  await page.getByRole('button', { name: 'Show all 26 activities' }).click()
   await expect(page.getByLabel('Search activities')).toHaveValue('')
   await expect(page.getByRole('status')).toHaveText('26 activities shown')
-  await expect(page.locator('.directory-row')).toHaveCount(26)
-  await expect(page.locator('.activity-department')).toHaveCount(4)
+  await expect(page.locator('.activity-spec-row')).toHaveCount(26)
+  await expect(page.locator('.semester-split-section')).toHaveCount(5)
 })
 
 test('activity details work on direct entry and retain catalogue filters', async ({ page }) => {
@@ -75,7 +75,7 @@ test('activity details work on direct entry and retain catalogue filters', async
   await expect(page).toHaveTitle('Robotic arm and Arduino programming | ELC, TIET')
   await page.getByRole('link', { name: 'All activities', exact: true }).click()
   await expect(page.getByLabel('Search activities')).toHaveValue('robotic')
-  await expect(page.getByLabel('Semester', { exact: true })).toHaveValue('2')
+  await expect(page.getByLabel('Filter by semester', { exact: true })).toHaveValue('2')
   await page.goto('/activities/not-a-real-activity')
   await expect(page.getByRole('heading', { name: 'This page isn’t available' })).toBeVisible()
 })
@@ -134,7 +134,9 @@ test('sign in validates required inputs and explains frontend-only account avail
   await expect(page).toHaveURL(/\/register$/)
 })
 
-test('new pages fit small screens and pass accessibility checks without SVG', async ({ page }) => {
+test('new pages fit small screens and pass accessibility checks with the shared page shell', async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   for (const path of ['/activities', '/activities/robotic-arm-arduino', '/register', '/signin']) {
     await page.goto(path)
@@ -143,7 +145,6 @@ test('new pages fit small screens and pass accessibility checks without SVG', as
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
         true,
       )
-      await expect(page.locator('svg')).toHaveCount(0)
     }
     for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 1000 })

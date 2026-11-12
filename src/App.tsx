@@ -1,13 +1,37 @@
-import { PeoplePage, ProjectsPage, PersonPage, ProjectPage } from './pages/PortfolioPages'
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import AboutPage from './pages/AboutPage'
-import { InfrastructurePage, PublicationsPage, NewsPage, ContactPage } from './pages/CentrePages'
 import SiteLayout from './components/SiteLayout'
-import HomePage from './pages/HomePage'
-import ActivitiesPage from './pages/ActivitiesPage'
-import ActivityPage from './pages/ActivityPage'
-import AuthPage from './pages/AuthPage'
 import NotFoundPage from './pages/NotFoundPage'
+
+const HomePage = lazy(() => import('./pages/HomePage'))
+const AboutPage = lazy(() => import('./pages/AboutPage'))
+const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage'))
+const ActivityPage = lazy(() => import('./pages/ActivityPage'))
+const AuthPage = lazy(() => import('./pages/AuthPage'))
+const PeoplePage = lazy(() =>
+  import('./pages/PortfolioPages').then((module) => ({ default: module.PeoplePage })),
+)
+const ProjectsPage = lazy(() =>
+  import('./pages/PortfolioPages').then((module) => ({ default: module.ProjectsPage })),
+)
+const PersonPage = lazy(() =>
+  import('./pages/PortfolioPages').then((module) => ({ default: module.PersonPage })),
+)
+const ProjectPage = lazy(() =>
+  import('./pages/PortfolioPages').then((module) => ({ default: module.ProjectPage })),
+)
+const InfrastructurePage = lazy(() =>
+  import('./pages/CentrePages').then((module) => ({ default: module.InfrastructurePage })),
+)
+const PublicationsPage = lazy(() =>
+  import('./pages/CentrePages').then((module) => ({ default: module.PublicationsPage })),
+)
+const NewsPage = lazy(() =>
+  import('./pages/CentrePages').then((module) => ({ default: module.NewsPage })),
+)
+const ContactPage = lazy(() =>
+  import('./pages/CentrePages').then((module) => ({ default: module.ContactPage })),
+)
 
 export default function App() {
   return (

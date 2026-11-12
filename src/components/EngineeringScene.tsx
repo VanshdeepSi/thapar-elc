@@ -337,6 +337,7 @@ function drawRocket(
   opacity: number,
   isLaunching: boolean,
   scale = 1,
+  time = 0,
 ) {
   if (opacity <= 0.01) return
   ctx.save()
@@ -487,7 +488,7 @@ function drawRocket(
     // Outer radiant flame cone
     ctx.beginPath()
     ctx.moveTo(-6, 41)
-    const flameLen = 42 + Math.random() * 12
+    const flameLen = 42 + (0.5 + Math.sin(time * 47) * 0.5) * 12
     ctx.lineTo(0, 41 + flameLen)
     ctx.lineTo(6, 41)
     ctx.closePath()
@@ -501,7 +502,7 @@ function drawRocket(
     // Inner supersonic shock diamond plasma core
     ctx.beginPath()
     ctx.moveTo(-3, 41)
-    ctx.lineTo(0, 58 + Math.random() * 5)
+    ctx.lineTo(0, 58 + (0.5 + Math.sin(time * 61) * 0.5) * 5)
     ctx.lineTo(3, 41)
     ctx.closePath()
     ctx.fillStyle = '#fef08a'
@@ -963,6 +964,13 @@ export default function EngineeringScene() {
 
   const [inspecting, setInspecting] = useState(false)
   const [paused, setPaused] = useState(false)
+  const [sceneVisible, setSceneVisible] = useState(true)
+  const [tabVisible, setTabVisible] = useState(() => !document.hidden)
+  useEffect(() => {
+    const change = () => setTabVisible(!document.hidden)
+    document.addEventListener('visibilitychange', change)
+    return () => document.removeEventListener('visibilitychange', change)
+  }, [])
   const [rocketState, setRocketState] = useState<'ready' | 'counting' | 'flying' | 'exited'>(
     'ready',
   )
@@ -993,6 +1001,17 @@ export default function EngineeringScene() {
     leaveTimer.current = null
   }
 
+  const scheduleClose = () => {
+    cancelClose()
+    if (!pinned.current) leaveTimer.current = setTimeout(() => setInspecting(false), 180)
+  }
+  useEffect(
+    () => () => {
+      if (leaveTimer.current) clearTimeout(leaveTimer.current)
+    },
+    [],
+  )
+
   const dismiss = (restoreFocus = false) => {
     cancelClose()
     pinned.current = false
@@ -1019,6 +1038,28 @@ export default function EngineeringScene() {
     document.addEventListener('pointerdown', closeOutside)
     return () => document.removeEventListener('pointerdown', closeOutside)
   }, [inspecting])
+
+  useLayoutEffect(() => {
+    if (!inspecting || !projectCard.current) return
+    const position = () => {
+      const card = projectCard.current
+      const car = heroCarInteractiveRef.current
+      if (!card || !car) return
+      const rect = car.getBoundingClientRect()
+      const headerBottom =
+        document.querySelector('.site-header')?.getBoundingClientRect().bottom ?? 90
+      const left = Math.max(16, Math.min(rect.x, window.innerWidth - card.offsetWidth - 16))
+      const top = Math.max(
+        headerBottom + 16,
+        Math.min(rect.y - card.offsetHeight - 14, window.innerHeight - card.offsetHeight - 16),
+      )
+      card.style.left = `${left}px`
+      card.style.top = `${top}px`
+    }
+    position()
+    window.addEventListener('resize', position)
+    return () => window.removeEventListener('resize', position)
+  }, [inspecting, isCompactViewport])
 
   useLayoutEffect(() => {
     const canvas = canvasRef.current
@@ -1138,6 +1179,7 @@ export default function EngineeringScene() {
     const resizeObserver = new ResizeObserver(() => {
       resize()
       updateScrollFade()
+      if (reduced || paused || inspecting || !tabVisible) render(performance.now())
     })
     if (canvas.parentElement) {
       resizeObserver.observe(canvas.parentElement)
@@ -1158,7 +1200,7 @@ export default function EngineeringScene() {
       lastTime = currentTime
 
       const anim = animState.current
-      const shouldAnimate = !reduced && isHeroVisible && !paused && !inspecting
+      const shouldAnimate = !reduced && tabVisible && isHeroVisible && !paused && !inspecting
 
       if (shouldAnimate) {
         anim.elapsedSceneTime += dt
@@ -1167,7 +1209,7 @@ export default function EngineeringScene() {
         anim.phases[2] += speeds[2] * dt
       }
 
-      anim.freqMod.current += (anim.freqMod.target - anim.freqMod.current) * 0.05
+      if (shouldAnimate) anim.freqMod.current += (anim.freqMod.target - anim.freqMod.current) * 0.05
       ctx.clearRect(0, 0, width, height)
 
       // SPATIAL ANALYSIS: Measure true bottom of CTA buttons relative to canvas to guarantee ZERO overlap!
@@ -1232,7 +1274,11 @@ export default function EngineeringScene() {
       ctx.stroke()
 
       // 3. Rocket Timeline Evaluation:
-      const tCycle = reduced ? 0 : anim.elapsedSceneTime % CYCLE_DURATION
+      const tCycle = reduced
+        ? 0
+        : anim.manualControl
+          ? anim.elapsedSceneTime
+          : anim.elapsedSceneTime % CYCLE_DURATION
       let towerBeaconOn = false
       let rocketOpacity = 0
       let rocketInFlight = false
@@ -1268,7 +1314,7 @@ export default function EngineeringScene() {
           // EXITED: Rocket stays exited waiting for user to click RESET ROCKET!
           rocketOpacity = 0
           currentMode = 'exited'
-          anim.manualExitedTimer += dt
+          if (shouldAnimate) anim.manualExitedTimer += dt
           trailAlpha = Math.max(0.08, 0.55 * (1 - anim.manualExitedTimer / 8.0))
           // Safety timeout: if untouched for 60s, revert to ambient cycle
           if (anim.manualExitedTimer > 60.0) {
@@ -1312,6 +1358,9 @@ export default function EngineeringScene() {
       if (anim.lastRocketMode !== currentMode) {
         anim.lastRocketMode = currentMode
         setRocketState(currentMode)
+        if (anim.manualControl && currentMode === 'flying') setAnnouncement('Rocket launched.')
+        if (anim.manualControl && currentMode === 'exited')
+          setAnnouncement('Flight complete. Reset the rocket to launch again.')
       }
 
       // Tower stands directly ON the wave and moves up and down with it like original animation
@@ -1364,7 +1413,7 @@ export default function EngineeringScene() {
       const aheadY = getWaveY(anim.carX + 14, midY, k0, m.amps)
       const behindY = getWaveY(anim.carX - 14, midY, k0, m.amps)
       const targetSlope = Math.atan2(aheadY - behindY, 28)
-      anim.carPitch += (targetSlope - anim.carPitch) * Math.min(1.0, 10.0 * dt)
+      if (shouldAnimate) anim.carPitch += (targetSlope - anim.carPitch) * Math.min(1.0, 10.0 * dt)
 
       // Car passes in FRONT of tower legs
       drawColoredCar(ctx, anim.carX, curY, anim.carPitch, anim.wheelAngle, m.s)
@@ -1429,12 +1478,12 @@ export default function EngineeringScene() {
       if (rocketInFlight) {
         const pos = getRocketPosition(flightProgress, towerX, platformY, m.s)
         const tangent = getRocketTangent(flightProgress, towerX, platformY, m.s)
-        drawRocket(ctx, pos.x, pos.y, tangent, rocketOpacity, true, m.s)
+        drawRocket(ctx, pos.x, pos.y, tangent, rocketOpacity, true, m.s, anim.elapsedSceneTime)
       } else if (rocketOpacity > 0.01) {
         drawRocket(ctx, towerX, platformY - 24 * m.s, 0, rocketOpacity, false, m.s)
       }
 
-      if (isHeroVisible) {
+      if (shouldAnimate) {
         animId = requestAnimationFrame(render)
       }
     }
@@ -1445,6 +1494,7 @@ export default function EngineeringScene() {
         entries.forEach((entry) => {
           const wasVisible = isHeroVisible
           isHeroVisible = entry.intersectionRatio >= 0.5
+          setSceneVisible(isHeroVisible)
           if (isHeroVisible) {
             if (!wasVisible) {
               lastTime = performance.now()
@@ -1472,11 +1522,11 @@ export default function EngineeringScene() {
     return () => {
       if (animId) cancelAnimationFrame(animId)
       resizeObserver.disconnect()
-      if (heroSection) heroObserver.unobserve(heroSection)
+      heroObserver.disconnect()
       window.removeEventListener('mousemove', handleMouseMove)
       window.removeEventListener('scroll', updateScrollFade)
     }
-  }, [reduced, paused, inspecting])
+  }, [reduced, paused, inspecting, tabVisible])
 
   const handleRocketButtonClick = (e?: React.SyntheticEvent) => {
     if (e) {
@@ -1509,12 +1559,9 @@ export default function EngineeringScene() {
       setRocketState('counting')
       setAnnouncement('Rocket launch sequence initiated.')
     }
-
-    const btn = rocketLaunchBtnRef.current
-    if (btn) btn.blur()
   }
 
-  const isRunning = !reduced && !paused && !inspecting
+  const isRunning = !reduced && tabVisible && sceneVisible && !paused && !inspecting
 
   const carPreviewCard =
     inspecting && thar ? (
@@ -1525,6 +1572,14 @@ export default function EngineeringScene() {
         role="region"
         aria-labelledby="thar-preview-title"
         onClick={(e) => e.stopPropagation()}
+        onPointerEnter={cancelClose}
+        onPointerLeave={scheduleClose}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault()
+            dismiss(true)
+          }
+        }}
       >
         <div className="car-card-heading">
           <p>BUILT AT ELC / ELECTRIC MOBILITY</p>
@@ -1585,17 +1640,7 @@ export default function EngineeringScene() {
         }
         title={rocketState === 'exited' ? 'Respawn rocket onto pad' : 'Launch rocket into orbit'}
         disabled={reduced || paused || rocketState === 'counting' || rocketState === 'flying'}
-        onPointerDown={(e) => {
-          e.preventDefault()
-          handleRocketButtonClick(e)
-        }}
         onClick={handleRocketButtonClick}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault()
-            handleRocketButtonClick(e)
-          }
-        }}
       >
         <span className="tower-launch-hint font-mono" data-state={rocketState} aria-live="polite">
           {rocketState === 'counting' && '⚡ 3.. 2.. 1..'}
@@ -1615,47 +1660,48 @@ export default function EngineeringScene() {
         ref={heroCarInteractiveRef}
         id="heroCarInteractive"
         className="hero-car-interactive car-inspector"
-        tabIndex={0}
         role="group"
         aria-label="THAR-eV: diesel-to-electric conversion."
+        onPointerEnter={(event) => {
+          if (event.pointerType === 'mouse') {
+            cancelClose()
+            setInspecting(true)
+          }
+        }}
+        onPointerLeave={scheduleClose}
         onKeyDown={(event) => {
           if (event.key === 'Escape') {
             event.preventDefault()
-            event.stopPropagation()
             dismiss(true)
-          } else if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            pinned.current = true
-            setInspecting(!inspecting)
           }
-        }}
-        onClick={() => {
-          pinned.current = true
-          setInspecting(!inspecting)
         }}
       >
         <button
           ref={carButton}
-          className="car-hotspot visually-hidden"
+          className="car-hotspot"
           type="button"
           aria-label="Explore THAR-EV"
           aria-expanded={inspecting}
           aria-controls="thar-ev-preview"
+          onFocus={() => {
+            if (!suppressFocus.current) {
+              cancelClose()
+              setInspecting(true)
+            }
+          }}
           onClick={() => {
             pinned.current = true
             cancelClose()
             setInspecting(true)
           }}
         >
-          Explore THAR-EV
+          <span className="visually-hidden">Explore THAR-EV</span>
         </button>
 
         <span className="car-tooltip font-sans">THAR-eV: diesel-to-electric conversion.</span>
-
-        {!isCompactViewport && carPreviewCard}
       </div>
 
-      {isCompactViewport && carPreviewCard}
+      {carPreviewCard}
 
       {/* Wave Scene Caption */}
       <div className="hero-scene-caption font-sans">

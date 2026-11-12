@@ -21,10 +21,13 @@ export default function FacultyProfileDialog({
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow
+    const previousRootOverflow = document.documentElement.style.overflow
     document.body.style.overflow = 'hidden'
+    document.documentElement.style.overflow = 'hidden'
     viewer.current?.showModal()
     return () => {
       document.body.style.overflow = previousOverflow
+      document.documentElement.style.overflow = previousRootOverflow
     }
   }, [])
 

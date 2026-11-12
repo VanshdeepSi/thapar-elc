@@ -9,6 +9,7 @@ import PhotoViewer from '../components/PhotoViewer'
 import Reveal from '../components/Reveal'
 import useReducedMotion from '../hooks/useReducedMotion'
 import NotFoundPage from './NotFoundPage'
+import SectionMasthead from '../components/SectionMasthead'
 
 type Project = (typeof projects)[number]
 const shortDepartment = (department: string) =>
@@ -123,24 +124,20 @@ export function PeoplePage() {
   const suffix = parameters.size ? `?${parameters}` : ''
   return (
     <main id="page-content" className="folio-page people-folio inner-page" tabIndex={-1}>
-      <header className="folio-heading">
-        <div>
-          <p className="folio-label">
-            <span className="folio-dot" />
-            People
-          </p>
-          <h1>
+      <SectionMasthead
+        name="People"
+        title={
+          <>
             Good questions. <br />
-            <span>Experienced guides.</span>
-          </h1>
-        </div>
-        <div className="folio-heading-aside">
-          <p>Centre leadership and faculty mentorship across {departments.length} disciplines.</p>
-          <a href="#faculty-directory" className="folio-inline">
-            Meet all {faculty.length} faculty <span aria-hidden="true">↓</span>
-          </a>
-        </div>
-      </header>
+            <em>Experienced guides.</em>
+          </>
+        }
+        intro={`Centre leadership and faculty mentorship across ${departments.length} disciplines. Meet the people connecting ideas to working prototypes.`}
+      >
+        <a href="#faculty-directory" className="folio-inline">
+          Meet all {faculty.length} faculty <span aria-hidden="true">↓</span>
+        </a>
+      </SectionMasthead>
       <section className="people-leaders" aria-labelledby="people-leaders-title">
         <div className="folio-section-heading">
           <h2 id="people-leaders-title">Centre leadership</h2>
@@ -167,6 +164,28 @@ export function PeoplePage() {
           <span>
             {departments.length} disciplines / {faculty.length} people
           </span>
+        </div>
+        <div className="discipline-rail" role="group" aria-label="Browse faculty disciplines">
+          <button
+            aria-pressed={!department}
+            onClick={() => updateQuery('department', '', setParameters)}
+          >
+            All disciplines <span>{faculty.length}</span>
+          </button>
+          {departments.map((name) => (
+            <button
+              key={name}
+              aria-pressed={department === name}
+              onClick={() =>
+                updateQuery('department', department === name ? '' : name, setParameters)
+              }
+            >
+              {name}
+              <span>
+                {faculty.filter((member) => shortDepartment(member.department) === name).length}
+              </span>
+            </button>
+          ))}
         </div>
         <div className="folio-filterbar">
           <label className="folio-search">
@@ -349,24 +368,20 @@ export function ProjectsPage() {
   const suffix = parameters.size ? `?${parameters}` : ''
   return (
     <main id="page-content" className="folio-page projects-folio inner-page" tabIndex={-1}>
-      <header className="folio-heading">
-        <div>
-          <p className="folio-label">
-            <span className="folio-dot" />
-            Projects
-          </p>
-          <h1>
+      <SectionMasthead
+        name="Projects"
+        title={
+          <>
             Engineering you <br />
-            <span>can point to.</span>
-          </h1>
-        </div>
-        <div className="folio-heading-aside">
-          <p>Student projects and faculty-led engineering, documented from concept to prototype.</p>
-          <a href="#project-library" className="folio-inline">
-            Explore all six projects <span aria-hidden="true">↓</span>
-          </a>
-        </div>
-      </header>
+            <em>can point to.</em>
+          </>
+        }
+        intro="Student projects and faculty-led engineering, documented from concept to prototype. Explore the decisions, people and evidence behind the work."
+      >
+        <a href="#project-library" className="folio-inline">
+          Explore all six projects <span aria-hidden="true">↓</span>
+        </a>
+      </SectionMasthead>
       <ProjectFocus />
       <section id="project-library" className="work-library" aria-labelledby="work-title">
         <div className="folio-section-heading">

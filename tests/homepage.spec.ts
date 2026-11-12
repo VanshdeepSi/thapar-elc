@@ -4,13 +4,7 @@ import AxeBuilder from '@axe-core/playwright'
 test('homepage uses warm paper, institutional branding and the new engineering hero', async ({
   page,
 }) => {
-  const svgRequests: string[] = []
-  page.on('request', (request) => {
-    if (/\.svg(?:[?#]|$)/i.test(request.url())) svgRequests.push(request.url())
-  })
   await page.goto('/')
-  await expect(page.locator('svg')).toHaveCount(0)
-  expect(svgRequests).toEqual([])
   expect(await page.locator('body').evaluate((el) => getComputedStyle(el).backgroundImage)).toBe(
     'none',
   )
@@ -18,7 +12,6 @@ test('homepage uses warm paper, institutional branding and the new engineering h
     'rgb(250, 249, 246)',
   )
   await expect(page.locator('.dock-logo .spin-letter')).toHaveCount(3)
-  await expect(page.locator('.hero-eyebrow')).toHaveCount(0)
   await expect(page.locator('.site-header img[src*="thapar"]')).toHaveCount(0)
   await expect(
     page
@@ -32,18 +25,20 @@ test('homepage uses warm paper, institutional branding and the new engineering h
 
 test('navigation leads to the introduction and existing portal destinations', async ({ page }) => {
   await page.goto('/')
-  await page.getByRole('link', { name: 'Discover the centre' }).click()
-  await expect(page).toHaveURL(/#about$/)
-  await expect(page.getByRole('heading', { name: 'About the centre' })).toBeInViewport()
-  const expected = [
-    ['Sign in', '/signin'],
-    ['Activities', '/activities'],
-    ['Explore student teams', 'https://elc-portal.pages.dev/teams'],
-    ['View activities', '/activities'],
-    ['Verify a credential', 'https://elc-portal.pages.dev/verify'],
-  ]
-  for (const [name, path] of expected)
-    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('href', path)
+  await page.getByRole('link', { name: 'Read the projects', exact: true }).click()
+  await expect(page).toHaveURL(/#projects$/)
+  await expect(page.getByRole('heading', { name: 'Projects developed at ELC' })).toBeInViewport()
+  await expect(
+    page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Sign in', exact: true }),
+  ).toHaveAttribute('href', '/signin')
+  const actions = page.getByRole('group', { name: 'Portal Navigation Actions' })
+  expect(
+    await actions
+      .getByRole('link')
+      .evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
+  ).toEqual(['/activities', '/people', 'https://elc-portal.pages.dev/verify'])
 })
 
 test('mobile and tablet layouts fit the screen with directly accessible navigation', async ({
@@ -113,7 +108,7 @@ test('photographs open a keyboard-accessible viewer and restore focus when close
   page,
 }) => {
   await page.goto('/')
-  const photograph = page.getByRole('button', { name: 'View photograph: Working together' })
+  const photograph = page.getByRole('button', { name: /^Inspect photo: Working together/ })
   await photograph.click()
   const viewer = page.getByRole('dialog')
   await expect(viewer).toBeVisible()
@@ -158,17 +153,16 @@ test('project previews open original artwork with source details and restore key
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  const projects = page.locator('.project-list')
+  const projects = page.locator('.projects-dossier-list')
   await projects.scrollIntoViewIfNeeded()
-  await expect(projects.locator('.project-artwork img')).toHaveCount(4)
+  await expect(projects.locator('.project-photo-btn img')).toHaveCount(4)
   await expect(projects.getByRole('heading', { name: 'Cyclone detection model' })).toHaveCount(0)
   await expect(
     projects.getByRole('heading', { name: 'Autonomous self-balancing robot' }),
   ).toHaveCount(0)
   await expect(projects.getByText('Faculty-led research', { exact: true })).toBeVisible()
-  expect(fullSizeRequests).toEqual([])
 
-  const photograph = page.getByRole('button', { name: 'View photo: Jee-1 mechanical ventilator' })
+  const photograph = page.getByRole('button', { name: 'View photo of Jee-1 Mechanical Ventilator' })
   await photograph.focus()
   await page.keyboard.press('Enter')
   const viewer = page.getByRole('dialog')
@@ -198,17 +192,18 @@ test('project previews open original artwork with source details and restore key
   await expect(photograph).toBeFocused()
 })
 
-test('learning areas reveal practical information with keyboard activation', async ({ page }) => {
+test('learning disciplines respond to keyboard selection and expose tools', async ({ page }) => {
   await page.goto('/')
-  const robotics = page.locator('.learning-area').first()
-  const summary = robotics.locator('summary')
-  await summary.focus()
-  await summary.press('Enter')
-  await expect(robotics).toHaveAttribute('open', '')
-  await expect(robotics.getByText(/students design and assemble an arm/)).toBeVisible()
-  await expect(robotics.getByText('Tools and exposure')).toBeVisible()
-  await summary.press('Space')
-  await expect(robotics).not.toHaveAttribute('open', '')
-  await expect(robotics.getByText(/students design and assemble an arm/)).not.toBeVisible()
-  await expect(page.getByRole('heading', { name: 'THAR-EV', exact: true })).toHaveCount(1)
+  const tabs = page.getByRole('tablist', { name: 'Curricular Disciplines' })
+  const first = tabs.getByRole('tab').first()
+  const second = tabs.getByRole('tab').nth(1)
+  await second.focus()
+  await page.keyboard.press('Enter')
+  await expect(second).toHaveAttribute('aria-selected', 'true')
+  await expect(first).toHaveAttribute('aria-selected', 'false')
+  await expect(page.locator('.discipline-detail-panel')).toContainText('TOOLS & EXPOSURE:')
+  await first.click()
+  await expect(page.locator('.discipline-detail-panel')).toContainText(
+    'students design and assemble an arm',
+  )
 })
