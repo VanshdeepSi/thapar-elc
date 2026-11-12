@@ -1,12 +1,7 @@
 import { PeoplePage, ProjectsPage, PersonPage, ProjectPage } from './pages/PortfolioPages'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import {
-  AboutPage,
-  InfrastructurePage,
-  PublicationsPage,
-  NewsPage,
-  ContactPage,
-} from './pages/CentrePages'
+import AboutPage from './pages/AboutPage'
+import { InfrastructurePage, PublicationsPage, NewsPage, ContactPage } from './pages/CentrePages'
 import SiteLayout from './components/SiteLayout'
 import HomePage from './pages/HomePage'
 import ActivitiesPage from './pages/ActivitiesPage'

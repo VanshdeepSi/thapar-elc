@@ -17,7 +17,10 @@ for (const [name, path, title] of pages) {
   }, testInfo) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/')
-    await page.getByRole('navigation').getByRole('link', { name, exact: true }).click()
+    await page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name, exact: true })
+      .click()
     await expect(page).toHaveURL(path)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
     await expect(page).toHaveTitle(`${name} | ELC, TIET`)
@@ -63,7 +66,7 @@ test('mobile menu supports keyboard dismissal, outside press and route changes',
   await menu.click()
   const close = page.getByRole('button', { name: 'Close', exact: false })
   await expect(close).toHaveAttribute('aria-expanded', 'true')
-  const navigation = page.getByRole('navigation')
+  const navigation = page.getByRole('navigation', { name: 'Main navigation' })
   await expect(navigation.getByRole('link', { name: 'Infrastructure', exact: true })).toBeVisible()
   await page.screenshot({ path: testInfo.outputPath('mobile-menu.png') })
   const result = await new AxeBuilder({ page })

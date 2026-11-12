@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router-dom'
 import './styles.css'
 import './hero.css'
 import './centrePages.css'
+import './about.css'
 import './portfolio.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

@@ -2,13 +2,13 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import EngineeringHero from '../components/EngineeringHero'
 import PhotoGallery from '../components/PhotoGallery'
+import LearningSection from '../components/LearningSection'
 import ProjectShowcase from '../components/ProjectShowcase'
 import FacultyProfiles from '../components/FacultyProfiles'
 import FacultyProfileDialog from '../components/FacultyProfileDialog'
 import Reveal from '../components/Reveal'
-import { centreFacts, learningAreas, learningJourney, portalUrl } from '../content'
+import { centreFacts, portalUrl } from '../content'
 import { faculty } from '../data/faculty'
-import { showProjectStories } from '../data/homepageDesign'
 
 export default function HomePage() {
   const [selectedFaculty, setSelectedFaculty] = useState<string | null>(null)
@@ -67,128 +67,127 @@ export default function HomePage() {
             </p>
           </div>
         </Reveal>
+        <svg
+          width="0"
+          height="0"
+          style={{ position: 'absolute', pointerEvents: 'none' }}
+          aria-hidden="true"
+        >
+          <defs>
+            <filter id="elc-optical-crisp">
+              <feConvolveMatrix
+                order="3"
+                kernelMatrix="0 -0.18 0 -0.18 1.72 -0.18 0 -0.18 0"
+                preserveAlpha="true"
+              />
+            </filter>
+          </defs>
+        </svg>
         <Reveal>
           <PhotoGallery />
         </Reveal>
-        <Reveal className="learning-layout layout-row">
-          <div className="reading-label">
-            <h2>Learning at ELC</h2>
-            <p className="side-note">
-              Explore the disciplines, tools and practical work behind the learning.
-            </p>
-          </div>
-          <div>
-            <div className="learning-areas">
-              {learningAreas.map((area, index) => (
-                <details className="learning-area" key={area.title}>
-                  <summary>
-                    <span className="area-number" aria-hidden="true">
-                      0{index + 1}
-                    </span>
-                    <span className="area-overview">
-                      <span className="area-title">{area.title}</span>
-                      <span className="area-description">{area.description}</span>
-                    </span>
-                    <span className="area-toggle">
-                      <span className="when-closed">Explore</span>
-                      <span className="when-open">Less</span>
-                    </span>
-                  </summary>
-                  <div className="area-detail">
-                    <p>{area.detail}</p>
-                    <p className="area-tools">
-                      <strong>Tools and exposure</strong>
-                      <br />
-                      {area.tools}
-                    </p>
-                  </div>
-                </details>
-              ))}
-            </div>
-            <div className="learning-method">
-              <h3>From a question to a working solution</h3>
-              <ol className="learning-journey">
-                {learningJourney.map((step, index) => (
-                  <li key={step.title}>
-                    <span className="step-number" aria-hidden="true">
-                      0{index + 1}
-                    </span>
-                    <h4>{step.title}</h4>
-                    <p>{step.description}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-            <div className="facilities-copy">
-              <h3>A place to make it happen</h3>
-              <p>
-                The centre combines activity workspaces with makerspaces for mechanical engineering,
-                electrical and electronics engineering, and robotics and autonomous systems.
-                Students work with fabrication and assembly stations, 3D printers, CNC laser
-                cutting, electronics testing equipment, soldering stations and drone-testing
-                facilities.
-              </p>
-              <dl className="facility-facts">
-                <div>
-                  <dt>Workbenches</dt>
-                  <dd>60</dd>
-                </div>
-                <div>
-                  <dt>Activity-space capacity</dt>
-                  <dd>240 students</dd>
-                </div>
-              </dl>
-            </div>
-          </div>
+
+        {/* B2: LEARNING AT ELC (Sticky Discipline Tabs + 4-Step Horizontal Rail) */}
+        <Reveal className="learning-layout-wrapper">
+          <LearningSection />
         </Reveal>
-        <Reveal className="project-layout layout-row">
-          <div className="reading-label">
-            <h2>Projects developed at ELC</h2>
-            <p className="side-note">
-              Student teams, summer internships and faculty-led work, captured in project
-              photographs.
-            </p>
-          </div>
-          <div>
-            <ProjectShowcase interactive={showProjectStories} onFacultySelect={selectFaculty} />
-            <p className="body-copy project-context">
-              The centre’s wider work includes robotic systems, drone projects, materials-testing
-              machines and support systems for the Thapar Satellite Project.
-            </p>
-            <p className="portal-links">
-              <a href={`${portalUrl}/teams`}>Explore student teams</a>
-              <Link to="/activities">View activities</Link>
-            </p>
-          </div>
+
+        {/* B3: PROJECTS (Sticky Left Index + Large Photos with Crossfade & VFS Proof Line) */}
+        <Reveal className="projects-layout-wrapper">
+          <ProjectShowcase onFacultySelect={selectFaculty} />
         </Reveal>
-        <Reveal className="leadership-layout layout-row">
-          <div className="reading-label">
-            <h2>Leadership and mentorship</h2>
-            <p className="side-note">
-              Faculty expertise supports the work from its first idea to its practical application.
-            </p>
-          </div>
+
+        {/* B4: LEADERSHIP (2 Prominent Leaders Spotlight + 12 Coordinators Compact Roster) */}
+        <Reveal className="leadership-layout-wrapper">
           <FacultyProfiles onSelect={selectFaculty} />
         </Reveal>
-        <Reveal className="portal-layout layout-row">
+
+        {/* B5: EXPLORE THE PORTAL & ARCHITECTURAL COLOPHON (3 Actions + Sourced Address & Hours) */}
+        <Reveal className="portal-closing-band layout-row">
           <div className="reading-label">
-            <h2>Explore the ELC portal</h2>
-            <p className="side-note">The people, activities and evidence behind the learning.</p>
+            <div className="centre-kicker font-mono">
+              <span aria-hidden="true" />
+              PORTAL ACTIONS
+            </div>
+            <h2 className="font-display">Explore the ELC portal</h2>
+            <p className="side-note font-body">
+              The people, activities and evidence behind the learning.
+            </p>
           </div>
-          <div className="portal-information">
-            <p>
+
+          <div className="portal-closing-content">
+            <p className="portal-closing-lead font-body">
               Browse learning activities and student teams to learn more about work at the centre.
-              The credential ledger offers a way to verify credentials through the existing portal.
+              The credential ledger offers a verifiable way to validate student certifications
+              through the existing portal.
             </p>
-            <p>
-              Explore activities here, or visit the sign-in and registration pages. Account access
-              will open as the new ELC portal develops.
-            </p>
-            <div className="portal-actions">
-              <Link className="button-link" to="/signin">
-                Sign in to the portal
+
+            {/* Three primary actions */}
+            <div
+              className="portal-three-actions-grid"
+              role="group"
+              aria-label="Portal Navigation Actions"
+            >
+              <Link to="/activities" className="portal-action-card">
+                <span className="action-card-num font-mono">01</span>
+                <h3 className="action-card-title font-display">Browse activities</h3>
+                <p className="action-card-desc font-body">
+                  26 required engineering activities across Semesters 1 to 5.
+                </p>
+                <span className="action-card-arrow font-mono">View activities →</span>
               </Link>
-              <a href={`${portalUrl}/verify`}>Verify a credential</a>
+
+              <Link to="/people" className="portal-action-card">
+                <span className="action-card-num font-mono">02</span>
+                <h3 className="action-card-title font-display">Meet people</h3>
+                <p className="action-card-desc font-body">
+                  Two centre leaders and twelve cross-disciplinary department coordinators.
+                </p>
+                <span className="action-card-arrow font-mono">Meet faculty →</span>
+              </Link>
+
+              <a href={`${portalUrl}/verify`} className="portal-action-card">
+                <span className="action-card-num font-mono">03</span>
+                <h3 className="action-card-title font-display">Verify credentials</h3>
+                <p className="action-card-desc font-body">
+                  Verify authentic digital activity credentials and project completion proofs.
+                </p>
+                <span className="action-card-arrow font-mono">Verify ledger ↗</span>
+              </a>
+            </div>
+
+            {/* Sourced Campus Address, Hours and Contacts */}
+            <div className="portal-colophon-grid">
+              <div className="colophon-col">
+                <span className="colophon-label font-mono">CAMPUS LOCATION</span>
+                <p className="colophon-value font-body">
+                  Experiential Learning Centre,
+                  <br />
+                  Thapar Institute of Engineering &amp; Technology,
+                  <br />
+                  Bhadson Road, Patiala, Punjab 147004
+                </p>
+              </div>
+
+              <div className="colophon-col">
+                <span className="colophon-label font-mono">OPERATIONAL HOURS</span>
+                <p className="colophon-value font-body">
+                  Monday to Saturday
+                  <br />
+                  09:00 to 18:00 IST
+                  <br />
+                  <span className="colophon-sub">Closed Sundays &amp; University Holidays</span>
+                </p>
+              </div>
+
+              <div className="colophon-col">
+                <span className="colophon-label font-mono">COORDINATOR CONTACTS</span>
+                <p className="colophon-value font-mono">
+                  rkduvedi@thapar.edu
+                  <br />
+                  sharad.saxena@thapar.edu
+                </p>
+              </div>
             </div>
           </div>
         </Reveal>

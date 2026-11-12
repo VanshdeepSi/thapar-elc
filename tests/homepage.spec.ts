@@ -21,7 +21,9 @@ test('homepage uses warm paper, institutional branding and the new engineering h
   await expect(page.locator('.hero-eyebrow')).toHaveCount(0)
   await expect(page.locator('.site-header img[src*="thapar"]')).toHaveCount(0)
   await expect(
-    page.getByRole('navigation').getByRole('link', { name: 'Register', exact: true }),
+    page
+      .getByRole('navigation', { name: 'Main navigation' })
+      .getByRole('link', { name: 'Register', exact: true }),
   ).toHaveCount(0)
   await expect(page.locator('article .centre-photographs img')).toHaveCount(6)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Build it before you graduate.')
@@ -52,7 +54,7 @@ test('mobile and tablet layouts fit the screen with directly accessible navigati
     await page.setViewportSize({ width, height: 844 })
     await page.evaluate(() => scrollTo(0, 0))
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await expect(page.getByRole('navigation')).toBeInViewport()
+    await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeInViewport()
     await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible()
     const heading = await page.getByRole('heading', { level: 1 }).boundingBox()
     expect(heading).not.toBeNull()

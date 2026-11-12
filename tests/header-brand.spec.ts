@@ -16,7 +16,7 @@ for (const width of [320, 390, 768, 1440]) {
     await expect(home).toBeVisible()
     await home.click()
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(0)
-    const nav = page.getByRole('navigation')
+    const nav = page.getByRole('navigation', { name: 'Main navigation' })
     await nav.getByRole('link', { name: 'Activities', exact: true }).click()
     await expect(page).toHaveURL(/\/activities$/)
     const title = page.getByRole('heading', {
@@ -149,7 +149,7 @@ test('dock items gain depth on hover while page navigation leaves the dock ancho
   const dock = page.locator('.site-header')
   const originalDock = await dock.boundingBox()
   const activities = page
-    .getByRole('navigation')
+    .getByRole('navigation', { name: 'Main navigation' })
     .getByRole('link', { name: 'Activities', exact: true })
   await activities.hover()
   await expect
