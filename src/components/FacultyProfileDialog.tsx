@@ -101,6 +101,17 @@ export default function FacultyProfileDialog({
             <a href={`mailto:${member.email}`}>{member.email}</a>
           </p>
         )}
+        <p className="profile-contact">
+          <Link
+            to={`/people/${member.id}`}
+            onClick={() => {
+              restoreFocus.current = false
+              viewer.current?.close()
+            }}
+          >
+            Open full profile ↗
+          </Link>
+        </p>
         <p className="media-source">Source: {member.source}</p>
       </div>
     </dialog>,

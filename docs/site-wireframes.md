@@ -42,3 +42,16 @@ The attempted official Thapar ELC page could not be retrieved during this pass. 
 - Use Inter consistently. Large, tightly spaced headings establish hierarchy; body copy stays quieter and generously spaced.
 - Keep glass on the floating navigation, where the page passing behind it makes the effect useful. Use simple paper-like surfaces for long-form content.
 - Use authentic project photography, subtle borders and restrained movement. Keep hover depth tactile and brief; respect reduced-motion settings.
+
+## People and Projects refinement
+
+The implementation now expands the People and Projects structures shown in the wireframe sheet:
+
+- **People:** editorial heading and faculty context → two interactive leadership cards → faculty search and discipline select → 14 linked identity cards → Projects link.
+- **Profile:** directory return link → portrait stage and faculty introduction → role/discipline facts → credited project cards or programme context → next profile. Canonical route: `/people/:id`.
+- **Projects:** editorial heading → manually switchable featured project → category and search controls → six linked project cards → People link.
+- **Case study:** directory return link → project title and metadata → original-image viewer → challenge, build and evidence → credited mentor cards → next project. Canonical route: `/projects/:id`.
+
+Card hover combines a pointer-following reflection with subtle 3D tilt; image scale and directional arrows provide additional feedback. Scroll reveals and showcase transitions respect reduced-motion settings. Original photos and posters remain unaltered. Detail-page copy links exclude directory filters, while return links retain them.
+
+The professional styling pass retains subtle pointer lighting while reducing tilt to ±1.2°. Portraits and project photographs sit in straight frames; faculty cards show full departments and academic titles, and project cards expose category and date without decorative photo overlays.

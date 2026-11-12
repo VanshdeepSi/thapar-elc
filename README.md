@@ -42,6 +42,21 @@ Activity presentation metadata lives in `src/data/activityPresentation.ts`. Eigh
 
 All pages share the floating ELC dock, footer and warm-white, navy and red styling without SVGs. Vercel rewrites allow direct page visits and reloads on the SPA routes. The fallback targets `/index.html`; `cleanUrls` is left disabled so Vercel can resolve that target.
 
+## People and Projects
+
+The dedicated People page uses two prominent leadership cards and a searchable grid of all 14 faculty. Portrait cards respond to the pointer with a local light reflection and a subtle perspective tilt. Touch interactions use ordinary links; keyboard focus remains visible, and live reduced-motion preferences suppress tilt and transitions. Search covers names, departments, roles and documented expertise, with department filters retained in the URL.
+
+The Projects page opens with a manually controlled, animated showcase of three documented prototypes. The complete six-project collection supports category and text filters. All cards are real links, so they work with keyboard activation, open-in-new-tab and direct sharing.
+
+- `/people/:id`: an individual faculty page with role, department, documented expertise and email where available, credited project links, and next-profile navigation.
+- `/projects/:id`: a case study with original artwork, challenge, build description, evidence and credited mentor profiles. Image viewers preserve their existing keyboard controls and focus restoration.
+
+Both detail pages provide a copy-link action and a selectable URL fallback if the browser declines clipboard access. Directory return links retain the filters and target the original card. Unknown profile and project IDs use the existing not-found page. Legacy `/projects#project-…` anchors remain valid. News, publication and infrastructure project references now open the corresponding case study.
+
+The professional refinement keeps pointer lighting and low-amplitude tilt, straightens image frames, removes decorative card numbering and photo overlays, and gives academic designations, full department names and project categories more prominence. Compact faculty cards and more direct section labels improve scanning.
+
+The visual treatment uses the existing off-white and navy foundation with muted sage, dark teal feature panels, original portraits and documented project photography. No new biographies, social profiles, project claims or external profile URLs were invented. Components live in `src/pages/PortfolioPages.tsx`, `src/components/SpotlightCard.tsx`, `src/components/CopyPageLink.tsx` and `src/portfolio.css`.
+
 ## Content and assets
 
 Logo artwork, focus domains and leadership details come from the [public ELC portal](https://elc-portal.pages.dev/). History, academic integration, facilities, the design process and project descriptions come from the supplied ELCWebsite.docx. Project photographs and student posters are extracted directly from that document, not generated or replaced with stock imagery. Student-team, faculty-mentored and faculty-led work are labelled separately; inclusion means documented in the supplied brief, not independently certified. Mentor credits are shown only when provided by the source. The activity catalogue uses the same brief and includes Computer Science, Chemical Engineering, Electronics & Communication and Electronics & Instrumentation. Two records placed ambiguously between department headings are omitted rather than assigned an unverified department. Centre photographs are the Thapar images used on that page (`p3.jpg`, `p7.jpg`, `p9.jpg`, `p2.jpg`, `p4.jpg`, `p6.jpg`), downloaded from `https://www.thapar.edu/upload/images/`. The original photograph content was inspected before writing descriptive alternative text; the older portal’s image captions are not reused because some do not match the photographed subject. Unverified numerical claims are omitted.

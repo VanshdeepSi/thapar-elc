@@ -1,9 +1,8 @@
+import { PeoplePage, ProjectsPage, PersonPage, ProjectPage } from './pages/PortfolioPages'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import {
   AboutPage,
-  PeoplePage,
   InfrastructurePage,
-  ProjectsPage,
   PublicationsPage,
   NewsPage,
   ContactPage,
@@ -22,8 +21,10 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="about" element={<AboutPage />} />
         <Route path="people" element={<PeoplePage />} />
+        <Route path="people/:id" element={<PersonPage />} />
         <Route path="infrastructure" element={<InfrastructurePage />} />
         <Route path="projects" element={<ProjectsPage />} />
+        <Route path="projects/:id" element={<ProjectPage />} />
         <Route path="publications" element={<PublicationsPage />} />
         <Route path="news" element={<NewsPage />} />
         <Route path="contact" element={<ContactPage />} />

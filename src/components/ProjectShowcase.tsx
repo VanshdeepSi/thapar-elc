@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { projects } from '../content'
 import { faculty } from '../data/faculty'
 import { featuredProjectIds } from '../data/homepageDesign'
@@ -61,7 +62,9 @@ export default function ProjectShowcase({
               <span>{project.field}</span>
               <span>{project.period}</span>
             </p>
-            <h3>{project.name}</h3>
+            <h3>
+              <Link to={`/projects/${project.id}`}>{project.name}</Link>
+            </h3>
             <p className="project-description">{project.description}</p>
             {interactive && (
               <details className="project-story">

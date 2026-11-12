@@ -1,10 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { centreFacts, gallery, leaders, learningJourney, projects } from '../content'
-import { faculty } from '../data/faculty'
-import FacultyProfiles from '../components/FacultyProfiles'
-import FacultyProfileDialog from '../components/FacultyProfileDialog'
-import ProjectShowcase from '../components/ProjectShowcase'
 import PhotoViewer from '../components/PhotoViewer'
 
 function PageFrame({
@@ -46,27 +42,6 @@ function SourceNote({ children }: { children?: ReactNode }) {
         'Source: ELC centre brief supplied for this website. Figures and project milestones describe the documented programme.'}
     </p>
   )
-}
-
-function useFacultySelection() {
-  const [selected, setSelected] = useState<string | null>(null)
-  const opener = useRef<HTMLButtonElement | null>(null)
-  const member = faculty.find((person) => person.id === selected)
-  return {
-    select: (id: string, button: HTMLButtonElement) => {
-      opener.current = button
-      setSelected(id)
-    },
-    dialog: member && (
-      <FacultyProfileDialog
-        member={member}
-        onClose={(restore) => {
-          setSelected(null)
-          if (restore) opener.current?.focus()
-        }}
-      />
-    ),
-  }
 }
 
 export function AboutPage() {
@@ -137,31 +112,6 @@ export function AboutPage() {
   )
 }
 
-export function PeoplePage() {
-  const profiles = useFacultySelection()
-  return (
-    <PageFrame
-      name="People"
-      title="Good questions. Experienced guides."
-      intro="Meet the leadership and department coordinators connecting students, disciplines and hands-on engineering at ELC."
-    >
-      <section className="centre-section people-section" aria-labelledby="leadership-heading">
-        <div className="centre-section-title">
-          <h2 id="leadership-heading">Leadership & faculty</h2>
-          <p>Two centre leaders. Twelve department coordinators.</p>
-        </div>
-        <FacultyProfiles expanded onSelect={profiles.select} />
-      </section>
-      <SourceNote>
-        Faculty names, roles, departments and portraits follow the supplied ELC centre brief.
-        Leadership expertise and contact details also use the{' '}
-        <a href="https://elc-portal.pages.dev/">public ELC portal</a>.
-      </SourceNote>
-      {profiles.dialog}
-    </PageFrame>
-  )
-}
-
 const spaces = [
   {
     name: 'Mechanical makerspace',
@@ -169,7 +119,7 @@ const spaces = [
     detail:
       'A space for mechanical fabrication, assembly and experimentation. Documented projects include the THAR-EV conversion and student-built materials-testing machines.',
     photo: projects[2].photo,
-    link: '/projects#project-materials-testing-machines',
+    link: '/projects/materials-testing-machines',
     action: 'Explore materials-testing machines',
   },
   {
@@ -269,31 +219,6 @@ export function InfrastructurePage() {
   )
 }
 
-export function ProjectsPage() {
-  const profiles = useFacultySelection()
-  return (
-    <PageFrame
-      name="Projects"
-      title="Engineering you can point to."
-      intro="Explore six documented projects: electric mobility, autonomous systems, experimental equipment, robotics, satellite imagery and healthcare engineering."
-    >
-      <div className="project-index" aria-label="Jump to a project">
-        {projects.map((project, index) => (
-          <a key={project.id} href={`#project-${project.id}`}>
-            <span>0{index + 1}</span>
-            {project.name}
-            <span aria-hidden="true">↓</span>
-          </a>
-        ))}
-      </div>
-      <section className="centre-projects centre-section" aria-label="Project stories">
-        <ProjectShowcase interactive items={projects} onFacultySelect={profiles.select} />
-      </section>
-      {profiles.dialog}
-    </PageFrame>
-  )
-}
-
 const posters = projects.filter((project) => project.photo.kind === 'poster')
 
 export function PublicationsPage() {
@@ -335,7 +260,7 @@ export function PublicationsPage() {
                 <p className="centre-kicker">{project.period} / Student project poster</p>
                 <h3>{project.name}</h3>
                 <p>{project.description}</p>
-                <Link className="centre-text-link" to={`/projects#project-${project.id}`}>
+                <Link className="centre-text-link" to={`/projects/${project.id}`}>
                   Project context ↗
                 </Link>
               </div>
@@ -444,10 +369,10 @@ export function NewsPage() {
             </div>
             <div>
               <h2>
-                <Link to={`/projects#project-${item.project.id}`}>{item.title}</Link>
+                <Link to={`/projects/${item.project.id}`}>{item.title}</Link>
               </h2>
               <p>{item.text}</p>
-              <Link className="centre-text-link" to={`/projects#project-${item.project.id}`}>
+              <Link className="centre-text-link" to={`/projects/${item.project.id}`}>
                 Explore the project ↗
               </Link>
             </div>

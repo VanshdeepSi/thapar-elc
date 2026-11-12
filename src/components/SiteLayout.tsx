@@ -3,6 +3,8 @@ import { motion, useScroll } from 'framer-motion'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { activities } from '../data/activities'
 import HeaderBrand from './HeaderBrand'
+import { faculty } from '../data/faculty'
+import { projects } from '../content'
 
 export const sitePages = [
   'Home',
@@ -24,6 +26,8 @@ function RouteEffects() {
       ? activities.find((item) => pathname === `/activities/${item.slug}`)
       : null
     const page =
+      faculty.find((member) => pathname === `/people/${member.id}`)?.name ??
+      projects.find((project) => pathname === `/projects/${project.id}`)?.name ??
       activity?.title ??
       (
         {

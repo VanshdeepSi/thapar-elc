@@ -87,15 +87,16 @@ test('mobile menu supports keyboard dismissal, outside press and route changes',
 test('people search and profiles connect to the correct project page', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/people')
-  await page.getByRole('searchbox', { name: 'Search coordinators' }).fill('Bikramjit')
-  await expect(page.locator('.faculty-coordinators .faculty-card')).toHaveCount(1)
-  await page.getByRole('button', { name: 'View profile: Dr. Bikramjit Sharma' }).click()
-  const profile = page.getByRole('dialog')
-  await profile.getByRole('link', { name: 'Jee-1 mechanical ventilator', exact: true }).click()
-  await expect(page).toHaveURL('/projects#project-jee-1-mechanical-ventilator')
-  await expect(profile).not.toBeVisible()
-  await expect(page.locator('#project-jee-1-mechanical-ventilator')).toBeInViewport()
-  await expect(page.locator('.project-list .project')).toHaveCount(6)
+  await page.getByRole('searchbox', { name: 'Search faculty' }).fill('Bikramjit')
+  await expect(page.locator('.identity-grid .identity-card')).toHaveCount(1)
+  await page.getByRole('link', { name: 'View profile: Dr. Bikramjit Sharma' }).click()
+  await expect(page).toHaveURL('/people/bikramjit-sharma?q=Bikramjit')
+  await page
+    .getByRole('link', { name: 'Explore project: Jee-1 mechanical ventilator', exact: true })
+    .click()
+  await expect(page).toHaveURL('/projects/jee-1-mechanical-ventilator')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Jee-1 mechanical ventilator')
+  await expect(page.getByRole('heading', { name: 'Project evidence' })).toBeVisible()
 })
 
 test('publication posters open originals and contact links address the centre', async ({
