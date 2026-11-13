@@ -22,6 +22,7 @@
     "test:e2e": "npm run test:e2e --workspace @elc/frontend --",
     "db:setup:local": "bash database/local-setup.sh",
     "db:setup:remote": "bash database/deploy-setup.sh",
+    "clean": "node -e \"const fs=require('node:fs'); ['dist', 'out', 'frontend/dist', 'frontend/test-results', 'frontend/tsconfig.tsbuildinfo', 'backend/dist'].forEach(p => fs.rmSync(p, {recursive: true, force: true}))\"",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
