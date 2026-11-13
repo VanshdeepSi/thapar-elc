@@ -6,6 +6,6 @@
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "ENVIRONMENT": "production",
-    "PORTAL_ORIGIN": "https://elc.athrv.dev"
+    "PORTAL_ORIGIN": "https://elc.mlsctiet.com"
   }
 }

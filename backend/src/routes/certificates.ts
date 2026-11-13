@@ -26,7 +26,7 @@ export function handleVerifyCertificate(certificateId: string): {
         studentName: 'Verified TIET Student',
         projectTitle: 'THAR-eV: Full-Scale All-Terrain Electric Vehicle',
         completionDate: '2026-07-28',
-        verificationUrl: `https://elc.athrv.dev/verify/${certificateId}`,
+        verificationUrl: `https://elc.mlsctiet.com/verify/${certificateId}`,
       },
       timestamp: new Date().toISOString(),
     },

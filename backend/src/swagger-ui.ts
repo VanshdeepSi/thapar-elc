@@ -65,7 +65,7 @@ export function renderSwaggerUi(openapiUrl = '/openapi.json'): string {
       <div class="custom-links">
         <a href="/health" target="_blank">Health Check ↗</a>
         <a href="/openapi.json" target="_blank">Raw OpenAPI Spec ↗</a>
-        <a href="https://elc.athrv.dev" target="_blank">ELC Portal ↗</a>
+        <a href="https://elc.mlsctiet.com" target="_blank">ELC Portal ↗</a>
       </div>
     </div>
   </div>

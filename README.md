@@ -130,7 +130,7 @@ Playwright covers responsive routes, images, WCAG checks, dock order and interac
 
 ## Hosting
 
-[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Vercel site](https://elc-jade.vercel.app) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.athrv.dev)
+[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Vercel site](https://elc-jade.vercel.app) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.mlsctiet.com)
 
 ### Cloudflare Pages
 
