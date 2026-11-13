@@ -1,8 +1,10 @@
 node_modules
 dist
+out
 test-results
 playwright-report
 package-lock.json
 THIRD_PARTY_NOTICES.md
 .vercel
+.wrangler
 frontend/public/fonts/SourceSerif4-LICENSE.md
