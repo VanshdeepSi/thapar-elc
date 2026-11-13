@@ -54,9 +54,12 @@ frontend/
   playwright.config.ts
 docs/                    Wireframes and content references
 scripts/                 Asset maintenance scripts
+.node-version            Node.js version specification (22.12.0)
+.nvmrc                   Node.js version alias (22)
 package.json             Workspace commands and repository formatting
 package-lock.json        Single dependency lockfile
-vercel.json              Hosting configuration
+vercel.json              Vercel hosting configuration
+wrangler.json            Cloudflare Pages configuration
 ```
 
 Keep components used by only one page inside that page's `components/` folder. Put components used across pages in `frontend/src/components/`. Content shared by pages belongs in `frontend/src/data/`. Page-specific styles live beside the page; shared themes remain in `frontend/src/styles/` and their import order in `frontend/src/main.tsx` preserves the existing CSS cascade.
@@ -84,7 +87,7 @@ The floating glass dock puts Activities immediately after Home on desktop, and k
 
 ## Delivery and operational limits
 
-Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Vercel serves `frontend/dist` with SPA rewrites in `vercel.json`; no runtime environment variables are required.
+Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Both Vercel and Cloudflare Pages serve `frontend/dist` with client-side SPA routing (`vercel.json` rewrites and `frontend/public/_redirects`); no runtime environment variables are required.
 
 Account access is **not connected to a backend**. Forms never transmit or persist credentials, simulate a session or claim successful account creation. A production authentication provider and its configuration are required before enabling account access. Public content works without signing in.
 
@@ -115,7 +118,23 @@ Playwright covers responsive routes, images, WCAG checks, dock order and interac
 
 ## Hosting
 
-[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Vercel site](https://elc-jade.vercel.app) · [Custom domain](https://elc.athrv.dev)
+[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Vercel site](https://elc-jade.vercel.app) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.athrv.dev)
+
+### Cloudflare Pages
+
+The repository is configured for direct deployment on Cloudflare Pages as well as automated deployment via GitHub Actions:
+
+- **Build system**: Node.js 22 (pinned via `.node-version` as `22.12.0` and `.nvmrc` as `22`).
+- **Framework preset**: Vite (or None).
+- **Root directory**: `/` (repository root).
+- **Build command**: `npm run build` (or `npm run pages:build`).
+- **Build output directory**: `frontend/dist`.
+- **SPA routing**: `frontend/public/_redirects` is copied to `frontend/dist/_redirects` during build with the rule `/* /index.html 200`, ensuring client-side routes resolve properly on reload and direct navigation.
+- **HTTP headers**: `frontend/public/_headers` configures security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) and caching policies (immutable caching for hashed `/assets/*` and `/fonts/*`, and `no-cache`/revalidate for `/index.html` and routing metadata).
+- **Project configuration**: `wrangler.json` specifies project name `elc-portal`, output directory `frontend/dist`, and compatibility date. Local preview can be run with `npm run pages:preview`.
+- **CI/CD**: `.github/workflows/deploy-pages.yml` builds and validates artifacts on pull requests, and deploys to Cloudflare Pages on push to `main` when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.
+
+### Vercel
 
 The Vercel project is linked to GitHub `main`. Pushing to that branch can trigger deployment; local development does not publish changes.
 
