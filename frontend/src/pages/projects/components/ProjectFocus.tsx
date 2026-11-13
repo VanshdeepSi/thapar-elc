@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
+import { Link } from 'react-router-dom'
+import { projects } from '../../../data/content'
+import useReducedMotion from '../../../hooks/useReducedMotion'
+
+const focusProjects = [projects[0], projects[1], projects[5]]
+export default function ProjectFocus() {
+  const [active, setActive] = useState(0)
+  const reduced = useReducedMotion()
+  const project = focusProjects[active]
+  return (
+    <section className="project-focus" aria-label="Project showcase">
+      <div className="focus-grid" aria-hidden="true" />
+      <div className="focus-topline">
+        <span>Selected projects</span>
+        <span>Design, development and testing</span>
+      </div>
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div
+          className="focus-stage"
+          key={project.id}
+          initial={reduced ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduced ? { opacity: 1 } : { opacity: 0, y: -4 }}
+          transition={{ duration: reduced ? 0 : 0.22 }}
+        >
+          <div className="focus-copy">
+            <p className="folio-label">{project.field}</p>
+            <h2>{project.name}</h2>
+            <p>{project.description}</p>
+            <Link className="folio-button light" to={`/projects/${project.id}`}>
+              Inside the project <span aria-hidden="true">↗</span>
+            </Link>
+          </div>
+          <Link
+            className="focus-image"
+            to={`/projects/${project.id}`}
+            aria-label={`Explore ${project.name}`}
+          >
+            <img
+              src={project.photo.src}
+              alt={project.photo.alt}
+              width={project.photo.width}
+              height={project.photo.height}
+            />
+            <span className="focus-image-caption">
+              <span>{project.category}</span>
+              <span>{project.period}</span>
+            </span>
+          </Link>
+        </motion.div>
+      </AnimatePresence>
+      <div className="focus-selectors" role="group" aria-label="Choose a featured project">
+        {focusProjects.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={index === active}
+            onClick={() => setActive(index)}
+          >
+            <span>0{index + 1}</span>
+            <span>{item.name}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}

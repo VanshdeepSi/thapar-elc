@@ -1,0 +1,107 @@
+# Agent instructions
+
+These instructions apply throughout this repository. The canonical repository is
+[MicrosoftStudentChapter/elc](https://github.com/MicrosoftStudentChapter/elc); `origin` should point
+there. `main` is the primary branch. Read [DESIGN.md](DESIGN.md) before UI work and use
+[PLANNER.md](PLANNER.md) to plan, verify and record meaningful changes.
+
+## Before editing
+
+1. Read the user request, `git status --short`, relevant source and tests, and [README.md](README.md).
+   Inspect any more specific instructions in the directories you touch.
+2. Preserve existing user changes, including the frontend workspace reorganization. Do not reset,
+   discard, overwrite or include unrelated work in a commit to make your task easier.
+3. Define observable acceptance criteria. Identify shared components, routes, data and tests affected
+   by the change. Use the smallest coherent implementation that meets the request.
+4. Check `git remote -v` before any remote operation. Commit, push, merge or publish only within
+   the user's authorized scope; a local remote change does not migrate hosting integrations.
+
+## Implementation conventions
+
+- The app uses React 19, TypeScript, React Router and Vite, managed by npm workspaces. Run commands
+  from the repository root and retain the single root `package-lock.json`.
+- Application code lives in `frontend/src/`. Keep page-specific code beside its page; put genuinely
+  shared components, hooks, utilities and content in their existing shared directories.
+- Follow existing TypeScript types and component patterns. Avoid broad casts, ignored type errors,
+  unnecessary dependencies and unrelated refactors.
+- Follow [DESIGN.md](DESIGN.md), preserve the stylesheet import order and test shared CSS changes
+  across affected routes. Keep stable detail URLs, metadata, loading/error states and browsing context.
+- Whenever building or substantially rebuilding a UI component, consult both
+  [21st.dev](https://21st.dev) and [React Bits](https://reactbits.dev) and use suitable patterns.
+  Adapt examples to the existing ELC components and design tokens; check licences, dependencies,
+  keyboard access and reduced-motion behaviour. Record the source used, or briefly explain when
+  no suitable example is available. Do not add a library solely because an example uses it.
+- Keep content claims traceable and account availability honest. Do not add secrets, private source
+  documents, generated builds, browser artifacts or dependency folders to version control.
+- Format only the files you intentionally changed. Prettier uses no semicolons, single quotes,
+  trailing commas and a 100-character print width; Markdown is also checked.
+
+## Setup and required checks
+
+Use a Node version supported by Vite 7: Node 20.19+ or 22.12+ (or a supported newer release).
+On a fresh checkout, or after dependency changes:
+
+```sh
+npm ci
+npx playwright install chromium
+```
+
+Run these checks from the repository root before declaring application changes complete:
+
+```sh
+npm run format:check
+npm run typecheck
+npm run build
+npm run test:e2e
+```
+
+There is currently no separate lint or unit-test script. Do not claim either ran. For documentation-only
+changes, formatting and link/path review are normally sufficient; if documenting a new verification
+workflow, exercise its commands and report the actual results.
+
+Playwright uses `frontend/playwright.config.ts`, two workers and `http://localhost:5173`. It starts
+Vite automatically; keep that port available or verify an existing server is this checkout.
+Set `CI=1` for a run that must start its own server. If the environment supplies Chromium, set
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE` to its real executable path. If browser dependencies are missing,
+use the Playwright installation guidance; report environmental blockers separately from app failures.
+
+## Test map
+
+All suites live in `frontend/tests/e2e/`.
+
+| Change area                                                 | Relevant suites                                           |
+| ----------------------------------------------------------- | --------------------------------------------------------- |
+| Homepage, photography, learning interactions                | `homepage.spec.ts`                                        |
+| Engineering scene, pause, rocket and THAR-EV controls       | `hero-backdrop.spec.ts`                                   |
+| Dock, logo, keyboard and reduced-motion behaviour           | `header-brand.spec.ts`                                    |
+| Activities, filters, detail routes and account forms        | `portal-pages.spec.ts`, `activities-interactions.spec.ts` |
+| Faculty and project links, directories and viewers          | `faculty-projects.spec.ts`, `portfolio.spec.ts`           |
+| Supplemental routes, mobile menu, posters and contacts      | `centre-pages.spec.ts`                                    |
+| Shared editorial interactions, metadata, focus and recovery | `editorial.spec.ts`                                       |
+
+During iteration, run the closest suite, for example:
+
+```sh
+npm run test:e2e -- tests/e2e/activities-interactions.spec.ts
+```
+
+Add or update regression coverage when changing meaningful behaviour. Prefer accessible roles,
+names and observable results; avoid fixed sleeps and tests that merely repeat implementation details.
+Retain responsive, image-loading, keyboard, URL-state and axe checks relevant to the change.
+
+## Fixing failures and finishing
+
+1. Read the first actionable failure. For browser failures inspect screenshots, traces and error
+   context under `frontend/test-results/`; open a trace with `npx playwright show-trace <trace-path>`.
+2. Reproduce the failing scenario and fix its cause. Never skip tests, suppress accessibility rules,
+   weaken assertions, add arbitrary retries or edit expected results solely to get a green run.
+   Change an expectation only when the intended behaviour changed, and explain why.
+3. Rerun the affected check, then the required checks after the final application edits. If a failure
+   predates your work, identify it clearly and avoid silently rewriting unrelated user changes.
+4. Inspect the final diff and keep docs current when architecture, commands or UI conventions change.
+5. Report what changed, which checks passed, which failed or were not run, and any remaining blocker.
+   Never describe an incomplete or partially executed suite as passing.
+
+Keep improving these instructions when actual work reveals a repeatable lesson. Update
+`DESIGN.md` for UI decisions, this file for repository-wide working rules, and `PLANNER.md` for
+planning and verification workflow. Prefer concise durable rules over a growing session transcript.

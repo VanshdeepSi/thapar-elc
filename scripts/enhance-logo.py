@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ROOT / 'public' / 'images'
+ASSETS = ROOT / 'frontend' / 'public' / 'images'
 SCALE = 4
 DRAW_SCALE = SCALE * 2
 PANELS = [

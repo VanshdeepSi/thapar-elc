@@ -2,6 +2,10 @@
 
 React, TypeScript and Vite frontend for the Experiential Learning Centre at TIET, Patiala.
 
+Canonical repository: [MicrosoftStudentChapter/elc](https://github.com/MicrosoftStudentChapter/elc).
+Use [DESIGN.md](DESIGN.md) for UI conventions, [AGENTS.md](AGENTS.md) for development and testing
+instructions, and [PLANNER.md](PLANNER.md) for planning and maintaining changes.
+
 ```sh
 npm ci
 npm run dev
@@ -10,9 +14,58 @@ npm run format:check
 npm run test:e2e
 ```
 
+Run these commands from the repository root. npm workspaces forwards the application commands to `frontend/`; dependencies and the lockfile are managed at the root. Use Node.js 20.19+ or 22.12+ as required by Vite 7. For a first-time browser test setup, run `npx playwright install chromium`.
+
+Installed dependencies live in the root `node_modules/`. Vite also stores its frontend cache there, under `node_modules/.vite/elc-frontend/`. These generated files are ignored by Git. npm may create a nested dependency folder in future if workspace packages require conflicting versions.
+
+## Repository structure
+
+```text
+frontend/
+  src/
+    app/                 Application routes
+    pages/
+      home/              Homepage, hero styles and homepage-only components
+      about/             About page and styles
+      activities/        Activity directory, detail page, styles and components
+      people/            Faculty directory and individual profiles
+      projects/          Project directory, case studies and showcase
+      infrastructure/    Makerspaces and facilities
+      publications/      Project poster collection
+      news/              Milestone archive
+      contact/           Enquiries and campus details
+      auth/              Account forms
+      not-found/         Missing-route page
+    components/
+      layout/            Shared dock, footer, page frames and error boundary
+      cards/             Reusable faculty and project cards
+      media/             Image viewer and hardware illustrations
+      ui/                Shared motion, source notes and link controls
+    data/                Centre content, activity records and faculty records
+    hooks/               Shared React hooks
+    utils/               Shared utilities
+    styles/              Global styles and shared page themes
+  public/                Local images, fonts and favicon
+  tests/e2e/             Playwright browser tests
+  index.html             Vite entry document
+  package.json           Frontend dependencies and commands
+  vite.config.ts
+  tsconfig.json
+  playwright.config.ts
+docs/                    Wireframes and content references
+scripts/                 Asset maintenance scripts
+package.json             Workspace commands and repository formatting
+package-lock.json        Single dependency lockfile
+vercel.json              Hosting configuration
+```
+
+Keep components used by only one page inside that page's `components/` folder. Put components used across pages in `frontend/src/components/`. Content shared by pages belongs in `frontend/src/data/`. Page-specific styles live beside the page; shared themes remain in `frontend/src/styles/` and their import order in `frontend/src/main.tsx` preserves the existing CSS cascade.
+
+Build output goes to `frontend/dist/`; browser artifacts go to `frontend/test-results/`. Both are ignored by Git. To pass arguments through the root commands, use `npm run dev -- --port 5174` or `npm run test:e2e -- tests/e2e/centre-pages.spec.ts`. The repository currently contains the frontend only; account access still needs a backend integration.
+
 ## Shared design system
 
-All public pages use warm paper (`#faf9f6`), navy (`#163354`), red annotations, fine rules and restrained motion. Source Serif 4 supplies editorial headings; IBM Plex Sans handles body copy; IBM Plex Mono is used for labels. Fonts and photographs are hosted locally. `src/editorial.css` coordinates the shared pages, with `SectionMasthead` providing the common opening. Page-specific styles retain the engineering illustrations on Home, Activities and About.
+All public pages use warm paper (`#faf9f6`), navy (`#163354`), red annotations, fine rules and restrained motion. Source Serif 4 supplies editorial headings; IBM Plex Sans handles body copy; IBM Plex Mono is used for labels. Fonts and photographs are hosted locally. `frontend/src/styles/editorial.css` coordinates the shared pages, with `SectionMasthead` providing the common opening. Page-specific styles retain the engineering illustrations on Home, Activities and About.
 
 The floating glass dock puts Activities immediately after Home on desktop, and keeps Activities and Sign in directly accessible beside the compact menu. Cards use real links and visible keyboard focus. Reduced-motion preferences suppress decorative transforms. All routes share navigation, footer, page titles and descriptions.
 
@@ -31,7 +84,7 @@ The floating glass dock puts Activities immediately after Home on desktop, and k
 
 ## Delivery and operational limits
 
-Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Vercel serves `dist` with SPA rewrites in `vercel.json`; no runtime environment variables are required.
+Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Vercel serves `frontend/dist` with SPA rewrites in `vercel.json`; no runtime environment variables are required.
 
 Account access is **not connected to a backend**. Forms never transmit or persist credentials, simulate a session or claim successful account creation. A production authentication provider and its configuration are required before enabling account access. Public content works without signing in.
 
@@ -54,14 +107,16 @@ Project artwork provenance, including retained projects hidden from the homepage
 
 The images preserve their original compositions. Photos and posters use WebP quality 90; the separate previews use a maximum dimension of 640px at quality 85. Original-size artwork remains available in the viewer. The brief’s Google Drive activity folders require sign-in and were not used. The supplied document itself is not published.
 
-`public/images/elc-logo.png` is the unmodified source logo. The dock uses the original antialiased ELC letter panels. Earlier antialiased logo assets and the `scripts/enhance-logo.py` regeneration script remain available independently of the web build. Engineering illustrations use inline SVG and canvas. Photographs and portraits are stored locally as WebP. Inter and Source Serif 4 are self-hosted, with their SIL Open Font License notices in `public/fonts/`.
+`frontend/public/images/elc-logo.png` is the unmodified source logo. The dock uses the original antialiased ELC letter panels. Earlier antialiased logo assets and the `scripts/enhance-logo.py` regeneration script remain available independently of the web build. Engineering illustrations use inline SVG and canvas. Photographs and portraits are stored locally as WebP. Inter and Source Serif 4 are self-hosted, with their SIL Open Font License notices in `frontend/public/fonts/`.
 
 ## Verification
 
-Playwright covers responsive routes, images, WCAG checks, dock order and interactions, faculty/project filtering, image viewers, studio keyboard controls, archive filters, enquiry links, activity modal focus/return behavior, metadata transitions and honest account form states. Screenshots are saved under `test-results/` for review. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium binary when needed.
+Playwright covers responsive routes, images, WCAG checks, dock order and interactions, faculty/project filtering, image viewers, studio keyboard controls, archive filters, enquiry links, activity modal focus/return behavior, metadata transitions and honest account form states. Screenshots are saved under `frontend/test-results/` for review. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium binary when needed.
 
 ## Hosting
 
-[GitHub repository](https://github.com/ATHRVAGGARAWAL/elc) · [Vercel site](https://elc-jade.vercel.app) · [Custom domain](https://elc.athrv.dev)
+[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Vercel site](https://elc-jade.vercel.app) · [Custom domain](https://elc.athrv.dev)
 
 The Vercel project is linked to GitHub `main`. Pushing to that branch can trigger deployment; local development does not publish changes.
+
+Keep the Vercel Root Directory at the repository root. `vercel.json` runs the workspace build and publishes `frontend/dist`, with the same SPA rewrites and public asset URLs.

@@ -2,7 +2,7 @@
 
 ## Inter
 
-Inter is distributed under the SIL Open Font License, Version 1.1. The full license and copyright notice are included in [public/fonts/Inter-OFL.txt](public/fonts/Inter-OFL.txt).
+Inter is distributed under the SIL Open Font License, Version 1.1. The full license and copyright notice are included in [frontend/public/fonts/Inter-OFL.txt](frontend/public/fonts/Inter-OFL.txt).
 
 ## Institutional artwork and photographs
 
@@ -10,7 +10,7 @@ The ELC and TIET logo artwork, centre photographs and leadership portraits are s
 
 ## Source Serif 4
 
-Source Serif 4 is Copyright 2014–2023 Adobe and distributed under the SIL Open Font License, Version 1.1. The font is self-hosted from the supplied reference website; the full notice is included in [public/fonts/SourceSerif4-LICENSE.md](public/fonts/SourceSerif4-LICENSE.md).
+Source Serif 4 is Copyright 2014–2023 Adobe and distributed under the SIL Open Font License, Version 1.1. The font is self-hosted from the supplied reference website; the full notice is included in [frontend/public/fonts/SourceSerif4-LICENSE.md](frontend/public/fonts/SourceSerif4-LICENSE.md).
 
 ## Hero reference
 
