@@ -1,0 +1,18 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "elc-backend",
+  "main": "src/index.ts",
+  "compatibility_date": "2024-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "vars": {
+    "ENVIRONMENT": "development",
+    "PORTAL_ORIGIN": "https://elc.athrv.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "elc-portal-db",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ]
+}

@@ -52,8 +52,20 @@ frontend/
   vite.config.ts
   tsconfig.json
   playwright.config.ts
-docs/                    Wireframes and content references
-scripts/                 Asset maintenance scripts
+backend/                 Cloudflare Worker & Node API service
+  src/                   API route handlers, OpenAPI 3.1 generator, Swagger UI server
+  package.json           Backend dependencies and commands
+  tsconfig.json          TypeScript compiler configuration
+  wrangler.json          Cloudflare Worker configuration & D1 database bindings
+database/                Relational database schemas and migration scripts
+  schema.sql             Cloudflare D1 / SQLite table definitions & indices
+  seed.sql               Test & staging seed records
+  local-setup.sh         Local D1 migration runner
+  deploy-setup.sh        Remote production D1 migration runner
+  README.md              Local and deployed database guide
+docs/                    Engineering guides, architecture, API and wireframes
+.github/workflows/       CI/CD automation workflows (CI, Pages deploy, Worker deploy)
+scripts/                 Asset maintenance scripts and compatibility shims
 .node-version            Node.js version specification (22.12.0)
 .nvmrc                   Node.js version alias (22)
 package.json             Workspace commands and repository formatting
@@ -64,7 +76,7 @@ wrangler.json            Cloudflare Pages configuration
 
 Keep components used by only one page inside that page's `components/` folder. Put components used across pages in `frontend/src/components/`. Content shared by pages belongs in `frontend/src/data/`. Page-specific styles live beside the page; shared themes remain in `frontend/src/styles/` and their import order in `frontend/src/main.tsx` preserves the existing CSS cascade.
 
-Build output goes to `frontend/dist/`; browser artifacts go to `frontend/test-results/`. Both are ignored by Git. To pass arguments through the root commands, use `npm run dev -- --port 5174` or `npm run test:e2e -- tests/e2e/centre-pages.spec.ts`. The repository currently contains the frontend only; account access still needs a backend integration.
+Build output goes to `frontend/dist/` (mirrored to `dist/`); browser artifacts go to `frontend/test-results/`. Both are ignored by Git. To pass arguments through the root commands, use `npm run dev -- --port 5174` or `npm run test:e2e -- tests/e2e/centre-pages.spec.ts`. The repository houses both the frontend web app (`frontend/`), the Cloudflare Worker API backend (`backend/`), and the relational database definitions (`database/`).
 
 ## Shared design system
 

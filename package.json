@@ -4,18 +4,24 @@
   "version": "1.0.0",
   "type": "module",
   "workspaces": [
-    "frontend"
+    "frontend",
+    "backend"
   ],
   "scripts": {
     "dev": "npm run dev --workspace @elc/frontend --",
+    "dev:backend": "npm run dev --workspace @elc/backend --",
     "build": "npm run build --workspace @elc/frontend --",
+    "build:backend": "npm run build --workspace @elc/backend --",
     "postbuild": "node scripts/sync-dist.js",
     "postinstall": "node scripts/setup-shims.js",
     "pages:build": "npm run build",
     "pages:preview": "npx wrangler pages dev dist",
+    "deploy:backend": "npm run deploy --workspace @elc/backend --",
     "preview": "npm run preview --workspace @elc/frontend --",
-    "typecheck": "npm run typecheck --workspace @elc/frontend --",
+    "typecheck": "npm run typecheck --workspace @elc/frontend -- && npm run typecheck --workspace @elc/backend --",
     "test:e2e": "npm run test:e2e --workspace @elc/frontend --",
+    "db:setup:local": "bash database/local-setup.sh",
+    "db:setup:remote": "bash database/deploy-setup.sh",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
