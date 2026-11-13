@@ -3819,18 +3819,18 @@ main[tabindex='-1']:focus {
   font-weight: 600;
   color: var(--navy, #163354);
   margin: 0 0 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .coordinator-dept {
   font-size: 12px;
   color: #525e68;
   margin: 0 0 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
 }
 
 .coordinator-role {

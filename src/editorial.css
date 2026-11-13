@@ -562,6 +562,21 @@ body {
   background: var(--surface);
   border: 1px solid var(--rule);
 }
+.editorial-page .centre-callout {
+  padding: clamp(20px, 3vw, 36px);
+  gap: clamp(20px, 3vw, 40px);
+}
+.centre-callout > div {
+  min-width: 0;
+}
+.centre-callout p {
+  margin-bottom: 0;
+}
+.centre-callout .button-link {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
+}
 .editorial-page .centre-page-end {
   border-color: var(--navy);
 }
@@ -633,6 +648,7 @@ body {
 }
 .archive-label {
   border-block: 1px solid var(--navy);
+  padding-block: 20px;
 }
 .archive-years {
   display: flex;
@@ -830,6 +846,9 @@ body {
   .discipline-rail button {
     padding: 9px 11px;
     font-size: 11px;
+  }
+  .studio-workbench {
+    border-top: 1px solid var(--rule);
   }
   .workbench-tabs {
     grid-template-columns: 1fr;

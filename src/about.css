@@ -930,7 +930,9 @@
   background: #faf9f6;
   border: 1px solid #163354;
   border-radius: 3px;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
   transition:
     background-color 150ms ease,
     color 150ms ease;
