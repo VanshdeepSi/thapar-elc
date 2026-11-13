@@ -32,9 +32,10 @@ backend/
 
 ## API Documentation & Health
 
-- **Interactive Swagger UI**: [`/docs`](http://localhost:8787/docs) or [`/`](http://localhost:8787/)
-- **Raw OpenAPI 3.1 JSON**: [`/openapi.json`](http://localhost:8787/openapi.json)
-- **Health Check**: [`/health`](http://localhost:8787/health)
+- **Production Custom Domain**: `https://elc-backend.mlsctiet.com`
+- **Interactive Swagger UI**: [`/docs`](https://elc-backend.mlsctiet.com/docs)
+- **Raw OpenAPI 3.1 JSON**: [`/openapi.json`](https://elc-backend.mlsctiet.com/openapi.json)
+- **Health Check**: [`/health`](https://elc-backend.mlsctiet.com/health)
 
 ### Health Check Response Schema
 

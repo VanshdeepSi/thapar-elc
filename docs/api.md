@@ -6,9 +6,10 @@ The backend service runs as a Cloudflare Worker (or locally with Node / Wrangler
 
 ## 1. Quick Links
 
-- **Interactive Swagger UI**: [`/docs`](http://localhost:8787/docs)
-- **Raw OpenAPI 3.1 Spec**: [`/openapi.json`](http://localhost:8787/openapi.json)
-- **Health Check**: [`/health`](http://localhost:8787/health)
+- **Production API**: `https://elc-backend.mlsctiet.com`
+- **Interactive Swagger UI**: [`/docs`](https://elc-backend.mlsctiet.com/docs)
+- **Raw OpenAPI 3.1 Spec**: [`/openapi.json`](https://elc-backend.mlsctiet.com/openapi.json)
+- **Health Check**: [`/health`](https://elc-backend.mlsctiet.com/health)
 
 ---
 

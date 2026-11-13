@@ -16,7 +16,7 @@ export const openApiSpec = {
       description: 'Current Environment / Local Server',
     },
     {
-      url: 'https://api.elc.mlsctiet.com',
+      url: 'https://elc-backend.mlsctiet.com',
       description: 'Production Cloudflare Worker',
     },
   ],
