@@ -27,6 +27,11 @@
 * {
   box-sizing: border-box;
 }
+html,
+body {
+  overflow-x: clip;
+  max-width: 100%;
+}
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-height) + 40px);
@@ -1560,29 +1565,7 @@ footer.site-footer {
     font-size: 13px;
   }
   :root {
-    --page-gutter: 24px;
-    --header-height: 128px;
-  }
-  .header-inner {
-    min-height: 127px;
-    padding: 16px 22px;
-    flex-direction: column;
-    justify-content: center;
-    gap: 18px;
-  }
-  .institution-link {
-    width: 224px;
-    height: 39px;
-  }
-  .site-header nav {
-    justify-content: center;
-    gap: 22px;
-    font-size: 12px;
-    width: 100%;
-  }
-  .site-header .button-link {
-    min-height: 36px;
-    padding: 8px 15px;
+    --page-gutter: 20px;
   }
   .hero {
     min-height: max(465px, calc(100svh - var(--header-height)));
@@ -1811,12 +1794,6 @@ footer.site-footer {
 @media (max-width: 360px) {
   :root {
     --page-gutter: 20px;
-  }
-  .site-header nav {
-    gap: 14px;
-  }
-  .header-inner {
-    padding-inline: 14px;
   }
   .hero {
     padding-inline: 20px;
@@ -4123,5 +4100,21 @@ main[tabindex='-1']:focus {
   .leader-portrait-frame {
     width: 112px;
     height: 138px;
+  }
+}
+
+@media (max-width: 768px) {
+  .inside-elc-section,
+  .learning-section-wrapper,
+  .projects-showcase-section,
+  .leadership-section-wrapper {
+    margin: 56px auto !important;
+    padding-top: 36px !important;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px !important;
   }
 }

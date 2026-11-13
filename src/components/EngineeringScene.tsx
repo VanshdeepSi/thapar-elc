@@ -1161,7 +1161,7 @@ export default function EngineeringScene() {
       const btn = rocketLaunchBtnRef.current
       if (btn) {
         const bx = m.mobile
-          ? Math.min(width - 112, Math.max(Math.round(width * 0.56), towerX - 52))
+          ? Math.min(width - 110, towerX - 12)
           : towerX + 28
         const by = m.mobile ? towerTopY - Math.round(52 * m.s) - 22 : platformY - 32
         btn.style.transform = `translate3d(${bx}px, ${by}px, 0) translateY(-50%)`
@@ -1372,7 +1372,7 @@ export default function EngineeringScene() {
       const btn = rocketLaunchBtnRef.current
       if (btn) {
         const bx = m.mobile
-          ? Math.min(width - 112, Math.max(Math.round(width * 0.56), towerX - 52))
+          ? Math.min(width - 110, towerX - 12)
           : towerX + 34
         const by = m.mobile
           ? Math.max(ctaBottom + 24, towerTopY - Math.round(52 * m.s) - 22)

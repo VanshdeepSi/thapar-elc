@@ -1,9 +1,9 @@
 import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import SiteLayout from './components/SiteLayout'
+import HomePage from './pages/HomePage'
 import NotFoundPage from './pages/NotFoundPage'
 
-const HomePage = lazy(() => import('./pages/HomePage'))
 const AboutPage = lazy(() => import('./pages/AboutPage'))
 const ActivitiesPage = lazy(() => import('./pages/ActivitiesPage'))
 const ActivityPage = lazy(() => import('./pages/ActivityPage'))

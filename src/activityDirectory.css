@@ -1079,7 +1079,7 @@
 }
 
 .activity-drawer-panel {
-  width: min(580px, 100vw);
+  width: min(580px, 100%);
   height: 100%;
   background: var(--paper, #faf9f6);
   border-left: 1px solid #dcdad3;
@@ -1401,7 +1401,7 @@
 
 @media (max-width: 768px) {
   .activities-page.activity-directory {
-    padding: calc(var(--header-bottom, 76px) + 22px) 16px 64px;
+    padding: calc(var(--header-bottom, 68px) + 20px) 20px 56px !important;
   }
   .department-pills {
     flex-wrap: nowrap;
@@ -1474,7 +1474,7 @@
   }
   .activity-drawer-panel {
     width: 100%;
-    max-width: 100vw;
+    max-width: 100%;
     border-left: none;
   }
   .activity-drawer-header {

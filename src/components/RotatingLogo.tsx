@@ -156,16 +156,24 @@ export default function RotatingLogo({
       })}
     </span>
   )
-  const onPointerEnter = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType === 'mouse') {
+  const handlePointerEnter = (event?: PointerEvent<HTMLElement>) => {
+    if (!event || event.pointerType === 'mouse') {
       isHovered.current = true
+      clearAutoTimers()
       void spinLetters()
     }
   }
-  const onPointerLeave = (event: PointerEvent<HTMLElement>) => {
-    if (event.pointerType === 'mouse' || isHovered.current) {
+  const handlePointerLeave = (event?: PointerEvent<HTMLElement>) => {
+    if (!event || event.pointerType === 'mouse' || isHovered.current) {
       isHovered.current = false
-      startRepeatingTimer()
+      clearAutoTimers()
+      if (!reduced && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        initialTimerRef.current = setTimeout(() => {
+          initialTimerRef.current = null
+          triggerAutoSpin()
+          startRepeatingTimer()
+        }, 6000)
+      }
     }
   }
   if (compact) {
@@ -174,9 +182,11 @@ export default function RotatingLogo({
         to="/"
         className="institution-link logo-stage dock-logo"
         aria-label="Experiential Learning Centre — home"
-        onPointerEnter={onPointerEnter}
-        onPointerLeave={onPointerLeave}
-        onPointerCancel={onPointerLeave}
+        onPointerEnter={handlePointerEnter}
+        onPointerLeave={handlePointerLeave}
+        onPointerCancel={handlePointerLeave}
+        onMouseEnter={() => handlePointerEnter()}
+        onMouseLeave={() => handlePointerLeave()}
         onFocus={() => void spinLetters()}
         onClick={(event) => {
           void spinLetters()
@@ -192,9 +202,11 @@ export default function RotatingLogo({
       type="button"
       className="logo-stage"
       aria-label="ELC logo. Spin the blue blocks in order: E, then L, then C."
-      onPointerEnter={onPointerEnter}
-      onPointerLeave={onPointerLeave}
-      onPointerCancel={onPointerLeave}
+      onPointerEnter={handlePointerEnter}
+      onPointerLeave={handlePointerLeave}
+      onPointerCancel={handlePointerLeave}
+      onMouseEnter={() => handlePointerEnter()}
+      onMouseLeave={() => handlePointerLeave()}
       onClick={() => void spinLetters()}
     >
       {artwork}
