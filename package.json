@@ -9,8 +9,10 @@
   "scripts": {
     "dev": "npm run dev --workspace @elc/frontend --",
     "build": "npm run build --workspace @elc/frontend --",
+    "postbuild": "node scripts/sync-dist.js",
+    "postinstall": "node scripts/setup-shims.js",
     "pages:build": "npm run build",
-    "pages:preview": "npx wrangler pages dev frontend/dist",
+    "pages:preview": "npx wrangler pages dev dist",
     "preview": "npm run preview --workspace @elc/frontend --",
     "typecheck": "npm run typecheck --workspace @elc/frontend --",
     "test:e2e": "npm run test:e2e --workspace @elc/frontend --",
@@ -18,6 +20,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "prettier": "^3.9.10"
+    "prettier": "^3.9.10",
+    "vite": "^7.3.8"
   }
 }
