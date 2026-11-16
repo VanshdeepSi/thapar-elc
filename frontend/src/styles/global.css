@@ -2243,6 +2243,27 @@ main[tabindex='-1']:focus {
   cursor: pointer;
   margin-top: 2px;
 }
+.auth-google {
+  min-height: 44px;
+  margin-bottom: 20px;
+}
+.auth-dev {
+  margin-top: 8px;
+  padding-top: 20px;
+  border-top: 1px dashed var(--border);
+}
+.auth-dev-label {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.6;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.auth-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
 .auth-feedback {
   padding-top: 17px;
   color: var(--muted);

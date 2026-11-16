@@ -1,28 +1,28 @@
 export interface Env {
-  DB?: {
-    prepare(query: string): {
-      bind(...values: unknown[]): {
-        all(): Promise<{ results: unknown[] }>
-        first(): Promise<unknown>
-        run(): Promise<{ success: boolean }>
-      }
-    }
-  }
+  /** Postgres connection string (Neon pooled URL in production). Set as a Worker secret. */
+  DATABASE_URL?: string
   ENVIRONMENT?: string
+  /** Comma-separated list of browser origins allowed to call the API with credentials. */
   PORTAL_ORIGIN?: string
+  /** Google OAuth web client ID used to verify sign-in tokens. */
+  GOOGLE_CLIENT_ID?: string
+  /** Comma-separated @thapar.edu addresses that are always administrators. */
+  ADMIN_EMAILS?: string
+  /** "true" enables the development sign-in. Ignored when ENVIRONMENT is "production". */
+  DEV_LOGIN?: string
 }
 
-export type UserRole = 'student' | 'faculty' | 'admin' | 'public'
+export type UserRole = 'student' | 'faculty' | 'admin'
 
-export interface UserProfile {
+export interface SessionUser {
   id: string
   email: string
   name: string
   role: UserRole
-  department?: string
-  cgpa?: number
-  rollNumber?: string
+  department: string | null
 }
+
+export type ProjectStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected'
 
 export interface ApiResponse<T = unknown> {
   success: boolean
@@ -32,34 +32,12 @@ export interface ApiResponse<T = unknown> {
 }
 
 export interface HealthStatus {
-  status: 'ok' | 'degraded' | 'error'
+  status: 'ok' | 'degraded'
   service: string
   version: string
   environment: string
-  uptimeSeconds: number
-  database: 'connected' | 'mock' | 'unreachable'
+  database: 'connected' | 'unreachable' | 'not_configured'
   docsUrl: string
-}
-
-export interface ProjectSummary {
-  id: string
-  projectNumber: string
-  title: string
-  department: string
-  leadMentor: string
-  coMentors: string[]
-  seatsTotal: number
-  seatsOpen: number
-  status: 'draft' | 'submitted' | 'approved' | 'rejected'
-}
-
-export interface CertificateVerification {
-  valid: boolean
-  certificateNumber: string
-  studentName?: string
-  projectTitle?: string
-  completionDate?: string
-  verificationUrl?: string
 }
 
 export interface ContactSubmission {

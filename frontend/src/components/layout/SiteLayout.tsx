@@ -6,6 +6,7 @@ import HeaderBrand from './HeaderBrand'
 import { faculty } from '../../data/faculty'
 import { projects } from '../../data/content'
 import PageBoundary, { PageLoading } from './PageBoundary'
+import { useSession } from '../../hooks/useSession'
 
 export const sitePages = [
   'Home',
@@ -35,10 +36,10 @@ function RouteEffects() {
         {
           ...Object.fromEntries(sitePages.map((name) => [pagePath(name), name])),
           '/activities': 'Activities',
-          '/register': 'Register',
           '/signin': 'Sign in',
         } as Record<string, string>
-      )[pathname]
+      )[pathname] ??
+      (pathname.startsWith('/verify') ? 'Verify a certificate' : undefined)
     document.title = page ? `${page} | ELC, TIET` : 'Page not found | ELC, TIET'
     const descriptions: Record<string, string> = {
       '/': 'Discover hands-on engineering at the Experiential Learning Centre, TIET Patiala. Explore student projects, studios and faculty mentorship.',
@@ -58,8 +59,7 @@ function RouteEffects() {
         'Explore documented ELC student projects and engineering milestones in the 2021–2025 archive.',
       '/contact':
         'Contact the Experiential Learning Centre at TIET Patiala about activities, projects, collaborations and workspace visits.',
-      '/signin': 'ELC account access and public learning activities.',
-      '/register': 'ELC account availability and public learning activities.',
+      '/signin': 'Sign in to the ELC portal with your Thapar Google account.',
     }
     const person = faculty.find((member) => pathname === `/people/${member.id}`)
     const project = projects.find((item) => pathname === `/projects/${item.id}`)
@@ -76,7 +76,7 @@ function RouteEffects() {
     const robots = document.querySelector('meta[name="robots"]')
     robots?.setAttribute(
       'content',
-      page && !['/signin', '/register'].includes(pathname) ? 'index,follow' : 'noindex,follow',
+      page && pathname !== '/signin' ? 'index,follow' : 'noindex,follow',
     )
     // A lazy route may commit after the navigation effect. Wait for its actual content.
     const placePage = () => {
@@ -115,6 +115,7 @@ function RouteEffects() {
 
 export default function SiteLayout() {
   const { pathname } = useLocation()
+  const { user } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const header = useRef<HTMLElement>(null)
@@ -211,8 +212,8 @@ export default function SiteLayout() {
               {menuOpen ? 'Close' : 'Menu'}
               <span aria-hidden="true">{menuOpen ? '−' : '+'}</span>
             </button>
-            <NavLink className="button-link" to="/signin">
-              Sign in
+            <NavLink className="button-link" to={user ? '/portal' : '/signin'}>
+              {user ? 'Portal' : 'Sign in'}
             </NavLink>
           </nav>
         </div>

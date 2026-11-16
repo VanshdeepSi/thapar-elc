@@ -1,0 +1,26 @@
+/* Openings module. Every selector is prefixed with the module name. */
+.openings-question {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+.openings-question .field {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.openings-answers {
+  display: grid;
+  gap: 14px;
+}
+.openings-answers dt {
+  font-weight: 500;
+}
+.openings-answers dd {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.openings-count {
+  margin: 0 0 10px;
+}

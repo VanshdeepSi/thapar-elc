@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './app/App'
 import { BrowserRouter } from 'react-router-dom'
+import { SessionProvider } from './hooks/useSession'
 // Load page styles before editorial overrides to preserve the shared CSS cascade.
 import './styles/global.css'
 import './pages/home/hero.css'
@@ -15,7 +16,9 @@ import './styles/editorial.css'
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <BrowserRouter>
-      <App />
+      <SessionProvider>
+        <App />
+      </SessionProvider>
     </BrowserRouter>
   </React.StrictMode>,
 )

@@ -1,0 +1,170 @@
+import { useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import useApi from '../../../hooks/useApi'
+import { useSession } from '../../../hooks/useSession'
+import { api } from '../../../utils/api'
+import {
+  ActionMessage,
+  Dialog,
+  Loadable,
+  Notice,
+  PortalShell,
+  Section,
+  useAction,
+} from '../components/PortalShell'
+import ProjectMessages from '../support/ProjectMessages'
+import OpeningApplicants from './OpeningApplicants'
+import OpeningFacts from './OpeningFacts'
+import OpeningReview from './OpeningReview'
+import OpeningSlots from './OpeningSlots'
+import OpeningStudent from './OpeningStudent'
+import { KIND_LABEL, type StaffDetail } from './types'
+import './openings.css'
+
+const BACK = { to: '/portal/openings', label: 'Openings' }
+
+function DeleteDraft({ id, title }: { id: string; title: string }) {
+  const navigate = useNavigate()
+  const action = useAction()
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button type="button" className="portal-button is-danger" onClick={() => setOpen(true)}>
+        Delete
+      </button>
+      <Dialog title="Delete draft" open={open} onClose={() => setOpen(false)}>
+        <div className="portal-form">
+          <p>{title}</p>
+          <ActionMessage message={action.message} />
+          <div className="portal-actions">
+            <button
+              type="button"
+              className="portal-button is-danger"
+              disabled={action.busy}
+              onClick={async () => {
+                const deleted = await action.run(() =>
+                  api(`/api/faculty/projects/${id}`, { method: 'DELETE' }),
+                )
+                if (deleted) navigate('/portal/openings?view=mine', { replace: true })
+              }}
+            >
+              Delete draft
+            </button>
+            <button type="button" className="portal-button" onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      </Dialog>
+    </>
+  )
+}
+
+function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
+  const location = useLocation()
+  const base = `/api/faculty/projects/${id}`
+  const detail = useApi<StaffDetail>(base)
+  const action = useAction(detail.reload)
+  const { run, busy } = action
+  const project = detail.data?.project
+  const saved = Boolean((location.state as { saved?: boolean } | null)?.saved)
+  const lead = project?.access === 'lead'
+  const editable = lead && (project.status === 'draft' || project.status === 'changes_requested')
+  const post = (path: string) => () => api(`${base}/${path}`, { method: 'POST' })
+
+  return (
+    <PortalShell
+      title={project?.title ?? 'Opening'}
+      meta={
+        project &&
+        [project.projectNumber, KIND_LABEL[project.kind], project.cycleName]
+          .filter(Boolean)
+          .join(' · ')
+      }
+      back={BACK}
+      actions={
+        lead &&
+        project.status !== 'approved' &&
+        project.status !== 'rejected' && (
+          <>
+            {editable && (
+              <>
+                <button
+                  type="button"
+                  className="portal-button is-primary"
+                  disabled={busy}
+                  onClick={() => run(post('submit'), 'Submitted for review.')}
+                >
+                  {project.status === 'draft' ? 'Submit' : 'Resubmit'}
+                </button>
+                <Link className="portal-button" to={`/portal/openings/${id}/edit`}>
+                  Edit
+                </Link>
+              </>
+            )}
+            {project.status === 'submitted' && (
+              <button
+                type="button"
+                className="portal-button"
+                disabled={busy}
+                onClick={() => run(post('withdraw'), 'Withdrawn to draft.')}
+              >
+                Withdraw
+              </button>
+            )}
+            {project.status === 'draft' && <DeleteDraft id={id} title={project.title} />}
+          </>
+        )
+      }
+    >
+      <Loadable loading={detail.loading} error={detail.error} onRetry={detail.reload}>
+        {project && detail.data && (
+          <>
+            {action.message ? (
+              <ActionMessage message={action.message} />
+            ) : (
+              saved && (
+                <Notice tone="success">
+                  <p>Saved.</p>
+                </Notice>
+              )
+            )}
+            <Section title="Details">
+              <div className="portal-card">
+                <OpeningFacts
+                  opening={{
+                    ...project,
+                    approved: project.status === 'approved',
+                    coMentors: project.coMentors.map((mentor) => mentor.name),
+                  }}
+                />
+              </div>
+            </Section>
+            {admin && project.status === 'submitted' && (
+              <OpeningReview id={id} run={run} busy={busy} />
+            )}
+            {project.status === 'approved' && project.access !== 'viewer' && (
+              <>
+                <OpeningApplicants detail={detail.data} run={run} busy={busy} />
+                <OpeningSlots detail={detail.data} run={run} busy={busy} reload={detail.reload} />
+                <ProjectMessages projectId={id} />
+              </>
+            )}
+          </>
+        )}
+      </Loadable>
+    </PortalShell>
+  )
+}
+
+/** One opening. Mentors and admins manage it; students apply and answer offers. */
+export default function OpeningPage() {
+  const { user } = useSession()
+  const { id } = useParams()
+  if (!user || !id) return null
+  return user.role === 'student' ? (
+    <OpeningStudent id={id} back={BACK} />
+  ) : (
+    <StaffOpening id={id} admin={user.role === 'admin'} />
+  )
+}

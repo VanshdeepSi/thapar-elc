@@ -80,8 +80,49 @@ Do not invent statistics, biographies, citations, affiliations or mentor credits
 and distinguish student work, faculty-led projects, historical news and research publications.
 See the provenance in [README.md](README.md) and [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
-Account forms currently have no backend. Preserve accessible validation and the explicit
-availability message; never present a simulated successful sign-in or store credentials.
+Sign-in is Google-only for `@thapar.edu` accounts. Never add password fields, store a session in
+script-readable storage or show a signed-in state the API has not confirmed.
+
+## The portal application
+
+Everything under `/portal` is a separate application from the public site: it renders in
+`PortalLayout` with its own dock, a row of pages for the current section and account controls.
+It never shows the public dock or footer and does not use the editorial page styles.
+
+- **Data only.** Portal pages show records, counts and controls. No introductions, taglines,
+  helper paragraphs or explanatory notices. Allowed text is headings, column headers, labels,
+  values, validation and error messages, and short empty states.
+- Build from the kit in `frontend/src/pages/portal/components/PortalShell.tsx` (`PortalShell`,
+  `Section`, `Tabs`/`useTab`, `Stats`, `TableWrap`, `StatusBadge`, `Notice`, `Loadable`,
+  `Dialog`, `useAction`) and the classes in `portal.css`. Module-specific styles live in
+  `<module>/<module>.css` with a module prefix.
+- Records go in tables; cards only where a record has no natural columns. Create and edit forms
+  open in `Dialog` unless the form is a page of its own.
+- New pages are added to `SECTIONS` in `PortalLayout.tsx` with the roles that may see them, and
+  routed in `App.tsx` under the `portal` route.
+- Hiding a control is a convenience only; the API enforces every role and state rule. Show the
+  server's message when it refuses an action, then reload the data.
+- A status is always a text label; colour only reinforces it.
+- Views and filters live in the URL (`?tab=`, `?status=`, `?q=`).
+- Every list has loading, empty and failure states. Each row's buttons name their subject
+  (`aria-label="Certify <name>"`).
+- **Visual quality is a requirement, not a finish.** The portal is judged on how it looks as
+  well as what it shows: a floating glass dock, navy page headers, elevated cards and tables.
+  A flat, unstyled admin look is not acceptable. Review screenshots before calling UI done.
+- **Motion** uses `framer-motion` (already a dependency) for layout animation and CSS keyframes
+  for entrances: the dock and sub-navigation pills and the tab indicator slide between items,
+  pages rise in, stat numbers count up, rows and cards stagger, dialogs pop, loading shows a
+  shimmer skeleton. Keep each under about half a second, never block input, and switch all of it
+  off under `prefers-reduced-motion` (the stylesheet and `useReducedMotion` both do).
+- Pattern references from 21st.dev, reimplemented in plain CSS and `framer-motion` because the
+  originals are Tailwind/shadcn components and this repository has neither: Floating Dock
+  (Manu Arora) and Dock Tabs (Ali Imam) for the dock, Animated Tabs (Build UI) and Vercel Tabs
+  (Yadwinder Singh) for the sliding indicators. The stat spotlight follows the repository's own
+  `SpotlightCard`. No code was copied and no dependency was added.
+- The dock offers a page finder (`Ctrl`/`⌘` + `K`). On phones the sections move to a bottom tab
+  bar. Both are covered in `portal-shell.spec.ts`.
+- The layout and visual design are the ELC's own. The centre's earlier demo portal informs which
+  data and actions exist, not how they look.
 
 ## Reviewing and evolving the UI
 

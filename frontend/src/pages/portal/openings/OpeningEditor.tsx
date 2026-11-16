@@ -1,0 +1,345 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import useApi from '../../../hooks/useApi'
+import { api, type ProjectInput } from '../../../utils/api'
+import {
+  ActionMessage,
+  Loadable,
+  Notice,
+  PortalShell,
+  RequireRole,
+  useAction,
+} from '../components/PortalShell'
+import { KINDS, KIND_LABEL, type OpeningKind, type StaffDetail } from './types'
+import './openings.css'
+
+type MentorOption = { name: string; email: string; department: string | null }
+type Errors = Partial<Record<'title' | 'seatsTotal', string>>
+
+interface Values extends Omit<ProjectInput, 'seatsTotal'> {
+  kind: OpeningKind
+  reward: string
+  applicationDeadline: string
+}
+
+const MAX_QUESTIONS = 8
+const MAX_CO_MENTORS = 5
+const empty: Values = {
+  title: '',
+  kind: 'project',
+  description: '',
+  department: '',
+  prerequisites: '',
+  reward: '',
+  applicationDeadline: '',
+  coMentorEmails: [],
+  screeningInstructions: '',
+  screeningQuestions: [],
+}
+
+function Editor() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const existing = useApi<StaffDetail>(id ? `/api/faculty/projects/${id}` : null)
+  const mentors = useApi<{ mentors: MentorOption[] }>('/api/faculty/mentors')
+  const action = useAction()
+  const [values, setValues] = useState<Values>(empty)
+  const [seats, setSeats] = useState('5')
+  const [errors, setErrors] = useState<Errors>({})
+
+  const project = existing.data?.project
+  useEffect(() => {
+    if (!project) return
+    setValues({
+      title: project.title,
+      kind: project.kind,
+      description: project.description,
+      department: project.department,
+      prerequisites: project.prerequisites,
+      reward: project.reward,
+      applicationDeadline: project.applicationDeadline ?? '',
+      coMentorEmails: project.coMentors.map((mentor) => mentor.email),
+      screeningInstructions: project.screeningInstructions,
+      screeningQuestions: project.screeningQuestions,
+    })
+    setSeats(String(project.seatsTotal))
+  }, [project])
+
+  const set = <K extends keyof Values>(key: K, value: Values[K]) =>
+    setValues((current) => ({ ...current, [key]: value }))
+  const back = id ? `/portal/openings/${id}` : '/portal/openings?view=mine'
+  const editable =
+    !project ||
+    (project.access === 'lead' && ['draft', 'changes_requested'].includes(project.status))
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const next: Errors = {}
+    const seatCount = Number(seats)
+    if (values.title.trim().length < 5) next.title = 'Title must be at least 5 characters.'
+    if (!Number.isInteger(seatCount) || seatCount < 1 || seatCount > 10)
+      next.seatsTotal = 'Seats must be a whole number from 1 to 10.'
+    setErrors(next)
+    action.clear()
+    const first = Object.keys(next)[0]
+    if (first) return document.getElementById(`opening-${first}`)?.focus()
+    let savedId = ''
+    const saved = await action.run(async () => {
+      const result = await api<{ id: string }>(
+        id ? `/api/faculty/projects/${id}` : '/api/faculty/projects',
+        {
+          method: id ? 'PUT' : 'POST',
+          body: {
+            ...values,
+            applicationDeadline: values.applicationDeadline || null,
+            seatsTotal: seatCount,
+          },
+        },
+      )
+      savedId = result.id
+    })
+    if (saved) navigate(`/portal/openings/${savedId}`, { state: { saved: true } })
+  }
+
+  return (
+    <PortalShell
+      title={id ? 'Edit opening' : 'New opening'}
+      meta={project?.title}
+      back={{ to: back, label: id ? 'Opening' : 'Openings' }}
+    >
+      <Loadable loading={existing.loading} error={existing.error} onRetry={existing.reload}>
+        {!editable ? (
+          <Notice tone="error">
+            <p>This opening is locked.</p>
+          </Notice>
+        ) : (
+          <form className="portal-form" onSubmit={save} noValidate>
+            <div className="field">
+              <label htmlFor="opening-title">Title</label>
+              <input
+                id="opening-title"
+                value={values.title}
+                maxLength={160}
+                required
+                aria-invalid={Boolean(errors.title)}
+                aria-describedby={errors.title ? 'opening-title-error' : undefined}
+                onChange={(event) => set('title', event.target.value)}
+              />
+              {errors.title && (
+                <p className="field-error" id="opening-title-error">
+                  {errors.title}
+                </p>
+              )}
+            </div>
+            <div className="portal-form-row">
+              <div className="field">
+                <label htmlFor="opening-kind">Kind</label>
+                <select
+                  id="opening-kind"
+                  value={values.kind}
+                  onChange={(event) =>
+                    set('kind', KINDS.find((kind) => kind === event.target.value) ?? 'project')
+                  }
+                >
+                  {KINDS.map((kind) => (
+                    <option key={kind} value={kind}>
+                      {KIND_LABEL[kind]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="opening-department">Department</label>
+                <input
+                  id="opening-department"
+                  value={values.department}
+                  maxLength={120}
+                  onChange={(event) => set('department', event.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="opening-seatsTotal">Seats</label>
+                <input
+                  id="opening-seatsTotal"
+                  type="number"
+                  inputMode="numeric"
+                  min={1}
+                  max={10}
+                  value={seats}
+                  required
+                  aria-invalid={Boolean(errors.seatsTotal)}
+                  aria-describedby={errors.seatsTotal ? 'opening-seats-error' : undefined}
+                  onChange={(event) => setSeats(event.target.value)}
+                />
+                {errors.seatsTotal && (
+                  <p className="field-error" id="opening-seats-error">
+                    {errors.seatsTotal}
+                  </p>
+                )}
+              </div>
+            </div>
+            <div className="portal-form-row">
+              <div className="field">
+                <label htmlFor="opening-reward">Reward</label>
+                <input
+                  id="opening-reward"
+                  value={values.reward}
+                  maxLength={200}
+                  onChange={(event) => set('reward', event.target.value)}
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="opening-deadline">Application deadline</label>
+                <input
+                  id="opening-deadline"
+                  type="date"
+                  value={values.applicationDeadline}
+                  onChange={(event) => set('applicationDeadline', event.target.value)}
+                />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="opening-description">Description</label>
+              <textarea
+                id="opening-description"
+                rows={6}
+                maxLength={4000}
+                value={values.description}
+                onChange={(event) => set('description', event.target.value)}
+              />
+            </div>
+            <div className="field">
+              <label htmlFor="opening-prerequisites">Prerequisites</label>
+              <textarea
+                id="opening-prerequisites"
+                rows={2}
+                maxLength={1000}
+                value={values.prerequisites}
+                onChange={(event) => set('prerequisites', event.target.value)}
+              />
+            </div>
+
+            <fieldset className="portal-fieldset">
+              <legend>
+                Co-mentors ({values.coMentorEmails.length} / {MAX_CO_MENTORS})
+              </legend>
+              {mentors.error ? (
+                <p className="field-error">{mentors.error.message}</p>
+              ) : !mentors.data ? (
+                <p className="portal-meta">Loading…</p>
+              ) : mentors.data.mentors.length === 0 ? (
+                <p className="portal-meta">No other faculty.</p>
+              ) : (
+                <ul className="portal-checks">
+                  {mentors.data.mentors.map((mentor) => {
+                    const checked = values.coMentorEmails.includes(mentor.email)
+                    return (
+                      <li key={mentor.email}>
+                        <label>
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            disabled={!checked && values.coMentorEmails.length >= MAX_CO_MENTORS}
+                            onChange={() =>
+                              set(
+                                'coMentorEmails',
+                                checked
+                                  ? values.coMentorEmails.filter((email) => email !== mentor.email)
+                                  : [...values.coMentorEmails, mentor.email],
+                              )
+                            }
+                          />
+                          <span>
+                            {mentor.name}
+                            <small>{mentor.department ?? mentor.email}</small>
+                          </span>
+                        </label>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </fieldset>
+
+            <fieldset className="portal-fieldset">
+              <legend>
+                Screening ({values.screeningQuestions.length} / {MAX_QUESTIONS})
+              </legend>
+              <div className="field">
+                <label htmlFor="opening-instructions">Instructions</label>
+                <textarea
+                  id="opening-instructions"
+                  rows={2}
+                  maxLength={1000}
+                  value={values.screeningInstructions}
+                  onChange={(event) => set('screeningInstructions', event.target.value)}
+                />
+              </div>
+              {values.screeningQuestions.map((question, index) => (
+                <div className="openings-question" key={index}>
+                  <div className="field">
+                    <label htmlFor={`opening-question-${index}`}>Question {index + 1}</label>
+                    <input
+                      id={`opening-question-${index}`}
+                      value={question}
+                      maxLength={300}
+                      onChange={(event) =>
+                        set(
+                          'screeningQuestions',
+                          values.screeningQuestions.map((item, position) =>
+                            position === index ? event.target.value : item,
+                          ),
+                        )
+                      }
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="portal-button is-quiet"
+                    aria-label={`Remove question ${index + 1}`}
+                    onClick={() =>
+                      set(
+                        'screeningQuestions',
+                        values.screeningQuestions.filter((_, position) => position !== index),
+                      )
+                    }
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+              {values.screeningQuestions.length < MAX_QUESTIONS && (
+                <button
+                  type="button"
+                  className="portal-button is-small"
+                  onClick={() => set('screeningQuestions', [...values.screeningQuestions, ''])}
+                >
+                  Add question
+                </button>
+              )}
+            </fieldset>
+
+            <ActionMessage message={action.message} />
+            <div className="portal-actions">
+              <button className="portal-button is-primary" type="submit" disabled={action.busy}>
+                Save draft
+              </button>
+              <Link className="portal-button is-quiet" to={back}>
+                Cancel
+              </Link>
+            </div>
+          </form>
+        )}
+      </Loadable>
+    </PortalShell>
+  )
+}
+
+export default function OpeningEditor() {
+  return (
+    <RequireRole roles={['faculty', 'admin']}>
+      <Editor />
+    </RequireRole>
+  )
+}

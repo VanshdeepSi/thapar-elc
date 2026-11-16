@@ -13,38 +13,41 @@ The backend service runs as a Cloudflare Worker (or locally with Node / Wrangler
 
 ---
 
-## 2. API Endpoints Summary
+## 2. Conventions
 
-### System & Health
+- Responses are `{ "success": true, "data": ... }` or `{ "success": false, "error": "..." }`.
+- Sign-in sets the `elc_session` cookie (`HttpOnly`, `SameSite=Lax`). Send requests with
+  credentials. Browser requests that change data must come from an origin in `PORTAL_ORIGIN`.
+- `401` means not signed in, `403` wrong role or not the lead mentor, `404` missing or not
+  yours, `409` the record is in a state that does not allow the action.
 
-- `GET /health`: Returns service health, uptime, environment, and DB status.
+## 3. Endpoints
 
-### Authentication
+The complete, current list with request bodies is generated at `/docs` from
+`backend/src/openapi.ts`. In summary:
 
-- `POST /api/auth/login`: Authenticates institutional Google OAuth tokens (`@thapar.edu` only). Returns session token and user role (`student`, `faculty`, `admin`).
+| Area           | Endpoints                                                                                                            | Access           |
+| -------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| System         | `GET /health`                                                                                                        | Public           |
+| Authentication | `GET /api/auth/config`, `POST /api/auth/google`, `GET /api/auth/me`, `POST /api/auth/logout`                         | Public           |
+| Authentication | `POST /api/auth/dev-login` (404 unless `DEV_LOGIN=true` outside production)                                          | Development only |
+| Directory      | `GET /api/projects` (approved projects in the active cycle)                                                          | Public           |
+| Verification   | `GET /api/verify/{certificateNumber}` (never exposes CGPA, phone, hostel or email)                                   | Public           |
+| Faculty        | `/api/faculty/overview`, `/mentors`, `/projects` (create, read, update, delete, submit, withdraw)                    | Faculty, admin   |
+| Faculty        | `/api/faculty/projects/{id}/slots`, `/applicants/{enquiryId}/status`, `/applicants/{enquiryId}/offer`, `/offers/..`  | Faculty, admin   |
+| Admin          | `/api/admin/dashboard`, `/cycles`, `/projects`, `/projects/{id}/review`, `/users`, `/audit`, `/exports/projects.csv` | Admin            |
+| Student        | `/api/student/applications`, `/projects/{id}/apply`, `/offers/{id}/respond`                                          | Student          |
 
-### Projects & Directory
+| Pipeline | `/api/pipeline`, `/api/pipeline/{enquiryId}/deliverables`, `/certify`, `/api/cohort(.csv)`, `/api/certificates(.csv)` | Signed in; by role |
+| Attendance | `/api/attendance`, `/api/attendance/roster`, `/api/timetable`, `/api/meetings` | Signed in; by role |
+| Programme | `/api/teams` (apply, applications, decide), `/api/events` (register, roster) | Signed in; by role |
+| Support | `/api/doubts`, `/api/facilities`, `/api/facility-bookings`, `/api/messages` | Signed in; by role |
+| People | `/api/people/students`, `/api/people/faculty` | Signed in; by role |
 
-- `GET /api/projects`: Retrieves paginated live project directory. Supports filtering by `department` and `openOnly`.
-- `POST /api/projects/submit`: Faculty submits a project proposal (1 lead mentor, co-mentors, up to 10 seats).
+Only the lead mentor can edit, submit, withdraw or delete an opening and send or withdraw offers.
+Co-mentors can view it, manage slots and screen applicants. Only the lead mentor or an admin can
+certify. Openings carry `kind`, `reward` and `applicationDeadline`; applying after the deadline
+is refused with 409. `GET /api/projects` accepts `kind=` and `id=`.
 
-### Screening & Slot Booking
-
-- `GET /api/slots?projectId={id}`: Lists available interview slots.
-- `POST /api/slots/book`: Books an interview slot with pre-screening answers.
-
-### Offers & Enrolment
-
-- `POST /api/offers/send`: Faculty sends offer within open seats.
-- `POST /api/offers/accept`: Student accepts offer within 24 hours. Automatically closes all other applications.
-
-### Deliverables & Verification
-
-- `POST /api/submissions`: Uploads team deliverables (PPT, poster, video) and student individual report.
-- `GET /api/verify/{certificateId}`: Public, unauthenticated verification of certificate validity. **Strictly never exposes private student details (CGPA, phone, hostel, email).**
-
-### Administration
-
-- `GET /api/admin/dashboard`: Cycle status, proposal counts, enrollment counts.
-- `POST /api/admin/exceptions`: Grants per-case administrative overrides.
-- `GET /api/admin/exports`: Exports CSV/Excel data.
+Not implemented: file uploads (deliverables are https links), notifications,
+`POST /api/admin/exceptions`.

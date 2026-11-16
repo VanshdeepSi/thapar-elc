@@ -16,6 +16,21 @@ jobs:
   validate:
     name: Lint, Typecheck, Build & Test
     runs-on: ubuntu-latest
+    # The portal browser tests run the API against a real Postgres database.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: elc
+          POSTGRES_PASSWORD: elc
+          POSTGRES_DB: elc
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U elc -d elc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

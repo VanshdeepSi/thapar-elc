@@ -1,0 +1,68 @@
+/* Support module: the message thread. Everything else comes from the portal kit. */
+.support-thread {
+  display: grid;
+  gap: 0;
+  max-height: min(60vh, 560px);
+  margin: 0 0 14px;
+  padding: 0;
+  overflow-y: auto;
+  border: 1px solid var(--p-line);
+  border-radius: var(--p-radius);
+  background: var(--p-surface);
+  list-style: none;
+}
+.support-thread li {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--p-line);
+}
+.support-thread li:last-child {
+  border-bottom: 0;
+}
+.support-thread li[data-mine='true'] {
+  background: var(--p-navy-soft);
+}
+.support-thread-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 10px;
+  color: var(--p-muted);
+  font-size: 12px;
+}
+.support-thread-head strong {
+  color: var(--p-navy);
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.support-thread-body {
+  margin-top: 2px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.support-compose {
+  max-width: none;
+}
+.support-compose-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  color: var(--p-muted);
+  font-size: 12px;
+}
+.support-text {
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.support-clip {
+  display: -webkit-box;
+  max-width: 44ch;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}

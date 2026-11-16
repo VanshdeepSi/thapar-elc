@@ -1,19 +1,22 @@
-import type { ApiResponse, Env, HealthStatus } from '../types.js'
+import type { Database } from '../db.js'
+import type { Env, HealthStatus } from '../types.js'
 
-export function handleHealth(env?: Env): ApiResponse<HealthStatus> {
-  const hasDb = Boolean(env && env.DB)
-
+export async function health(env: Env, db: Database): Promise<HealthStatus> {
+  let database: HealthStatus['database'] = 'not_configured'
+  if (env.DATABASE_URL) {
+    try {
+      await db.query('SELECT 1')
+      database = 'connected'
+    } catch {
+      database = 'unreachable'
+    }
+  }
   return {
-    success: true,
-    data: {
-      status: 'ok',
-      service: 'elc-backend-worker',
-      version: '1.0.0',
-      environment: env?.ENVIRONMENT || 'development',
-      uptimeSeconds: Math.floor(process.uptime ? process.uptime() : 0),
-      database: hasDb ? 'connected' : 'mock',
-      docsUrl: '/docs',
-    },
-    timestamp: new Date().toISOString(),
+    status: database === 'connected' ? 'ok' : 'degraded',
+    service: 'elc-backend-worker',
+    version: '1.0.0',
+    environment: env.ENVIRONMENT || 'development',
+    database,
+    docsUrl: '/docs',
   }
 }
