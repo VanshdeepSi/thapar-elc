@@ -363,7 +363,7 @@ export default function TeamsPage() {
       <Loadable loading={loading} error={error} onRetry={reload}>
         <Stats
           items={[
-            { label: 'Teams', value: teams.length, tally: true },
+            { label: 'Teams', value: teams.length },
             { label: 'Seats', value: seats },
             { label: 'Open seats', value: seats - filled },
             ...(isStaff
@@ -371,7 +371,6 @@ export default function TeamsPage() {
                   {
                     label: 'Pending applicants',
                     value: teams.reduce((sum, team) => sum + team.applicantsPending, 0),
-                    tally: true,
                     tone: 'wait' as const,
                   },
                 ]
@@ -389,12 +388,27 @@ export default function TeamsPage() {
             />
           </div>
           <div className="programme-domain-filter">
-            <span className="programme-filter-label">Domain</span>
-            <Segmented
-              label="Domain"
-              parameter="domain"
-              options={[{ id: '', label: 'All' }, ...domains.map((id) => ({ id, label: id }))]}
-            />
+            <div className="programme-domain-buttons">
+              <span className="programme-filter-label">Domain</span>
+              <Segmented
+                label="Domain"
+                parameter="domain"
+                options={[{ id: '', label: 'All' }, ...domains.map((id) => ({ id, label: id }))]}
+              />
+            </div>
+            <label className="field programme-domain-select" htmlFor="teams-domain-filter">
+              Domain
+              <select
+                id="teams-domain-filter"
+                value={domain}
+                onChange={(event) => setParameter('domain', event.target.value)}
+              >
+                <option value="">All domains</option>
+                {domains.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
           </div>
         </div>
         {visible.length === 0 ? (

@@ -23,63 +23,38 @@ function Queue() {
   } | null>(null)
   const counts = queue.data?.counts
   const count = (key: string) => counts?.[key] ?? 0
+  const statuses = [
+    { id: 'submitted', label: 'Awaiting review', tone: 'wait' },
+    { id: 'changes_requested', label: 'Changes requested', tone: 'wait' },
+    { id: 'approved', label: 'Approved', tone: 'ok' },
+    { id: 'rejected', label: 'Rejected', tone: 'stop' },
+  ] as const
+  const summaries = statuses.map(({ id, label, tone }) => ({
+    id,
+    label,
+    count: counts && count(id),
+    tone: count(id) > 0 ? tone : undefined,
+  }))
   const openings = (queue.data?.projects ?? []).filter(
     (opening) => status === 'all' || opening.status === status,
   )
   return (
     <PortalShell
       title="Review queue"
+      meta="All cycles"
       actions={
         <a className="portal-button" href={apiUrl('/api/admin/exports/projects.csv')} download>
           Export CSV
         </a>
       }
     >
-      <div className="openings-workspace">
-        <Stats
-          items={[
-            {
-              label: 'Awaiting review',
-              value: counts ? count('submitted') : '—',
-              tally: true,
-              tone: 'wait',
-            },
-            {
-              label: 'Changes requested',
-              value: counts ? count('changes_requested') : '—',
-              tally: true,
-              tone: 'wait',
-            },
-            { label: 'Approved', value: counts ? count('approved') : '—', tally: true, tone: 'ok' },
-            {
-              label: 'Rejected',
-              value: counts ? count('rejected') : '—',
-              tally: true,
-              tone: 'stop',
-            },
-          ]}
-        />
+      <div className="openings-workspace openings-queue">
+        <Stats items={summaries.map((item) => ({ ...item, value: item.count ?? '—' }))} />
         <Tabs
           label="Review status"
           parameter="status"
           active={status}
-          tabs={[
-            {
-              id: 'submitted',
-              label: 'Awaiting review',
-              count: counts && count('submitted'),
-              tone: 'wait',
-            },
-            {
-              id: 'changes_requested',
-              label: 'Changes requested',
-              count: counts && count('changes_requested'),
-              tone: 'wait',
-            },
-            { id: 'approved', label: 'Approved', count: counts && count('approved'), tone: 'ok' },
-            { id: 'rejected', label: 'Rejected', count: counts && count('rejected'), tone: 'stop' },
-            { id: 'all', label: 'All' },
-          ]}
+          tabs={[...summaries, { id: 'all', label: 'All' }]}
         />
         {receipt && <DecisionReceipt {...receipt} />}
         <Loadable loading={queue.loading} error={queue.error} onRetry={queue.reload}>

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import useApi from '../../../hooks/useApi'
 import { useSession } from '../../../hooks/useSession'
 import {
@@ -101,6 +101,7 @@ export default function AttendanceTab() {
               type="button"
               className="portal-button is-primary"
               disabled={!canLog}
+              aria-describedby={roster.data && !canLog ? `roster-${id}` : undefined}
               onClick={() => {
                 setEditing('new')
               }}
@@ -110,6 +111,18 @@ export default function AttendanceTab() {
           )
         }
       >
+        {staff && roster.data && !canLog && (
+          <p id={`roster-${id}`}>
+            No enrolled students to log attendance for.{' '}
+            <Link
+              to={
+                user?.role === 'admin' ? '/portal/openings?view=all' : '/portal/openings?view=mine'
+              }
+            >
+              View openings
+            </Link>
+          </p>
+        )}
         <div className="portal-toolbar">
           <div className="field is-grow">
             <label htmlFor={`${id}-find`}>Search</label>

@@ -121,7 +121,7 @@ Routes load independently to avoid downloading every page upfront. A loading sta
 
 ### Portal accounts
 
-Sign-in uses Google Identity Services. The Worker verifies the ID token against Google's keys and requires both the Workspace domain (`hd`) and the address to be `thapar.edu`. The session is a random token in an `HttpOnly`, `SameSite=Lax` cookie; only its hash is stored. Roles are never inferred from an email address: addresses in `ADMIN_EMAILS` are admins, admins add faculty in the People section, and every other Thapar account is a student. Every faculty and admin endpoint checks the role on the server.
+Sign-in uses Google Identity Services. The Worker verifies the ID token against Google's keys and requires both the Workspace domain (`hd`) and the address to be `thapar.edu`. The session is a random token in an `HttpOnly`, `SameSite=Lax` cookie; only its hash is stored. Roles are never inferred from an email address: addresses in `ADMIN_EMAILS` are admins, centre administrators grant faculty access through the admin accounts API (`POST /api/admin/users` for a new account or `PUT /api/admin/users/{id}` for an existing one), and every other Thapar account is a student. Every faculty and admin endpoint checks the role on the server.
 
 Production sign-in needs three things that are not in the repository:
 

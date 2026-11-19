@@ -169,6 +169,15 @@ export default function DoubtsPage() {
         variant={isStudent ? 'dialog' : 'sheet'}
       >
         {viewed && <DoubtFacts doubt={viewed} />}
+        {!isStudent && viewed?.status === 'open' && (
+          <button
+            type="button"
+            className="portal-button is-primary"
+            onClick={() => setResolving(viewed.id)}
+          >
+            Resolve
+          </button>
+        )}
       </Dialog>
       <Dialog
         title={toResolve ? `Resolve: ${toResolve.title}` : 'Resolve'}

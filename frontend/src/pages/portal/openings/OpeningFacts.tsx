@@ -17,6 +17,8 @@ export interface OpeningFactsData {
   cycleName: string
   seatsTotal: number
   seatsOpen: number
+  applicants?: number
+  enrolled?: number
   stipendFunded: boolean
   reward: string
   applicationDeadline: string | null
@@ -58,6 +60,8 @@ export default function OpeningFacts({ opening }: { opening: OpeningFactsData })
       <Fact label="Seats">
         {opening.approved ? seatsLabel(opening.seatsOpen, opening.seatsTotal) : opening.seatsTotal}
       </Fact>
+      {opening.applicants !== undefined && <Fact label="Applicants">{opening.applicants}</Fact>}
+      {opening.enrolled !== undefined && <Fact label="Enrolled">{opening.enrolled}</Fact>}
       <Fact label="Application deadline">{formatDate(opening.applicationDeadline)}</Fact>
       <Fact label="Reward">{opening.reward || '—'}</Fact>
       <Fact label="Stipend">

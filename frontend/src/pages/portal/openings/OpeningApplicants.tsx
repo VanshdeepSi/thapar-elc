@@ -1,7 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { api, type Applicant } from '../../../utils/api'
 import {
   Sheet,
+  Dialog,
+  ActionMessage,
+  type useAction,
   ackFlash,
   Section,
   StatusBadge,
@@ -12,20 +15,41 @@ import {
 } from '../components/PortalShell'
 import { applicationLabel, type StaffDetail } from './types'
 
-type Run = (work: () => Promise<unknown>, done?: string) => Promise<boolean>
+const expiryFormat = new Intl.DateTimeFormat('en-IN', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Kolkata',
+})
+
+function OfferExpiry() {
+  const [now, setNow] = useState(Date.now)
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return (
+    <small>
+      Estimated expiry if sent now: {expiryFormat.format(now + 24 * 60 * 60 * 1000)} IST
+    </small>
+  )
+}
 
 /** Applicants to an approved opening. Mentors act on them; admins only read. */
 export default function OpeningApplicants({
   detail,
-  run,
-  busy,
+  action,
 }: {
   detail: StaffDetail
-  run: Run
-  busy: boolean
+  action: ReturnType<typeof useAction>
 }) {
+  const { run, busy } = action
+  const [reviewId, setReviewId] = useState<string | null>(null)
+  const [offerId, setOfferId] = useState<string | null>(null)
   const { project, applicants, slots } = detail
   const [answersOf, setAnswersOf] = useState<Applicant | null>(null)
+  const reviewing = applicants.find((person) => person.id === reviewId)
+  const offering = applicants.find((person) => person.id === offerId)
+  const interview = slots.find((slot) => slot.id === reviewing?.slotId)
   const mentor = project.access === 'lead' || project.access === 'co_mentor'
   const lead = project.access === 'lead'
   const base = `/api/faculty/projects/${project.id}`
@@ -38,6 +62,109 @@ export default function OpeningApplicants({
     if (await run(work, done)) {
       if (row) ackFlash(row)
     }
+  }
+
+  function controls(applicant: Applicant, inSheet = false) {
+    const { student, offer } = applicant
+    const open = ['submitted', 'slot_booked', 'screened'].includes(applicant.status)
+    const path = `${base}/applicants/${applicant.id}`
+    return (
+      <>
+        {!inSheet && applicant.answers.length > 0 && (
+          <button
+            type="button"
+            className="portal-button is-small is-quiet"
+            aria-label={`Answers from ${student.name}`}
+            onClick={() => setAnswersOf(applicant)}
+          >
+            Answers
+          </button>
+        )}
+        {mentor && open && applicant.status !== 'screened' && (
+          <button
+            type="button"
+            className="portal-button is-small"
+            disabled={busy}
+            aria-label={`Mark screened: ${student.name}`}
+            onClick={(event) =>
+              confirm(event.currentTarget, post(`${path}/status`, { status: 'screened' }))
+            }
+          >
+            Mark screened
+          </button>
+        )}
+        {open && canOffer && (
+          <button
+            type="button"
+            className="portal-button is-small is-primary"
+            disabled={busy}
+            aria-label={`Offer ${student.name}`}
+            onClick={() => {
+              action.clear()
+              setOfferId(applicant.id)
+            }}
+          >
+            Offer
+          </button>
+        )}
+        {mentor && open && (
+          <button
+            type="button"
+            className="portal-button is-small is-danger"
+            disabled={busy}
+            aria-label={`Decline ${student.name}`}
+            onClick={(event) =>
+              confirm(event.currentTarget, post(`${path}/status`, { status: 'declined' }))
+            }
+          >
+            Decline
+          </button>
+        )}
+        {mentor && applicant.status === 'declined' && (
+          <button
+            type="button"
+            className="portal-button is-small"
+            disabled={busy}
+            aria-label={`Reconsider ${student.name}`}
+            onClick={(event) =>
+              confirm(event.currentTarget, post(`${path}/status`, { status: 'screened' }))
+            }
+          >
+            Reconsider
+          </button>
+        )}
+        {lead && offer?.status === 'pending' && (
+          <button
+            type="button"
+            className="portal-button is-small"
+            disabled={busy}
+            aria-label={`Withdraw offer to ${student.name}`}
+            onClick={(event) =>
+              confirm(
+                event.currentTarget,
+                post(`${base}/offers/${offer.id}/withdraw`),
+                `Offer to ${student.name} withdrawn.`,
+              )
+            }
+          >
+            Withdraw offer
+          </button>
+        )}
+      </>
+    )
+  }
+
+  function answers(person: Applicant) {
+    return (
+      <dl className="openings-answers">
+        {person.answers.map((answer, index) => (
+          <div key={index}>
+            <dt>{project.screeningQuestions[index] ?? `Answer ${index + 1}`}</dt>
+            <dd>{answer}</dd>
+          </div>
+        ))}
+      </dl>
+    )
   }
 
   return (
@@ -65,8 +192,6 @@ export default function OpeningApplicants({
               {applicants.map((applicant) => {
                 const { student, offer } = applicant
                 const slot = slots.find((item) => item.id === applicant.slotId)
-                const open = ['submitted', 'slot_booked', 'screened'].includes(applicant.status)
-                const action = `${base}/applicants/${applicant.id}`
                 return (
                   <tr key={applicant.id}>
                     <th scope="row">
@@ -76,6 +201,12 @@ export default function OpeningApplicants({
                           .filter(Boolean)
                           .join(' · ')}
                       </small>
+                      <span className="openings-mobile-status">
+                        <StatusBadge
+                          status={applicant.status}
+                          label={applicationLabel(applicant.status)}
+                        />
+                      </span>
                     </th>
                     <td className="is-number">{cgpaLabel(student.cgpa)}</td>
                     <td>{formatDateTime(applicant.createdAt)}</td>
@@ -99,98 +230,19 @@ export default function OpeningApplicants({
                       )}
                     </td>
                     <td className="is-actions">
-                      {applicant.answers.length > 0 && (
-                        <button
-                          type="button"
-                          className="portal-button is-small is-quiet"
-                          aria-label={`Answers from ${student.name}`}
-                          onClick={() => setAnswersOf(applicant)}
-                        >
-                          Answers
-                        </button>
-                      )}
-                      {mentor && open && applicant.status !== 'screened' && (
-                        <button
-                          type="button"
-                          className="portal-button is-small"
-                          disabled={busy}
-                          aria-label={`Screen ${student.name}`}
-                          onClick={(event) =>
-                            confirm(
-                              event.currentTarget,
-                              post(`${action}/status`, { status: 'screened' }),
-                            )
-                          }
-                        >
-                          Screen
-                        </button>
-                      )}
-                      {open && canOffer && (
-                        <button
-                          type="button"
-                          className="portal-button is-small is-primary"
-                          disabled={busy}
-                          aria-label={`Offer ${student.name}`}
-                          onClick={(event) =>
-                            confirm(
-                              event.currentTarget,
-                              post(`${action}/offer`),
-                              `Offer sent to ${student.name}.`,
-                            )
-                          }
-                        >
-                          Offer
-                        </button>
-                      )}
-                      {mentor && open && (
-                        <button
-                          type="button"
-                          className="portal-button is-small is-danger"
-                          disabled={busy}
-                          aria-label={`Decline ${student.name}`}
-                          onClick={(event) =>
-                            confirm(
-                              event.currentTarget,
-                              post(`${action}/status`, { status: 'declined' }),
-                            )
-                          }
-                        >
-                          Decline
-                        </button>
-                      )}
-                      {mentor && applicant.status === 'declined' && (
-                        <button
-                          type="button"
-                          className="portal-button is-small"
-                          disabled={busy}
-                          aria-label={`Reconsider ${student.name}`}
-                          onClick={(event) =>
-                            confirm(
-                              event.currentTarget,
-                              post(`${action}/status`, { status: 'screened' }),
-                            )
-                          }
-                        >
-                          Reconsider
-                        </button>
-                      )}
-                      {lead && offer?.status === 'pending' && (
-                        <button
-                          type="button"
-                          className="portal-button is-small"
-                          disabled={busy}
-                          aria-label={`Withdraw offer to ${student.name}`}
-                          onClick={(event) =>
-                            confirm(
-                              event.currentTarget,
-                              post(`${base}/offers/${offer.id}/withdraw`),
-                              `Offer to ${student.name} withdrawn.`,
-                            )
-                          }
-                        >
-                          Withdraw offer
-                        </button>
-                      )}
+                      <span className="openings-applicant-desktop-actions">
+                        {controls(applicant)}
+                      </span>
+                      <button
+                        className="portal-button is-small openings-applicant-review"
+                        aria-label={`Review applicant ${student.name}`}
+                        onClick={() => {
+                          action.clear()
+                          setReviewId(applicant.id)
+                        }}
+                      >
+                        Review
+                      </button>
                     </td>
                   </tr>
                 )
@@ -204,15 +256,98 @@ export default function OpeningApplicants({
         open={answersOf !== null}
         onClose={() => setAnswersOf(null)}
       >
-        <dl className="openings-answers">
-          {answersOf?.answers.map((answer, index) => (
-            <div key={index}>
-              <dt>{project.screeningQuestions[index] ?? `Answer ${index + 1}`}</dt>
-              <dd>{answer}</dd>
-            </div>
-          ))}
-        </dl>
+        {answersOf && answers(answersOf)}
       </Sheet>
+      <Sheet
+        title={reviewing?.student.name ?? 'Review applicant'}
+        open={Boolean(reviewing)}
+        onClose={() => setReviewId(null)}
+      >
+        {reviewing && (
+          <>
+            <p className="portal-meta">{project.title}</p>
+            <dl className="portal-facts">
+              <div>
+                <dt>Status</dt>
+                <dd>
+                  <StatusBadge
+                    status={reviewing.status}
+                    label={applicationLabel(reviewing.status)}
+                  />
+                </dd>
+              </div>
+              <div>
+                <dt>CGPA</dt>
+                <dd>{cgpaLabel(reviewing.student.cgpa)}</dd>
+              </div>
+              <div>
+                <dt>Applied</dt>
+                <dd>{formatDateTime(reviewing.createdAt)}</dd>
+              </div>
+              <div>
+                <dt>Interview</dt>
+                <dd>{interview ? formatDateTime(interview.startTime) : '—'}</dd>
+              </div>
+              {reviewing.offer && (
+                <div>
+                  <dt>Offer</dt>
+                  <dd>
+                    <StatusBadge status={reviewing.offer.status} />
+                    {reviewing.offer.status === 'pending' && (
+                      <small>Expires {formatDateTime(reviewing.offer.expiresAt)}</small>
+                    )}
+                  </dd>
+                </div>
+              )}
+            </dl>
+            {answers(reviewing)}
+            <ActionMessage message={action.message} />
+            <div className="portal-actions">{controls(reviewing, true)}</div>
+          </>
+        )}
+      </Sheet>
+      <Dialog title="Send 24-hour offer" open={Boolean(offering)} onClose={() => setOfferId(null)}>
+        {offering && (
+          <>
+            <dl className="portal-facts">
+              <div>
+                <dt>Applicant</dt>
+                <dd>{offering.student.name}</dd>
+              </div>
+              <div>
+                <dt>Opening</dt>
+                <dd>{project.title}</dd>
+              </div>
+              <div>
+                <dt>Expires</dt>
+                <dd>
+                  24 hours after sending
+                  <OfferExpiry />
+                </dd>
+              </div>
+            </dl>
+            <ActionMessage message={action.message?.tone === 'error' ? action.message : null} />
+            <div className="portal-actions">
+              <button className="portal-button" onClick={() => setOfferId(null)}>
+                Cancel
+              </button>
+              <button
+                className="portal-button is-primary"
+                disabled={busy || !canOffer}
+                onClick={async () => {
+                  const sent = await run(
+                    post(`${base}/applicants/${offering.id}/offer`),
+                    `Offer sent to ${offering.student.name}.`,
+                  )
+                  if (sent) setOfferId(null)
+                }}
+              >
+                Send 24-hour offer
+              </button>
+            </div>
+          </>
+        )}
+      </Dialog>
     </Section>
   )
 }

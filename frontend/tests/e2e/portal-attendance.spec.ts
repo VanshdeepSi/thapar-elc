@@ -339,6 +339,19 @@ test.describe('timetable', () => {
       '8:00 am – 10:30 am',
     )
 
+    await page.setViewportSize({ width: 390, height: 844 })
+    const agenda = page.locator('.dashboard-phone-agenda')
+    await expect(agenda.getByRole('heading', { name: 'Saturday' })).toBeVisible()
+    await expect(agenda.getByText(renamed)).toBeVisible()
+    await page.getByRole('button', { name: 'Show weekly grid' }).click()
+    await expect(page.getByRole('region', { name: 'Weekly timeline' })).toBeVisible()
+    await page
+      .getByRole('navigation', { name: 'Schedule sections' })
+      .getByRole('link', { name: 'Meetings' })
+      .click()
+    await expect(page.getByRole('button', { name: 'Schedule meeting' })).toBeInViewport()
+    await page.setViewportSize({ width: 1440, height: 900 })
+
     // A student reads the same week and has no controls.
     const student = await newStudent('Timetable Reader')
     await signIn(page, student.email, student.name)

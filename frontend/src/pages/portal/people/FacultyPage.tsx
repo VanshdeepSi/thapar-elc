@@ -41,16 +41,14 @@ export default function FacultyPage() {
           <>
             <Stats
               items={[
-                { label: 'Faculty in view', value: faculty.length, tally: true },
+                { label: 'Faculty in view', value: faculty.length },
                 {
                   label: 'Departments',
                   value: new Set(faculty.map((member) => member.department).filter(Boolean)).size,
-                  tally: true,
                 },
                 {
                   label: 'With openings',
                   value: faculty.filter((member) => member.openings > 0).length,
-                  tally: true,
                 },
               ]}
             />

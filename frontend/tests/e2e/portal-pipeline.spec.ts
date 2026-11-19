@@ -161,6 +161,15 @@ test.describe('pipeline in the browser', () => {
       ).toBe(true)
     }
 
+    await signIn(page, FACULTY)
+    await page.goto('/portal/dashboard')
+    await page.getByRole('button', { name: 'Needs screening', exact: true }).click()
+    await expect(page.getByRole('row', { name: new RegExp(accepted.title) })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Awaiting student response', exact: true }).click()
+    await expect(page.getByRole('row', { name: new RegExp(accepted.title) })).toContainText(
+      'Offer sent',
+    )
+
     await signIn(page, student.email, student.name)
     await page.goto('/portal/dashboard')
     const first = page.getByRole('row', { name: new RegExp(declined.title) })
@@ -171,7 +180,8 @@ test.describe('pipeline in the browser', () => {
     await first.getByRole('button', { name: `Decline offer for ${declined.title}` }).click()
     await expect(page.getByRole('status').filter({ hasText: 'Offer declined.' })).toBeVisible()
     await expect(first.getByText('Closed', { exact: true })).toBeVisible()
-    await expect(first.getByRole('button')).toHaveCount(0)
+    // Only the record's Details button remains on a closed application.
+    await expect(first.getByRole('button')).toHaveText(['Details'])
 
     await second.getByRole('button', { name: `Accept offer for ${accepted.title}` }).click()
     await expect(
@@ -274,6 +284,47 @@ test.describe('pipeline in the browser', () => {
     await expect(result).toContainText(student.name)
     await expect(result).toContainText(opening.title)
     await expect(page.getByLabel('Certificate number')).toHaveValue(certificate!.number)
+  })
+
+  test('staff filter rows ready to certify and work from the record sheet', async ({ page }) => {
+    const ready = await scenario('delivered')
+    const waiting = await scenario('enrolled')
+
+    await signIn(page, FACULTY)
+    await page.goto('/portal/dashboard')
+    const readyRow = page.getByRole('row', { name: new RegExp(ready.student.name) })
+    await expect(readyRow).toHaveAttribute('data-ready', 'true')
+    await expect(
+      page.getByRole('row', { name: new RegExp(waiting.student.name) }),
+    ).not.toHaveAttribute('data-ready')
+    await expect(page.getByRole('columnheader', { name: 'Actions' })).toHaveCount(0)
+
+    await page.getByRole('button', { name: 'Ready to certify' }).click()
+    await expect(page).toHaveURL(/stage=ready/)
+    await expect(readyRow).toBeVisible()
+    await expect(page.getByRole('row', { name: new RegExp(waiting.student.name) })).toHaveCount(0)
+
+    // A click anywhere outside the row's links opens the record; the Details button does too.
+    await readyRow.getByText(/^Applied /).click()
+    const sheet = page.getByRole('dialog', { name: ready.student.name })
+    await expect(sheet.getByText(ready.opening.title)).toBeVisible()
+    await expect(sheet.getByRole('link', { name: `Poster, ${ready.student.name}` })).toBeVisible()
+    await sheet.getByRole('button', { name: 'Close' }).click()
+    await expect(sheet).toBeHidden()
+
+    await readyRow.getByRole('button', { name: `Details for ${ready.student.name}` }).click()
+    await sheet.getByRole('button', { name: `Certify ${ready.student.name}` }).click()
+    const confirm = page.getByRole('dialog', { name: 'Certify' })
+    await confirm.getByRole('button', { name: 'Issue certificate' }).click()
+    await expect(confirm).toBeHidden()
+    await expect(readyRow).toHaveCount(0)
+
+    // Students keep the Mentor column and never see the staff-only filter, even by URL.
+    await signIn(page, ready.student.email, ready.student.name)
+    await page.goto('/portal/dashboard?stage=ready')
+    await expect(page.getByRole('columnheader', { name: 'Mentor' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Ready to certify' })).toHaveCount(0)
+    await expect(page.getByRole('row', { name: new RegExp(ready.opening.title) })).toBeVisible()
   })
 
   test('pipeline pages are responsive and accessible', async ({ page }) => {

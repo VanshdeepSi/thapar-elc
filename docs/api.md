@@ -51,3 +51,9 @@ is refused with 409. `GET /api/projects` accepts `kind=` and `id=`.
 
 Not implemented: file uploads (deliverables are https links), notifications,
 `POST /api/admin/exceptions`.
+
+## Administrative review and audit history
+
+The admin dashboard returns `awaitingReview` across all cycles. Its `proposals` breakdown remains scoped to the active cycle.
+
+`GET /api/admin/audit` accepts optional `q` (search text), `action` (exact action key) and `page` (one-based). Search and action filters apply to the full history. The response contains `entries`, `total`, `page`, `pageSize` (100) and the available `actions` with display labels. Entries are ordered newest first.

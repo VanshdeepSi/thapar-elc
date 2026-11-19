@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import type { FormEvent } from 'react'
 import { api } from '../../../utils/api'
+import { PortalPageContext } from '../components/PortalContext'
 import { Section } from '../components/PortalShell'
 
 export type Decision = 'approve' | 'request_changes' | 'reject'
@@ -30,6 +31,7 @@ export default function OpeningReview({
   busy: boolean
   onRecorded?: (record: DecisionRecord) => void
 }) {
+  const page = useContext(PortalPageContext)
   const [decision, setDecision] = useState<Decision>('approve')
   const [note, setNote] = useState('')
   const [funded, setFunded] = useState(false)
@@ -52,7 +54,10 @@ export default function OpeningReview({
         }),
       DECISIONS.find((option) => option.value === decision)?.done,
     )
-    if (saved) onRecorded?.({ decision, note: note.trim(), funded })
+    if (saved) {
+      page?.refreshWorkspace()
+      onRecorded?.({ decision, note: note.trim(), funded })
+    }
   }
 
   return (

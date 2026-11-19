@@ -312,7 +312,8 @@ const operations: Operation[] = [
     path: '/api/admin/audit',
     tag: 'Admin',
     access: 'admin',
-    summary: 'The 100 most recent administrative actions',
+    summary:
+      'Search administrative history by q and action, ordered newest first. Each page has up to 100 entries.',
   },
   {
     method: 'get',

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test as base, expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
 import {
   ADMIN,
@@ -13,8 +13,22 @@ import {
   expectResponsiveAndAccessible,
   newStudent,
   signIn,
+  settled,
+  sql,
   unique,
 } from './portal-helpers'
+
+// Even a reused development database should only keep questions filed outside these tests.
+const test = base.extend<{ createdDoubts: string[] }>({
+  createdDoubts: async ({}, use) => {
+    const ids: string[] = []
+    try {
+      await use(ids)
+    } finally {
+      for (const id of ids) await sql('DELETE FROM doubts WHERE id = $1', [id])
+    }
+  },
+})
 
 interface Doubt {
   id: string
@@ -82,7 +96,10 @@ const error = async (response: { json(): Promise<unknown> }) =>
   ((await response.json()) as { error: string }).error
 
 test.describe('doubt desk', () => {
-  test('a student files a doubt and a mentor resolves it with an answer', async ({ page }) => {
+  test('a student files a doubt and a mentor resolves it with an answer', async ({
+    page,
+    createdDoubts,
+  }) => {
     const student = await newStudent('Doubt Filer')
     const opening = await approvedOpening()
     const title = `Motor driver trips ${unique()}`
@@ -97,7 +114,15 @@ test.describe('doubt desk', () => {
     await form.getByLabel('Opening').selectOption(opening.id)
     await form.getByLabel('Title').fill(title)
     await form.getByLabel('Question').fill('The driver resets whenever the relay switches off.')
-    await form.getByRole('button', { name: 'File doubt' }).click()
+    const [filed] = await Promise.all([
+      page.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/doubts' &&
+          response.request().method() === 'POST',
+      ),
+      form.getByRole('button', { name: 'File doubt' }).click(),
+    ])
+    createdDoubts.push((await data<{ id: string }>(filed)).id)
     await expect(form).toBeHidden()
 
     const row = page.getByRole('row').filter({ hasText: title })
@@ -138,7 +163,72 @@ test.describe('doubt desk', () => {
     await expect(facts).toContainText('Test Faculty One')
   })
 
-  test('the API enforces who can file, see and resolve doubts', async () => {
+  test('a long title keeps the question, Close and resolution form within reach', async ({
+    page,
+    createdDoubts,
+  }, testInfo) => {
+    const student = await apiAs(STUDENT)
+    const title = unique().padEnd(160, 'W')
+    const body = 'The encoder reports this identifier: ' + 'Q'.repeat(150)
+    const filed = await student.post('/api/doubts', { data: { category: 'hardware', title, body } })
+    expect(filed.ok()).toBe(true)
+    createdDoubts.push((await data<{ id: string }>(filed)).id)
+
+    for (const [role, width, height] of [
+      [ADMIN, 1920, 1032],
+      [FACULTY, 390, 844],
+      [ADMIN, 280, 520],
+      [STUDENT, 390, 844],
+    ] as const) {
+      await page.setViewportSize({ width, height })
+      await signIn(page, role)
+      await page.goto('/portal/doubts')
+      await settled(page)
+      const opener = page.getByRole('button', { name: `View ${title}`, exact: true })
+      await opener.click()
+      const sheet = page.getByRole('dialog', { name: title, exact: true })
+      const close = sheet.getByRole('button', { name: 'Close', exact: true })
+      await expect(close).toBeInViewport()
+      await expect
+        .poll(() =>
+          sheet.evaluate((dialog) => ({
+            atLeft: dialog.scrollLeft === 0,
+            fits: dialog.scrollWidth <= dialog.clientWidth + 1,
+          })),
+        )
+        .toEqual({ atLeft: true, fits: true })
+      const question = sheet.getByText(body, { exact: true })
+      await question.scrollIntoViewIfNeeded()
+      await expect(question).toBeInViewport()
+      const resolve = sheet.getByRole('button', { name: 'Resolve', exact: true })
+      if (role === STUDENT) {
+        await expect(resolve).toHaveCount(0)
+        await expect(sheet.getByText('Check the encoder cable.')).toBeVisible()
+      } else {
+        if (width === 1920)
+          await page.screenshot({ path: testInfo.outputPath('long-question-sheet.png') })
+        await resolve.click()
+        const form = page.getByRole('dialog', { name: `Resolve: ${title}` })
+        await expect(form.getByLabel('Answer')).toBeEditable()
+        expect(await form.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+        if (width === 280) {
+          await form.getByLabel('Answer').fill('Check the encoder cable.')
+          await form.getByRole('button', { name: 'Resolve', exact: true }).click()
+          await expect(form).toBeHidden()
+          await expect(sheet.getByText('Check the encoder cable.')).toBeVisible()
+          await expect(resolve).toHaveCount(0)
+        } else {
+          await page.keyboard.press('Escape')
+          await expect(resolve).toBeFocused()
+        }
+      }
+      await page.keyboard.press('Escape')
+      await expect(sheet).toBeHidden()
+      await expect(opener).toBeFocused()
+    }
+  })
+
+  test('the API enforces who can file, see and resolve doubts', async ({ createdDoubts }) => {
     const owner = await newStudent('Doubt Owner')
     const other = await newStudent('Other Student')
     const faculty = await apiAs(FACULTY)
@@ -169,6 +259,7 @@ test.describe('doubt desk', () => {
     const created = await owner.context.post('/api/doubts', { data: valid })
     expect(created.ok()).toBe(true)
     const { id } = await data<{ id: string }>(created)
+    createdDoubts.push(id)
 
     const visibleTo = async (context: APIRequestContext, query = '') =>
       (await data<Doubt[]>(await context.get(`/api/doubts${query}`))).find((item) => item.id === id)
@@ -572,20 +663,21 @@ test.describe('messages', () => {
   })
 })
 
-test('support pages are responsive and accessible for each role', async ({ page }) => {
+test('support pages are responsive and accessible for each role', async ({
+  page,
+  createdDoubts,
+}) => {
   const admin = await apiAs(ADMIN)
   const student = await apiAs(STUDENT)
   const facility = await newFacility(admin)
   // Long unbroken values must wrap rather than widen the page.
   const long = `${unique()}${'W'.repeat(120)}`
   expect((await book(student, facility.id, futureDate(), '10:00', '11:00', long)).ok()).toBe(true)
-  expect(
-    (
-      await student.post('/api/doubts', {
-        data: { category: 'process', title: long, body: `Question ${long}` },
-      })
-    ).ok(),
-  ).toBe(true)
+  const doubt = await student.post('/api/doubts', {
+    data: { category: 'process', title: long, body: `Question ${long}` },
+  })
+  expect(doubt.ok()).toBe(true)
+  createdDoubts.push((await data<{ id: string }>(doubt)).id)
   expect((await student.post('/api/messages', { data: { body: long } })).ok()).toBe(true)
 
   for (const email of [STUDENT, ADMIN]) {

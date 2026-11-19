@@ -261,6 +261,17 @@ test('an opening moves from draft through review to the approved list', async ({
   await expect(page).toHaveURL(/\/portal\/openings\/new$/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('New opening')
 
+  await page.setViewportSize({ width: 390, height: 520 })
+  const saveDraft = page.getByRole('button', { name: 'Save draft' })
+  await expect(saveDraft).toBeInViewport()
+  await page.getByLabel('Description', { exact: true }).focus()
+  await page
+    .getByLabel('Description', { exact: true })
+    .evaluate((field) => field.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await expect(saveDraft).toBeInViewport()
+  await expect(page.getByLabel('Description', { exact: true })).toBeInViewport()
+  await page.setViewportSize({ width: 1440, height: 1000 })
+
   await page.getByLabel('Seats').fill('12')
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page.getByText('Title must be at least 5 characters.')).toBeVisible()
@@ -269,6 +280,9 @@ test('an opening moves from draft through review to the approved list', async ({
   await expect(page.getByLabel('Title')).toHaveAttribute('aria-invalid', 'true')
 
   await page.getByLabel('Title').fill(title)
+  await expect(page.getByRole('link', { name: 'Add a department.' })).toBeVisible()
+  await page.getByRole('link', { name: 'Add a description of at least 40 characters.' }).click()
+  await expect(page.getByLabel('Description')).toBeFocused()
   await page.getByLabel('Kind').selectOption('fellowship')
   await page.getByLabel('Department').fill('Electrical Engineering')
   await page.getByLabel('Seats').fill('3')
@@ -304,6 +318,7 @@ test('an opening moves from draft through review to the approved list', async ({
   await expect(page.getByLabel('Application deadline')).toHaveValue('2099-12-31')
   await expect(page.getByRole('checkbox', { name: /Test Faculty Two/ })).toBeChecked()
   await page.getByLabel('Description').fill(LONG_DESCRIPTION)
+  await expect(page.getByText('Required fields complete.')).toBeVisible()
   await page.getByRole('button', { name: 'Save draft' }).click()
   await expect(page).toHaveURL(openingUrl)
   await page.getByRole('button', { name: 'Submit', exact: true }).click()
@@ -315,8 +330,20 @@ test('an opening moves from draft through review to the approved list', async ({
   await expect(page.getByRole('button', { name: 'Record decision' })).toHaveCount(0)
 
   // The mentor's own list shows the status; the approved list does not show it yet.
-  await page.goto('/portal/openings?view=mine')
+  await page.keyboard.press('Control+k')
+  await page.getByRole('searchbox', { name: 'Find a page' }).fill('My openings')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/view=mine/)
+  const findOpening = page.getByRole('searchbox', { name: 'Search', exact: true })
+  await findOpening.fill(title)
+  await expect(page).toHaveURL((url) => url.searchParams.get('q') === title)
+  const filteredList = page.url()
+  await page.getByRole('link', { name: title, exact: true }).click()
+  await page.getByRole('main').getByRole('link', { name: 'Openings', exact: true }).click()
+  await expect(page).toHaveURL(filteredList)
+  await expect(findOpening).toHaveValue(title)
   await expect(row(page, title).locator('.portal-badge')).toHaveText('Awaiting review')
+  await findOpening.fill('')
   await page.getByRole('navigation', { name: 'Openings views' }).getByRole('link').first().click()
   await expect(page).toHaveURL(/\/portal\/openings$/)
   await expect(page.getByRole('region', { name: 'Openings', exact: true })).toBeVisible()
@@ -539,9 +566,9 @@ test('mentors screen applicants and offers respect seats and the 24-hour limit',
   await answers.getByRole('button', { name: 'Close' }).click()
   await expect(answers).toBeHidden()
 
-  await page.getByRole('button', { name: 'Screen Asha Applicant' }).click()
+  await page.getByRole('button', { name: 'Mark screened: Asha Applicant' }).click()
   await expect(statusOf(page, 'Asha Applicant')).toHaveText('Screened')
-  await expect(page.getByRole('button', { name: 'Screen Asha Applicant' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Mark screened: Asha Applicant' })).toHaveCount(0)
   await page.getByRole('button', { name: 'Decline Bela Applicant' }).click()
   await expect(statusOf(page, 'Bela Applicant')).toHaveText('Declined')
   // A declined applicant cannot be offered a seat until reconsidered.
@@ -549,7 +576,23 @@ test('mentors screen applicants and offers respect seats and the 24-hour limit',
   await page.getByRole('button', { name: 'Reconsider Bela Applicant' }).click()
   await expect(statusOf(page, 'Bela Applicant')).toHaveText('Screened')
 
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.getByRole('button', { name: 'Review applicant Asha Applicant' }).click()
+  const applicantSheet = page.getByRole('dialog', { name: 'Asha Applicant', exact: true })
+  await applicantSheet.getByRole('button', { name: 'Offer Asha Applicant' }).click()
+  const confirmation = page.getByRole('dialog', { name: 'Send 24-hour offer' })
+  await expect(confirmation).toContainText(opening.title)
+  await expect(confirmation).toContainText('24 hours after sending')
+  await expect(confirmation).toContainText(/Estimated expiry.*IST/)
+  await confirmation.getByRole('button', { name: 'Cancel' }).click()
+  await expect(applicantSheet).toContainText('Screened')
+  await applicantSheet.getByRole('button', { name: 'Close' }).click()
+  await page.setViewportSize({ width: 1440, height: 1000 })
   await page.getByRole('button', { name: 'Offer Asha Applicant', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Send 24-hour offer' })
+    .getByRole('button', { name: 'Send 24-hour offer' })
+    .click()
   await expect(
     page.getByRole('status').filter({ hasText: 'Offer sent to Asha Applicant.' }),
   ).toBeVisible()
@@ -581,6 +624,10 @@ test('mentors screen applicants and offers respect seats and the 24-hour limit',
   await expect(statusOf(page, 'Asha Applicant')).toHaveText('Screened')
   expect((await opening.faculty.post(`${base}/offers/off_missing/withdraw`)).status()).toBe(409)
   await page.getByRole('button', { name: 'Offer Asha Applicant', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Send 24-hour offer' })
+    .getByRole('button', { name: 'Send 24-hour offer' })
+    .click()
   await expect(offerOf(page, 'Asha Applicant')).toContainText('Pending')
 
   // Let the offer lapse: 24 hours pass.
@@ -606,6 +653,10 @@ test('mentors screen applicants and offers respect seats and the 24-hour limit',
 
   // A fresh offer to the second applicant is accepted and fills the seat.
   await page.getByRole('button', { name: 'Offer Bela Applicant', exact: true }).click()
+  await page
+    .getByRole('dialog', { name: 'Send 24-hour offer' })
+    .getByRole('button', { name: 'Send 24-hour offer' })
+    .click()
   await expect(offerOf(page, 'Bela Applicant')).toContainText('Pending')
   const pending = await data<{ applications: { offer: { id: string } }[] }>(
     await second.context.get('/api/student/applications'),

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import useApi from '../../../hooks/useApi'
 import { useSession } from '../../../hooks/useSession'
@@ -14,8 +14,10 @@ import {
   useToast,
   useAction,
 } from '../components/PortalShell'
+import { PortalPageContext } from '../components/PortalContext'
 import ProjectMessages from '../support/ProjectMessages'
 import OpeningApplicants from './OpeningApplicants'
+import { openingListPath } from './OpeningListLink'
 import OpeningFacts from './OpeningFacts'
 import OpeningReview, { type DecisionRecord } from './OpeningReview'
 import DecisionReceipt from './DecisionReceipt'
@@ -26,7 +28,7 @@ import './openings.css'
 
 const BACK = { to: '/portal/openings', label: 'Openings' }
 
-function DeleteDraft({ id, title }: { id: string; title: string }) {
+function DeleteDraft({ id, title, list }: { id: string; title: string; list: string }) {
   const navigate = useNavigate()
   const action = useAction()
   const [open, setOpen] = useState(false)
@@ -48,7 +50,7 @@ function DeleteDraft({ id, title }: { id: string; title: string }) {
                 const deleted = await action.run(() =>
                   api(`/api/faculty/projects/${id}`, { method: 'DELETE' }),
                 )
-                if (deleted) navigate('/portal/openings?view=mine', { replace: true })
+                if (deleted) navigate(list, { replace: true })
               }}
             >
               Delete draft
@@ -67,15 +69,20 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
   const location = useLocation()
   const base = `/api/faculty/projects/${id}`
   const detail = useApi<StaffDetail>(base)
+  const page = useContext(PortalPageContext)
   const action = useAction(detail.reload)
   const { run, busy } = action
   const { toast } = useToast()
   const [receipt, setReceipt] = useState<DecisionRecord | null>(null)
   const project = detail.data?.project
+  const list = openingListPath(location.state?.list)
   const saved = Boolean((location.state as { saved?: boolean } | null)?.saved)
   const lead = project?.access === 'lead'
   const editable = lead && (project.status === 'draft' || project.status === 'changes_requested')
-  const post = (path: string) => () => api(`${base}/${path}`, { method: 'POST' })
+  const post = (path: string) => async () => {
+    await api(`${base}/${path}`, { method: 'POST' })
+    page?.refreshWorkspace()
+  }
 
   return (
     <PortalShell
@@ -86,7 +93,10 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
           .filter(Boolean)
           .join(' · ')
       }
-      back={BACK}
+      back={{
+        to: list,
+        label: list.startsWith('/portal/openings/review') ? 'Review queue' : 'Openings',
+      }}
       actions={
         lead &&
         project.status !== 'approved' &&
@@ -102,7 +112,7 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
                 >
                   {project.status === 'draft' ? 'Submit' : 'Resubmit'}
                 </button>
-                <Link className="portal-button" to={`/portal/openings/${id}/edit`}>
+                <Link className="portal-button" to={`/portal/openings/${id}/edit`} state={{ list }}>
                   Edit
                 </Link>
               </>
@@ -117,7 +127,13 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
                 Withdraw
               </button>
             )}
-            {project.status === 'draft' && <DeleteDraft id={id} title={project.title} />}
+            {project.status === 'draft' && (
+              <DeleteDraft
+                id={id}
+                title={project.title}
+                list={openingListPath(location.state?.list, '/portal/openings?view=mine')}
+              />
+            )}
           </>
         )
       }
@@ -143,18 +159,16 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
                       label: 'Open seats',
                       value: project.seatsOpen,
                       note: `${project.seatsTotal} total`,
-                      tally: true,
                     },
-                    { label: 'Applicants', value: detail.data.applicants.length, tally: true },
+                    { label: 'Applicants', value: detail.data.applicants.length },
                     {
                       label: 'Offers pending',
                       value: detail.data.applicants.filter(
                         (applicant) => applicant.offer?.status === 'pending',
                       ).length,
-                      tally: true,
                       tone: 'wait',
                     },
-                    { label: 'Interview slots', value: detail.data.slots.length, tally: true },
+                    { label: 'Interview slots', value: detail.data.slots.length },
                   ]}
                 />
               </div>
@@ -189,7 +203,7 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
             <div className="openings-ledger">
               {project.status === 'approved' && project.access !== 'viewer' && (
                 <>
-                  <OpeningApplicants detail={detail.data} run={run} busy={busy} />
+                  <OpeningApplicants detail={detail.data} action={action} />
                   <OpeningSlots detail={detail.data} run={run} busy={busy} reload={detail.reload} />
                   <ProjectMessages projectId={id} />
                 </>

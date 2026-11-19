@@ -8,6 +8,7 @@ export function useFilters() {
   function update(changes: Record<string, string>) {
     // Read the live URL: router state can lag behind a filter changed a moment ago.
     const next = new URLSearchParams(window.location.search)
+    if (!('page' in changes)) next.delete('page')
     for (const [key, value] of Object.entries(changes))
       if (value) next.set(key, value)
       else next.delete(key)

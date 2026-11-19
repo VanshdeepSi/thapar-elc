@@ -57,7 +57,6 @@ export const SECTIONS: { label: string; icon: ReactNode; pages: Page[] }[] = [
       { to: '/portal/students', label: 'Students', roles: STAFF },
       { to: '/portal/faculty', label: 'Faculty', roles: ALL },
       { to: '/portal/profile', label: 'My profile', roles: ['student'] },
-      { to: '/portal/roles', label: 'Roles', roles: ADMIN },
     ],
   },
   {
@@ -113,6 +112,8 @@ const DATUM_TRANSITION = { duration: 0.24, ease: [0.22, 1, 0.36, 1] } as const
 
 /** The active cycle as both staff overview endpoints return it. */
 interface ActiveCycle {
+  id: string
+  proposalsOpen: boolean
   name: string
   startDate: string
   endDate: string
@@ -254,7 +255,7 @@ export default function PortalLayout() {
     [user],
   )
   // The panel's context: the active cycle for staff, plus the review count for admins.
-  const workspace = useApi<{ cycle: ActiveCycle | null; proposals?: Record<string, number> }>(
+  const workspace = useApi<{ cycle: ActiveCycle | null; awaitingReview?: number }>(
     user?.role === 'admin'
       ? '/api/admin/dashboard'
       : user?.role === 'faculty'
@@ -283,15 +284,18 @@ export default function PortalLayout() {
         ...(user?.role === 'faculty' || user?.role === 'admin'
           ? [
               {
-                to: '/portal/openings?tab=mine',
+                to: '/portal/openings?view=mine',
                 label: 'My openings',
                 section: 'Openings',
                 action: true,
               },
+              ...['Pipeline', 'Attendance', 'Schedule', 'Cohort'].map((label) => ({
+                to: '/portal/dashboard?tab=' + label.toLowerCase(),
+                label,
+                section: 'Dashboard',
+                action: false,
+              })),
             ]
-          : []),
-        ...(user?.role === 'admin'
-          ? [{ to: '/portal/roles', label: 'Manage accounts', section: 'People', action: true }]
           : []),
       ].sort((a, b) => Number(b.action) - Number(a.action)),
     [sections, user?.role],
@@ -340,6 +344,8 @@ export default function PortalLayout() {
   const pageContext =
     sectionIndex >= 0 && pageIndex >= 0
       ? {
+          cycle: workspace.data?.cycle,
+          refreshWorkspace: reloadWorkspace,
           section: canonicalSection.label,
           sheet: `${String(sectionIndex + 1).padStart(2, '0')}.${String(pageIndex + 1).padStart(2, '0')}`,
         }
@@ -347,7 +353,7 @@ export default function PortalLayout() {
   const staff = user.role === 'faculty' || user.role === 'admin'
   const hasPages = Boolean(currentSection && currentSection.pages.length > 1)
   const cycle = staff ? workspace.data?.cycle : null
-  const reviewCount = workspace.data?.proposals?.submitted ?? 0
+  const reviewCount = workspace.data?.awaitingReview ?? 0
   const sectionNumber = (label: string) =>
     String(SECTIONS.findIndex((item) => item.label === label) + 1).padStart(2, '0')
   const leave = () => {
@@ -358,7 +364,7 @@ export default function PortalLayout() {
     <button
       type="button"
       className="portal-dock-search"
-      aria-label="Go to page"
+      aria-label="Go to page with Ctrl K"
       aria-keyshortcuts="Control+K Meta+K"
       onClick={() => setPalette(true)}
     >
@@ -387,7 +393,8 @@ export default function PortalLayout() {
                 to="/portal/dashboard"
                 aria-label="ELC Portal dashboard"
               >
-                <span aria-hidden="true">ELC</span>Portal
+                <span aria-hidden="true">ELC</span>
+                {' Portal'}
               </Link>
               {staff && search}
               <nav className="portal-dock-tabs" aria-label="Portal sections">
@@ -486,7 +493,7 @@ export default function PortalLayout() {
                         <span className="portal-subnav-count">
                           <span className="portal-sr">, </span>
                           {reviewCount}
-                          <span className="portal-sr"> awaiting review</span>
+                          <span className="portal-sr"> awaiting review across all cycles</span>
                         </span>
                       )}
                     </Link>

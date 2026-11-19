@@ -456,77 +456,90 @@ test('the API protects faculty profiles', async () => {
   ).toBe(true)
 })
 
-test('admins add accounts and change roles, and the audit log records it', async ({ page }) => {
+test('admins add accounts and change roles through the API, and the audit log records it', async ({
+  page,
+}) => {
+  // Account management has no portal page; the admin API remains the supported path.
   const tag = unique()
   const name = `Roles Person ${tag}`
   const email = `e2e.role.${tag}@thapar.edu`
+  const admin = await apiAs(ADMIN)
 
-  await signIn(page, ADMIN)
-  await page.goto('/portal/roles')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Roles')
-  await page.getByRole('button', { name: 'Add account' }).click()
-  const dialog = page.getByRole('dialog', { name: 'Add account' })
-  await dialog.getByRole('button', { name: 'Add account' }).click()
-  await expect(dialog.getByRole('alert')).toHaveText('Name is required.')
-  await dialog.getByLabel('Name').fill(name)
-  await dialog.getByLabel('Email').fill('person@gmail.com')
-  await dialog.getByRole('button', { name: 'Add account' }).click()
-  await expect(dialog.getByRole('alert')).toHaveText('Email must be an @thapar.edu address.')
-  // An existing account is refused by the server and the message is shown.
-  await dialog.getByLabel('Email').fill(FACULTY)
-  await dialog.getByRole('button', { name: 'Add account' }).click()
-  await expect(dialog.getByRole('alert')).toHaveText(
-    'An account with this email already exists. Change its role instead.',
-  )
-  await dialog.getByLabel('Email').fill(email)
-  await dialog.getByLabel('Department').fill('Civil Engineering')
-  await dialog.getByLabel('Role').selectOption('student')
-  await dialog.getByRole('button', { name: 'Add account' }).click()
-  await expect(dialog).toBeHidden()
-  await expect(page.getByText(`${name} added as Student.`)).toBeVisible()
+  const missing = await admin.post('/api/admin/users', { data: { email, role: 'student' } })
+  expect(missing.status()).toBe(400)
+  const outside = await admin.post('/api/admin/users', {
+    data: { name, email: 'person@gmail.com', role: 'student' },
+  })
+  expect(outside.status()).toBe(400)
+  const existing = await admin.post('/api/admin/users', {
+    data: { name, email: FACULTY, role: 'student' },
+  })
+  expect(existing.status()).toBe(409)
 
-  await page.getByLabel('Search').fill(tag)
-  await expect(page).toHaveURL(new RegExp(`[?&]q=${tag}`))
-  const table = page.getByRole('table')
-  await expect(table.getByRole('row')).toHaveCount(2)
-  const row = table.getByRole('row', { name: new RegExp(name) })
-  await expect(row).toContainText(email)
-  await expect(row).toContainText('Civil Engineering')
-  await expect(row).toContainText('Never')
-  const role = page.getByRole('combobox', { name: `Role of ${name}` })
-  await expect(role).toHaveValue('student')
-  await role.selectOption('faculty')
-  await expect(page.getByText(`${name}: Faculty.`)).toBeVisible()
-  await expect(role).toHaveValue('faculty')
+  const created = await admin.post('/api/admin/users', {
+    data: { name, email, department: 'Civil Engineering', role: 'student' },
+  })
+  expect(created.ok()).toBe(true)
+  const { id } = await data<{ id: string }>(created)
 
-  // The role filter lives in the URL and narrows the same search.
-  await page.getByLabel('Role', { exact: true }).selectOption('student')
-  await expect(page).toHaveURL(/role=student/)
-  await expect(page.getByText('No accounts.')).toBeVisible()
-  await page.getByLabel('Role', { exact: true }).selectOption('faculty')
-  await expect(row).toBeVisible()
-  await page.reload()
-  await expect(page.getByLabel('Role', { exact: true })).toHaveValue('faculty')
-  await expect(page.getByRole('combobox', { name: `Role of ${name}` })).toHaveValue('faculty')
+  const faculty = await apiAs(FACULTY)
+  expect(
+    (await faculty.put(`/api/admin/users/${id}`, { data: { role: 'faculty' } })).status(),
+  ).toBe(403)
+  expect((await admin.put(`/api/admin/users/${id}`, { data: { role: 'faculty' } })).ok()).toBe(true)
 
   // An admin cannot change their own role.
-  await page.goto('/portal/roles?q=admin.elc%40thapar.edu')
-  await expect(page.getByRole('combobox', { name: 'Role of Test Admin' })).toBeDisabled()
+  const self = await data<{ user: { id: string } }>(await admin.get('/api/auth/me'))
+  const own = await admin.put(`/api/admin/users/${self.user.id}`, { data: { role: 'student' } })
+  expect(own.status()).toBe(409)
 
   // The new role applies at first sign-in.
   const person = await apiAs(email)
   const me = await data<{ user: { id: string; role: string } }>(await person.get('/api/auth/me'))
   expect(me.user.role).toBe('faculty')
 
+  await signIn(page, ADMIN)
   await page.goto('/portal/audit')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Audit log')
   const log = page.getByRole('region', { name: 'Audit log' })
   const added = log.getByRole('row').filter({ hasText: 'Account added' }).filter({ hasText: email })
-  await expect(added).toContainText('Account added')
   await expect(added).toContainText('Test Admin')
   await expect(
     log.getByRole('row').filter({ hasText: `${email}: student → faculty` }),
   ).toContainText('Role changed')
+})
+
+test('audit searches and pages across the complete history', async ({ page }) => {
+  const tag = unique()
+  const kind = `test.audit.${tag}`
+  const records = Array.from({ length: 101 }, (_, index) => {
+    const offset = index * 2
+    return `($${offset + 1}, 'usr_dev_admin', $203, 'cycle', $${offset + 2}, '2020-01-01')`
+  })
+  const values = Array.from({ length: 101 }, (_, index) => [
+    `${tag}-${String(index).padStart(3, '0')}`,
+    `record-${tag}-${index}`,
+  ]).flat()
+  try {
+    await sql(
+      `INSERT INTO audit_logs (id, actor_id, action, entity_type, entity_id, created_at) VALUES ${records.join(',')}`,
+      [...values, kind],
+    )
+    await signIn(page, ADMIN)
+    await page.goto(`/portal/audit?action=${kind}`)
+    await expect(page.getByText('1–100 of 101')).toBeVisible()
+    await page.getByRole('button', { name: 'Next' }).click()
+    await expect(page.getByText('101–101 of 101')).toBeVisible()
+    await expect(page.getByRole('table')).toContainText(`record-${tag}-0`)
+    await page.getByLabel('Search', { exact: true }).fill(`record-${tag}-0`)
+    await expect(page.getByText('1–1 of 1')).toBeVisible()
+    await expect(page.getByRole('table')).toContainText(`record-${tag}-0`)
+    const admin = await apiAs(ADMIN)
+    expect((await admin.get('/api/admin/audit?page=0')).status()).toBe(400)
+    expect((await (await apiAs(FACULTY)).get(`/api/admin/audit?action=${kind}`)).status()).toBe(403)
+  } finally {
+    await sql('DELETE FROM audit_logs WHERE action = $1', [kind])
+  }
 })
 
 test('the API restricts roles, cycles and the audit log to admins', async () => {
@@ -598,7 +611,9 @@ test('admins create and edit cycles', async ({ page }) => {
   const table = page.getByRole('table')
   const seeded = table.getByRole('row', { name: /Test Summer Internship/ })
   await expect(seeded).toContainText('Active')
-  await expect(seeded.getByRole('button', { name: 'Close Test Summer Internship' })).toBeEnabled()
+  await expect(
+    seeded.getByRole('button', { name: 'Close cycle Test Summer Internship' }),
+  ).toBeEnabled()
 
   await page.getByRole('button', { name: 'New cycle' }).click()
   const create = page.getByRole('dialog', { name: 'New cycle' })
@@ -646,7 +661,6 @@ test('people pages are responsive and accessible', async ({ page }) => {
     ['student profile', '/portal/students/usr_dev_student1', 'Applications'],
     ['faculty', '/portal/faculty?q=Test+Faculty', 'Test Faculty One'],
     ['faculty profile', '/portal/faculty/usr_dev_faculty1', 'Openings'],
-    ['roles', '/portal/roles?q=Test+Faculty', 'faculty.one@thapar.edu'],
     ['cycles', '/portal/cycles', 'Test Summer Internship'],
     ['audit', '/portal/audit', 'Actor'],
   ] as const) {

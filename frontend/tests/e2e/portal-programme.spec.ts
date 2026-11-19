@@ -99,6 +99,13 @@ test.describe('teams', () => {
     await page.reload()
     await expect(page.getByRole('row', { name: new RegExp(code) })).toHaveCount(1)
 
+    await page.setViewportSize({ width: 390, height: 844 })
+    const domainSelect = page.getByRole('combobox', { name: 'Domain' })
+    await expect(domainSelect).toHaveValue(`Lab ${code}`)
+    await domainSelect.selectOption('')
+    await expect(page).not.toHaveURL(/domain=/)
+    await page.setViewportSize({ width: 1440, height: 1000 })
+
     // A duplicate code is refused with the server's message inside the dialog.
     await page.getByRole('button', { name: 'New team' }).click()
     await create.getByLabel('Code').fill(code)

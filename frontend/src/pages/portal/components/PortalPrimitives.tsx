@@ -4,10 +4,9 @@ import { motion } from 'framer-motion'
 import { useSearchParams } from 'react-router-dom'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 
-/** An exact value revealed through a 180ms mask; optional tallies represent integer counts. */
-export function Readout({ value, tally = false }: { value: ReactNode; tally?: boolean }) {
+/** An exact value revealed through a 180ms mask. */
+export function Readout({ value }: { value: ReactNode }) {
   const key = typeof value === 'number' || typeof value === 'string' ? value : undefined
-  const count = typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null
   return (
     <span className="portal-readout">
       <span className="portal-readout-mask">
@@ -15,13 +14,6 @@ export function Readout({ value, tally = false }: { value: ReactNode; tally?: bo
           {value}
         </span>
       </span>
-      {tally && count !== null && (
-        <span className="portal-tally" data-bar={count > 12 || undefined} aria-hidden="true">
-          {Array.from({ length: Math.min(count, 12) }, (_, index) => (
-            <i key={index} />
-          ))}
-        </span>
-      )}
     </span>
   )
 }
@@ -94,7 +86,6 @@ export function FlowSchematic<T extends string>({
   onSelect: (id: T) => void
   label?: string
 }) {
-  const id = useId()
   return (
     <div className="portal-flow" role="group" aria-label={label}>
       {nodes.map((node, index) => (
@@ -109,23 +100,12 @@ export function FlowSchematic<T extends string>({
               <path d="M0 4H100" pathLength="1" />
             </svg>
           )}
-          <button
-            type="button"
-            aria-label={`Show ${node.label} stage`}
-            aria-describedby={`${id}-${index}`}
-            aria-pressed={active === node.id}
-            onClick={() => onSelect(node.id)}
-          >
-            <span className="portal-flow-index" aria-hidden="true">
-              {String(index + 1).padStart(2, '0')}
-            </span>
+          <button type="button" aria-pressed={active === node.id} onClick={() => onSelect(node.id)}>
             <span className="portal-flow-label">
               {node.tone && <ToneDot tone={node.tone} />}
               {node.label}
-            </span>
-            <span id={`${id}-${index}`}>
-              <Readout value={node.count} />
-            </span>
+            </span>{' '}
+            <Readout value={node.count} />
           </button>
         </div>
       ))}

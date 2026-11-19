@@ -86,3 +86,14 @@ export function ExportLink({ path, query }: { path: string; query: string }) {
 }
 
 export const verifyPath = (number: string) => `/verify/${encodeURIComponent(number)}`
+
+/** A certificate number in a ledger cell; a revoked number is struck through with a quiet note. */
+export function CertificateNumber({ number, status }: { number: string; status: string }) {
+  if (status !== 'revoked') return <span className="portal-certificate-number">{number}</span>
+  return (
+    <>
+      <s className="portal-certificate-number is-revoked">{number}</s>
+      <small className="portal-certificate-revoked">Revoked</small>
+    </>
+  )
+}

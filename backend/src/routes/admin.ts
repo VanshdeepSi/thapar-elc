@@ -1,5 +1,6 @@
 import {
   HttpError,
+  integer,
   audit,
   date,
   newId,
@@ -36,12 +37,14 @@ export async function dashboard(ctx: Context) {
       `SELECT role, count(*)::int AS count FROM users GROUP BY role`,
     ),
     await ctx.db.one<{
+      awaitingReview: number
       seatsTotal: number
       seatsOpen: number
       offersPending: number
       enrolled: number
     }>(
       `SELECT
+         (SELECT count(*)::int FROM projects WHERE status = 'submitted') AS "awaitingReview",
          (SELECT coalesce(sum(seats_total), 0)::int FROM projects
            WHERE cycle_id = $1 AND status = 'approved') AS "seatsTotal",
          (SELECT coalesce(sum(seats_open), 0)::int FROM projects
@@ -391,16 +394,69 @@ export async function updateUser(ctx: Context) {
 
 // --- Audit log and export ---------------------------------------------------
 
+const ACTIONS: Record<string, string> = {
+  'cycle.create': 'Cycle created',
+  'cycle.update': 'Cycle edited',
+  'cycle.activate': 'Cycle activated',
+  'cycle.deactivate': 'Cycle closed',
+  'project.approve': 'Opening approved',
+  'project.request_changes': 'Opening returned',
+  'project.reject': 'Opening rejected',
+  'user.create': 'Account added',
+  'user.role': 'Role changed',
+  'student.cgpa': 'CGPA changed',
+  'export.projects': 'Openings exported',
+}
+
 export async function auditLog(ctx: Context) {
-  return {
-    entries: await ctx.db.query(
-      `SELECT a.id, a.action, a.entity_type AS "entityType", a.entity_id AS "entityId",
-              a.details, a.created_at AS "createdAt", u.name AS "actorName",
-              u.email AS "actorEmail"
-         FROM audit_logs a JOIN users u ON u.id = a.actor_id
-        ORDER BY a.created_at DESC LIMIT 100`,
-    ),
+  const input = Object.fromEntries(ctx.url.searchParams)
+  const query = text(input, 'q', 'Search', { max: 100 }).toLowerCase()
+  const action = text(input, 'action', 'Action', { max: 100 })
+  const requested = integer({ page: Number(input.page ?? 1) }, 'page', 'Page', 1, 2_147_483_647)
+  const pageSize = 100
+  const conditions: string[] = []
+  const params: unknown[] = []
+  if (action) {
+    params.push(action)
+    conditions.push('a.action = $1')
   }
+  if (query) {
+    params.push('%' + query.replace(/[%_\\]/g, '\\$&') + '%')
+    const needle = '$' + params.length
+    const fields = [
+      'u.name',
+      'u.email',
+      'a.action',
+      'a.entity_type',
+      'a.entity_id',
+      'CAST(a.details AS TEXT)',
+      "coalesce(a.details ->> 'from', '—') || ' → ' || coalesce(a.details ->> 'to', '—')",
+      "(a.details ->> 'email') || ': ' || (a.details ->> 'from') || ' → ' || (a.details ->> 'to')",
+      "(a.details ->> 'email') || ': ' || (a.details ->> 'role')",
+    ]
+    const matches = fields.map((field) => `lower(${field}) LIKE ${needle} ESCAPE '\\'`)
+    params.push(Object.keys(ACTIONS).filter((key) => ACTIONS[key].toLowerCase().includes(query)))
+    matches.push(`a.action = ANY($${params.length})`)
+    conditions.push(`(${matches.join(' OR ')})`)
+  }
+  const source =
+    'FROM audit_logs a JOIN users u ON u.id = a.actor_id' +
+    (conditions.length ? ' WHERE ' + conditions.join(' AND ') : '')
+  const total =
+    (await ctx.db.one<{ total: number }>(`SELECT count(*)::int AS total ${source}`, params))
+      ?.total ?? 0
+  const page = Math.min(requested, Math.max(1, Math.ceil(total / pageSize)))
+  const entries = await ctx.db.query(
+    `SELECT a.id, a.action, a.entity_type AS "entityType", a.entity_id AS "entityId",
+            a.details, a.created_at AS "createdAt", u.name AS "actorName", u.email AS "actorEmail"
+       ${source} ORDER BY a.created_at DESC, a.id DESC LIMIT ${pageSize} OFFSET $${params.length + 1}`,
+    [...params, (page - 1) * pageSize],
+  )
+  const kinds = await ctx.db.query<{ action: string }>('SELECT DISTINCT action FROM audit_logs')
+  const actions = kinds
+    .map(({ action }) => ({ value: action, label: ACTIONS[action] ?? action }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+  return { entries, total, page, pageSize, actions }
 }
 
 function csvCell(value: unknown): string {

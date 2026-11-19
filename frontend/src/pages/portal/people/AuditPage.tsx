@@ -8,7 +8,7 @@ import {
   TableWrap,
   formatDateTime,
 } from '../components/PortalShell'
-import { SearchField, SelectFilter, countLabel, useFilters } from './shared'
+import { SearchField, SelectFilter, countLabel, directoryQuery, useFilters } from './shared'
 
 interface Entry {
   id: string
@@ -19,20 +19,6 @@ interface Entry {
   createdAt: string
   actorName: string
   actorEmail: string
-}
-
-const ACTIONS: Record<string, string> = {
-  'cycle.create': 'Cycle created',
-  'cycle.update': 'Cycle edited',
-  'cycle.activate': 'Cycle activated',
-  'cycle.deactivate': 'Cycle closed',
-  'project.approve': 'Opening approved',
-  'project.request_changes': 'Opening returned',
-  'project.reject': 'Opening rejected',
-  'user.create': 'Account added',
-  'user.role': 'Role changed',
-  'student.cgpa': 'CGPA changed',
-  'export.projects': 'Openings exported',
 }
 
 const shown = (value: unknown) => (value === null || value === undefined ? '—' : String(value))
@@ -52,32 +38,21 @@ function detail(entry: Entry) {
 }
 
 function Log() {
-  const { parameters } = useFilters()
-  const audit = useApi<{ entries: Entry[] }>('/api/admin/audit')
-  const entries = audit.data?.entries ?? []
-  const query = (parameters.get('q') ?? '').trim().toLocaleLowerCase()
-  const action = parameters.get('action') ?? ''
-  const visible = entries.filter((entry) => {
-    if (action && entry.action !== action) return false
-    if (!query) return true
-    return [
-      entry.actorName,
-      entry.actorEmail,
-      ACTIONS[entry.action] ?? entry.action,
-      entry.action,
-      entry.entityType,
-      entry.entityId,
-      detail(entry),
-    ].some((value) => value.toLocaleLowerCase().includes(query))
-  })
-  const actions = [...new Set(entries.map((entry) => entry.action))]
-    .sort((a, b) => (ACTIONS[a] ?? a).localeCompare(ACTIONS[b] ?? b))
-    .map((value) => ({ value, label: ACTIONS[value] ?? value }))
+  const { parameters, update } = useFilters()
+  const query = directoryQuery(parameters, ['q', 'action', 'page'])
+  const audit = useApi<{
+    entries: Entry[]
+    actions: { value: string; label: string }[]
+    total: number
+    page: number
+    pageSize: number
+  }>(`/api/admin/audit${query}`)
+  const visible = audit.data?.entries ?? []
+  const { total = 0, page = 1, pageSize = 100, actions = [] } = audit.data ?? {}
+  const start = (page - 1) * pageSize
+  const labels = new Map(actions.map((option) => [option.value, option.label]))
   return (
-    <PortalShell
-      title="Audit log"
-      meta={audit.data && countLabel(visible.length, 'entry', 'entries')}
-    >
+    <PortalShell title="Audit log" meta={audit.data && countLabel(total, 'entry', 'entries')}>
       <div className="portal-toolbar">
         <SearchField label="Search" />
         <SelectFilter label="Action" parameter="action" all="All actions" options={actions} />
@@ -93,16 +68,37 @@ function Log() {
                 {
                   label: 'Actors',
                   value: new Set(visible.map((entry) => entry.actorEmail)).size,
-                  tally: true,
                 },
                 {
                   label: 'Actions',
                   value: new Set(visible.map((entry) => entry.action)).size,
-                  tally: true,
                 },
               ]}
             />
-            <Section title="Event ledger">
+            <Section
+              title="Event ledger"
+              meta={`${start + 1}–${start + visible.length} of ${total}`}
+              actions={
+                total > pageSize && (
+                  <>
+                    <button
+                      className="portal-button is-small"
+                      disabled={page === 1}
+                      onClick={() => update({ page: String(page - 1) })}
+                    >
+                      Previous
+                    </button>
+                    <button
+                      className="portal-button is-small"
+                      disabled={start + visible.length >= total}
+                      onClick={() => update({ page: String(page + 1) })}
+                    >
+                      Next
+                    </button>
+                  </>
+                )
+              }
+            >
               <div className="people-ledger people-audit-ledger">
                 <TableWrap label="Audit log">
                   <table className="portal-table">
@@ -128,7 +124,7 @@ function Log() {
                             <small>{entry.actorEmail}</small>
                           </td>
                           <td>
-                            <strong>{ACTIONS[entry.action] ?? entry.action}</strong>
+                            <strong>{labels.get(entry.action) ?? entry.action}</strong>
                             <small>{entry.action}</small>
                           </td>
                           <td>

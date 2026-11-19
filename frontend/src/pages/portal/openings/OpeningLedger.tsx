@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Link } from 'react-router-dom'
+import OpeningListLink from './OpeningListLink'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 import { StatusBadge, TableWrap, formatDate } from '../components/PortalShell'
 import { KIND_LABEL, type Opening } from './types'
@@ -65,8 +65,13 @@ export default function OpeningLedger({
                         {opening.projectNumber && (
                           <span className="openings-record-code">{opening.projectNumber}</span>
                         )}
-                        <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
+                        <OpeningListLink to={`/portal/openings/${opening.id}`}>
+                          {opening.title}
+                        </OpeningListLink>
                         <small>{opening.leadMentorName}</small>
+                        <span className="openings-mobile-status">
+                          <StatusBadge status={opening.status} />
+                        </span>
                       </th>
                       <td>
                         {KIND_LABEL[opening.kind]}
@@ -89,7 +94,7 @@ export default function OpeningLedger({
                           aria-label={`Preview ${opening.title}`}
                           onClick={() => onPreview(opening.id)}
                         >
-                          Preview <span aria-hidden="true">↗</span>
+                          Preview
                         </button>
                       </td>
                     </motion.tr>

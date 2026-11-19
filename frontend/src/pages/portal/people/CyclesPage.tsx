@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useContext, useId, useState } from 'react'
 import type { FormEvent } from 'react'
 import useApi from '../../../hooks/useApi'
 import { api, type Cycle } from '../../../utils/api'
@@ -15,6 +15,7 @@ import {
   formatDate,
   useAction,
 } from '../components/PortalShell'
+import { PortalPageContext } from '../components/PortalContext'
 import { countLabel } from './shared'
 
 type CycleRow = Cycle & { isActive: boolean; proposalCount: number }
@@ -117,24 +118,62 @@ function CycleForm({ cycle, onSaved }: { cycle?: CycleRow; onSaved: (text: strin
   )
 }
 
+function CycleDates({ cycle, today }: { cycle: CycleRow; today: string }) {
+  const dates = [
+    { label: 'Proposal deadline', date: cycle.facultyProposalsDeadline },
+    { label: 'Enrolment deadline', date: cycle.studentEnrolmentDeadline },
+    { label: 'Start', date: cycle.startDate },
+    { label: 'End', date: cycle.endDate },
+  ]
+    .filter((item): item is { label: string; date: string } => Boolean(item.date))
+    .sort((a, b) => a.date.localeCompare(b.date))
+  const next = cycle.isActive && dates.find((item) => item.date >= today)?.date
+  return (
+    <dl className="people-cycle-dates">
+      {dates.map(({ label, date }) => (
+        <div key={label} data-next={date === next || undefined}>
+          <dt>{label}</dt>
+          <dd>
+            <time dateTime={date}>{formatDate(date)}</time>
+            {date === next && <small>Next milestone</small>}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}
+
 function Cycles() {
   const cycles = useApi<{ cycles: CycleRow[] }>('/api/admin/cycles')
+  const workspace = useContext(PortalPageContext)
   const action = useAction(cycles.reload)
+  const [changing, setChanging] = useState<CycleRow | null>(null)
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date())
   // 'new' opens the create form; a cycle opens its edit form.
   const [editing, setEditing] = useState<CycleRow | 'new' | null>(null)
   const [saved, setSaved] = useState<{ tone: 'success'; text: string } | null>(null)
   const rows = cycles.data?.cycles ?? []
   const active = rows.find((cycle) => cycle.isActive)
 
-  function setActive(cycle: CycleRow, active: boolean) {
+  async function setActive(cycle: CycleRow) {
+    const active = !cycle.isActive
     setSaved(null)
-    void action.run(
+    const saved = await action.run(
       () =>
         api(`/api/admin/cycles/${cycle.id}/${active ? 'activate' : 'deactivate'}`, {
           method: 'POST',
         }),
       `${cycle.name}: ${active ? 'active' : 'closed'}.`,
     )
+    if (saved) {
+      setChanging(null)
+      workspace?.refreshWorkspace()
+    }
   }
 
   return (
@@ -160,8 +199,8 @@ function Cycles() {
           <>
             <Stats
               items={[
-                { label: 'Cycles', value: rows.length, tally: true },
-                { label: 'Active', value: active ? 1 : 0, tally: true, tone: 'ok' },
+                { label: 'Cycles', value: rows.length },
+                { label: 'Active', value: active ? 1 : 0, tone: 'ok' },
                 {
                   label: 'Openings',
                   value: rows.reduce((total, cycle) => total + cycle.proposalCount, 0),
@@ -179,40 +218,7 @@ function Cycles() {
                         label={cycle.isActive ? 'Active' : 'Inactive'}
                       />
                     </div>
-                    <dl className="people-cycle-dates">
-                      <div>
-                        <dt>Start</dt>
-                        <dd>
-                          <time dateTime={cycle.startDate}>{formatDate(cycle.startDate)}</time>
-                        </dd>
-                      </div>
-                      <div>
-                        <dt>End</dt>
-                        <dd>
-                          <time dateTime={cycle.endDate}>{formatDate(cycle.endDate)}</time>
-                        </dd>
-                      </div>
-                      {cycle.facultyProposalsDeadline && (
-                        <div>
-                          <dt>Proposal deadline</dt>
-                          <dd>
-                            <time dateTime={cycle.facultyProposalsDeadline}>
-                              {formatDate(cycle.facultyProposalsDeadline)}
-                            </time>
-                          </dd>
-                        </div>
-                      )}
-                      {cycle.studentEnrolmentDeadline && (
-                        <div>
-                          <dt>Enrolment deadline</dt>
-                          <dd>
-                            <time dateTime={cycle.studentEnrolmentDeadline}>
-                              {formatDate(cycle.studentEnrolmentDeadline)}
-                            </time>
-                          </dd>
-                        </div>
-                      )}
-                    </dl>
+                    <CycleDates cycle={cycle} today={today} />
                   </li>
                 ))}
               </ol>
@@ -255,10 +261,13 @@ function Cycles() {
                               type="button"
                               className="portal-button is-small"
                               disabled={action.busy}
-                              aria-label={`${cycle.isActive ? 'Close' : 'Activate'} ${cycle.name}`}
-                              onClick={() => setActive(cycle, !cycle.isActive)}
+                              aria-label={`${cycle.isActive ? 'Close cycle' : 'Activate'} ${cycle.name}`}
+                              onClick={() => {
+                                action.clear()
+                                setChanging(cycle)
+                              }}
                             >
-                              {cycle.isActive ? 'Close' : 'Activate'}
+                              {cycle.isActive ? 'Close cycle' : 'Activate'}
                             </button>
                             <button
                               type="button"
@@ -280,6 +289,37 @@ function Cycles() {
         )}
       </Loadable>
       <Dialog
+        title={changing?.isActive ? 'Close cycle' : 'Activate cycle'}
+        open={Boolean(changing)}
+        onClose={() => setChanging(null)}
+      >
+        {changing && (
+          <>
+            <h3>{changing.name}</h3>
+            <p className="portal-prose">
+              {changing.isActive
+                ? 'Closing this cycle stops new openings and proposal submissions. There will be no active cycle.'
+                : active
+                  ? `Activating this cycle closes ${active.name} to new openings and proposal submissions.`
+                  : 'New proposals will use this cycle and its deadlines.'}
+            </p>
+            <ActionMessage message={action.message?.tone === 'error' ? action.message : null} />
+            <div className="portal-actions">
+              <button className="portal-button" onClick={() => setChanging(null)}>
+                Cancel
+              </button>
+              <button
+                className="portal-button is-primary"
+                disabled={action.busy}
+                onClick={() => setActive(changing)}
+              >
+                {changing.isActive ? 'Confirm closure' : 'Confirm activation'}
+              </button>
+            </div>
+          </>
+        )}
+      </Dialog>
+      <Dialog
         title={editing === 'new' || !editing ? 'New cycle' : `Edit ${editing.name}`}
         open={editing !== null}
         onClose={() => setEditing(null)}
@@ -291,6 +331,7 @@ function Cycles() {
             action.clear()
             setSaved({ tone: 'success', text })
             cycles.reload()
+            workspace?.refreshWorkspace()
           }}
         />
       </Dialog>

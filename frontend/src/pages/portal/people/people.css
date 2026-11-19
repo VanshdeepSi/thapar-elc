@@ -310,3 +310,20 @@
     }
   }
 }
+
+.portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+  .people-cycle-ledger .portal-table {
+    table-layout: auto;
+  }
+  .people-cycle-ledger td:nth-child(n + 3):nth-child(-n + 6),
+  .people-cycle-dates time {
+    white-space: nowrap;
+  }
+  .people-cycle-dates [data-next] {
+    background: var(--p-wait-soft);
+  }
+  .people-cycle-dates small {
+    display: block;
+    color: var(--p-wait);
+  }
+}

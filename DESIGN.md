@@ -144,12 +144,20 @@ Import primitives from `components/PortalShell`: existing names and props remain
 
 - `PortalShell` supplies the sheet number and section from the canonical navigation order; its
   optional `cycle={{ name, status }}` must use existing page data, never a new shell request.
-- `Stats` is a continuous navy readout strip. Items may add `tally` (integer marks, capped at 12)
-  and `tone: 'wait'`. `Readout` reveals the exact value through a mask; it never counts fake values.
+- `Stats` renders separate paper readout tiles: an uppercase note-face label and one exact value.
+  `tone` adds a dot beside the label and colours the value; never add dividers, accent bars or
+  tally marks. `Readout` reveals the exact value through a mask; it never counts fake values.
+- A revoked certificate number uses `CertificateNumber` (struck through, with a small red
+  "Revoked" note beneath), never an inline badge beside the number.
 - `TableWrap` is a ruled, keyboard-scrollable ledger. Row numbers occupy the first cell's gutter
   without changing cell indexes or accessible text; use `numbered={false}` when a module supplies
   its own positions. Hover/focus adds a red datum. Call `ackFlash(rowElement)` only after a confirmed
   save, or set `data-ack="saved"` briefly, for a 320ms green acknowledgement.
+- Dense staff ledgers (the dashboard pipeline) stay tables, not cards: no empty Actions column
+  (actions share the outcome cell), omit a column whose value is identical on every row, keep
+  secondary dates on the badge's line, and on wide screens let the page scroll with a sticky
+  header instead of clipping rows. A row click or its `Details` button opens the record in a `Sheet`;
+  rows needing staff action are tinted with `data-ready` and have their own URL filter.
 - `Tabs`/`useTab` keep link-based URL views and a red datum. `Segmented({ label, parameter, options })`
   is a URL filter with a sliding navy field, `aria-pressed` buttons and optional counts. Its first
   option is the default; other search parameters survive.
@@ -162,7 +170,7 @@ Import primitives from `components/PortalShell`: existing names and props remain
   API succeeds. `PortalLayout` owns the provider and one `Toaster` live region. Hover/focus pauses
   dismissal; errors remain inline. Do not mount another toaster in a module.
 - `FlowSchematic({ nodes, active, onSelect, label? })` accepts `{ id, label, count }` nodes and
-  buttons named `Show <label> stage`. Use the same URL filter as `Segmented`; derive every count
+  buttons named by the visible stage label and count. Use the same URL filter as `Segmented` and derive every count
   from actual records. Connectors draw once on mount and do not replay when selection changes.
 
 Motion is 140–240ms (connectors 400ms), disabled by the reduced-motion hook and CSS kill switch.
@@ -172,6 +180,14 @@ field, and [React Bits Animated Content](https://reactbits.dev/animations/animat
 short transform/opacity acquisition and cleanup. Only interaction ideas were reimplemented with
 existing Motion/CSS; no source or dependencies were copied (21st's licence was unspecified;
 React Bits source is MIT plus Commons Clause).
+
+### Staff decisions and narrow screens
+
+Show a record’s name, status and primary action together on phones. Move secondary facts into the preview or applicant sheet and preserve the originating list filters. Counts in the navigation and review queue share their scope. Keep zero counts neutral and name the scope beside the queue. Confirm actions that close a cycle or send a time-limited offer with the affected record and consequence visible.
+
+Keep **Save draft** in reach while scrolling, with links from the draft summary to missing required fields. On narrow screens, use a select for long domain names, a day agenda for the timetable and a disclosure for secondary page context. Dates in the cycle ledger stay on one line. Order milestones chronologically and identify the next one in text.
+
+Allow unbroken record titles to wrap beside the dialog’s Close button. Verify the opened dialog’s own scroll width and keyboard focus on a small screen. Its native focus handling can scroll horizontally even when the page behind it fits.
 
 ## Reviewing and evolving the UI
 

@@ -6,10 +6,10 @@ import {
   RequireRole,
   Section,
   Stats,
-  StatusBadge,
   TableWrap,
   cgpaLabel,
 } from '../components/PortalShell'
+import { CertificateNumber } from '../records/shared'
 import { SearchField, SelectFilter, countLabel, directoryQuery, useFilters } from './shared'
 
 interface StudentRow {
@@ -53,16 +53,14 @@ function Directory() {
           <>
             <Stats
               items={[
-                { label: 'Students in view', value: students.length, tally: true },
+                { label: 'Students in view', value: students.length },
                 {
                   label: 'With opening',
                   value: students.filter((student) => student.opening).length,
-                  tally: true,
                 },
                 {
                   label: 'With certificate',
                   value: students.filter((student) => student.certificate).length,
-                  tally: true,
                 },
               ]}
             />
@@ -109,12 +107,10 @@ function Directory() {
                           </td>
                           <td>
                             {student.certificate ? (
-                              <>
-                                {student.certificate.number}{' '}
-                                {student.certificate.status === 'revoked' && (
-                                  <StatusBadge status="revoked" />
-                                )}
-                              </>
+                              <CertificateNumber
+                                number={student.certificate.number}
+                                status={student.certificate.status}
+                              />
                             ) : (
                               '—'
                             )}

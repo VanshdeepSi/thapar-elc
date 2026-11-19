@@ -29,7 +29,6 @@ const StudentsPage = lazy(() => import('../pages/portal/people/StudentsPage'))
 const StudentPage = lazy(() => import('../pages/portal/people/StudentPage'))
 const FacultyPage = lazy(() => import('../pages/portal/people/FacultyPage'))
 const FacultyMemberPage = lazy(() => import('../pages/portal/people/FacultyMemberPage'))
-const RolesPage = lazy(() => import('../pages/portal/people/RolesPage'))
 const CyclesPage = lazy(() => import('../pages/portal/people/CyclesPage'))
 const AuditPage = lazy(() => import('../pages/portal/people/AuditPage'))
 const TeamsPage = lazy(() => import('../pages/portal/programme/TeamsPage'))
@@ -96,7 +95,6 @@ export default function App() {
         <Route path="faculty" element={<FacultyPage />} />
         <Route path="faculty/:id" element={<FacultyMemberPage />} />
         <Route path="profile" element={<OwnProfile />} />
-        <Route path="roles" element={<RolesPage />} />
         <Route path="cycles" element={<CyclesPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="teams" element={<TeamsPage />} />

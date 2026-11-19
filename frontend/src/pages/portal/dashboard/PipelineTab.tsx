@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { FormEvent, ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import useApi from '../../../hooks/useApi'
 import { useSession } from '../../../hooks/useSession'
@@ -11,6 +11,7 @@ import {
   Loadable,
   Section,
   Segmented,
+  Sheet,
   StatusBadge,
   TableWrap,
   formatDate,
@@ -42,15 +43,25 @@ interface PipelineRow {
   certificate: { id: string; number: string; status: string; issueDate: string } | null
 }
 
-const STAGES = ['all', 'applied', 'enrolled', 'certified'] as const
+const STAGES = ['all', 'applied', 'offered', 'enrolled', 'ready', 'certified'] as const
 type Stage = (typeof STAGES)[number]
 
 const isCertified = (row: PipelineRow) => row.certificate?.status === 'confirmed'
 const isOpenApplication = (row: PipelineRow) =>
   row.status !== 'enrolled' && row.status !== 'declined' && row.status !== 'closed'
 
-function inStage(row: PipelineRow, stage: Stage) {
-  if (stage === 'applied') return isOpenApplication(row)
+/** Enrolled, uncertified, both documents filed and the caller may issue the certificate. */
+const isReady = (row: PipelineRow) =>
+  row.canCertify &&
+  row.status === 'enrolled' &&
+  !isCertified(row) &&
+  Boolean(row.deliverables?.posterUrl && row.deliverables.reportUrl)
+
+function inStage(row: PipelineRow, stage: Stage, student: boolean) {
+  if (stage === 'applied')
+    return student ? isOpenApplication(row) : ['submitted', 'slot_booked'].includes(row.status)
+  if (stage === 'offered') return row.status === 'offered' && row.offer?.status === 'pending'
+  if (stage === 'ready') return isReady(row)
   if (stage === 'enrolled') return row.status === 'enrolled' && !isCertified(row)
   if (stage === 'certified') return isCertified(row)
   return true
@@ -87,6 +98,100 @@ function DeliverableLinks({ row, subject }: { row: PipelineRow; subject: string 
         ),
       )}
     </>
+  )
+}
+
+function StageDate({ row }: { row: PipelineRow }) {
+  if (row.status === 'offered' && row.offer?.status === 'pending')
+    return <small>Expires {formatDateTime(row.offer.expiresAt)}</small>
+  return <small>Applied {formatDate(row.appliedAt)}</small>
+}
+
+function CertificateCell({ row }: { row: PipelineRow }) {
+  if (!row.certificate) return <span className="pipeline-none">—</span>
+  return (
+    <span className="pipeline-certificate">
+      <Link
+        to={verifyPath(row.certificate.number)}
+        className={row.certificate.status === 'revoked' ? 'is-revoked' : undefined}
+      >
+        {row.certificate.number}
+      </Link>
+      {row.certificate.status === 'revoked' ? (
+        <small className="portal-certificate-revoked">Revoked</small>
+      ) : (
+        <small>Issued {formatDate(row.certificate.issueDate)}</small>
+      )}
+    </span>
+  )
+}
+
+/** The full application record, opened from any row. */
+function PipelineRecord({
+  row,
+  isStudent,
+  actions,
+}: {
+  row: PipelineRow
+  isStudent: boolean
+  actions: ReactNode
+}) {
+  return (
+    <div className="pipeline-record">
+      <dl className="portal-facts">
+        <div className="is-wide">
+          <dt>Opening</dt>
+          <dd>
+            <Link to={`/portal/openings/${row.opening.id}`}>{row.opening.title}</Link>
+            <small>
+              {[row.opening.number, row.opening.department, row.opening.kind]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+          </dd>
+        </div>
+        {!isStudent && (
+          <div>
+            <dt>Applicant</dt>
+            <dd>
+              <Link to={`/portal/students/${row.applicant.id}`}>{row.applicant.name}</Link>
+              {row.applicant.department && <small>{row.applicant.department}</small>}
+            </dd>
+          </div>
+        )}
+        <div>
+          <dt>Mentor</dt>
+          <dd>{row.mentor.name}</dd>
+        </div>
+        <div>
+          <dt>Stage</dt>
+          <dd>
+            <StatusBadge
+              status={row.status}
+              label={row.status === 'submitted' ? 'Applied' : undefined}
+            />
+            <StageDate row={row} />
+          </dd>
+        </div>
+        <div>
+          <dt>Deliverables</dt>
+          <dd>
+            <DeliverableLinks
+              row={row}
+              subject={isStudent ? row.opening.title : row.applicant.name}
+            />
+            {row.deliverables && <small>Updated {formatDate(row.deliverables.updatedAt)}</small>}
+          </dd>
+        </div>
+        <div>
+          <dt>Certificate</dt>
+          <dd>
+            <CertificateCell row={row} />
+          </dd>
+        </div>
+      </dl>
+      {actions && <div className="pipeline-record-actions">{actions}</div>}
+    </div>
   )
 }
 
@@ -195,14 +300,21 @@ export default function PipelineTab() {
   const [dialog, setDialog] = useState<{ kind: 'deliverables' | 'certify'; id: string } | null>(
     null,
   )
+  const [detailId, setDetailId] = useState<string | null>(null)
   if (!user) return null
 
   const isStudent = user.role === 'student'
   const rows = pipeline.data?.rows ?? []
-  const stage = STAGES.find((id) => id === requested) ?? 'all'
-  const shown = rows.filter((row) => inStage(row, stage))
-  const count = (id: Stage) => rows.filter((row) => inStage(row, id)).length
+  const stage =
+    STAGES.find((id) => id === requested && (!isStudent || (id !== 'ready' && id !== 'offered'))) ??
+    'all'
+  const shown = rows.filter((row) => inStage(row, stage, isStudent))
+  const count = (id: Stage) => rows.filter((row) => inStage(row, id, isStudent)).length
   const open = dialog ? rows.find((row) => row.id === dialog.id) : undefined
+  const detail = detailId ? rows.find((row) => row.id === detailId) : undefined
+  // A single-mentor ledger repeats one name on every row; the sheet still shows it.
+  const showMentor = isStudent || new Set(shown.map((row) => row.mentor.id)).size > 1
+  const subjectOf = (row: PipelineRow) => (isStudent ? row.opening.title : row.applicant.name)
   const close = () => setDialog(null)
   const saved = () => {
     toast(dialog?.kind === 'certify' ? 'Certificate issued.' : 'Deliverables saved.')
@@ -253,13 +365,7 @@ export default function PipelineTab() {
           Edit deliverables
         </button>
       )
-    if (
-      row.canCertify &&
-      row.status === 'enrolled' &&
-      !isCertified(row) &&
-      row.deliverables?.posterUrl &&
-      row.deliverables.reportUrl
-    )
+    if (isReady(row))
       return (
         <button
           type="button"
@@ -279,14 +385,14 @@ export default function PipelineTab() {
         <DashboardReadouts
           loading={pipeline.loading}
           items={[
-            { label: 'Applications', value: rows.length, tally: true },
-            { label: 'In screening', value: count('applied'), tally: true, tone: 'wait' },
+            { label: 'Applications', value: rows.length },
+            { label: 'In screening', value: count('applied'), tone: 'wait' },
             {
               label: 'Enrolled',
               value: rows.filter((row) => row.status === 'enrolled').length,
               tone: 'ok',
             },
-            { label: 'Certified', value: count('certified'), tally: true, tone: 'ok' },
+            { label: 'Certified', value: count('certified'), tone: 'ok' },
           ]}
         />
       )}
@@ -300,8 +406,8 @@ export default function PipelineTab() {
       {!isStudent && !pipeline.loading && !pipeline.error && (
         <FlowSchematic<Stage>
           nodes={[
-            { id: 'all', label: 'Applied', count: rows.length },
-            { id: 'applied', label: 'Screening', count: count('applied'), tone: 'wait' },
+            { id: 'all', label: 'All applications', count: rows.length },
+            { id: 'applied', label: 'Needs screening', count: count('applied'), tone: 'wait' },
             { id: 'enrolled', label: 'Enrolled', count: count('enrolled'), tone: 'ok' },
             { id: 'certified', label: 'Certified', count: count('certified'), tone: 'ok' },
           ]}
@@ -318,8 +424,24 @@ export default function PipelineTab() {
             parameter="stage"
             options={[
               { id: 'all', label: 'All' },
-              { id: 'applied', label: 'In screening', tone: 'wait' },
+              {
+                id: 'applied',
+                label: isStudent ? 'In screening' : 'Needs screening',
+                tone: 'wait',
+              },
+              ...(!isStudent
+                ? [
+                    {
+                      id: 'offered' as const,
+                      label: 'Awaiting student response',
+                      tone: 'wait' as const,
+                    },
+                  ]
+                : []),
               { id: 'enrolled', label: 'Enrolled', tone: 'ok' },
+              ...(isStudent
+                ? []
+                : [{ id: 'ready' as const, label: 'Ready to certify', tone: 'wait' as const }]),
               { id: 'certified', label: 'Certified', tone: 'ok' },
             ]}
           />
@@ -328,24 +450,72 @@ export default function PipelineTab() {
         <ActionMessage message={action.message} />
         <Loadable loading={pipeline.loading} error={pipeline.error} onRetry={pipeline.reload}>
           {shown.length === 0 ? (
-            <p className="portal-empty">No applications.</p>
+            <div className="portal-empty">
+              {!isStudent && stage !== 'all' ? (
+                <>
+                  <p>
+                    {
+                      {
+                        applied: 'No applications need screening.',
+                        offered: 'No offers awaiting student response.',
+                        enrolled: 'No enrolled applications.',
+                        ready: 'No applications ready to certify.',
+                        certified: 'No certified applications.',
+                      }[stage]
+                    }
+                  </p>
+                  <button
+                    type="button"
+                    className="portal-button is-small"
+                    onClick={() => setStage('')}
+                  >
+                    Show all
+                  </button>
+                </>
+              ) : (
+                'No applications.'
+              )}
+            </div>
           ) : (
             <TableWrap label="Pipeline">
               <table className="portal-table">
                 <thead>
                   <tr>
-                    <th scope="col">Opening</th>
-                    {!isStudent && <th scope="col">Applicant</th>}
-                    <th scope="col">Mentor</th>
-                    <th scope="col">Stage 1</th>
-                    <th scope="col">Deliverables</th>
-                    <th scope="col">Certificate</th>
-                    <th scope="col">Actions</th>
+                    <th scope="col" className="is-opening">
+                      Opening
+                    </th>
+                    {!isStudent && (
+                      <th scope="col" className="is-person">
+                        Applicant
+                      </th>
+                    )}
+                    {showMentor && (
+                      <th scope="col" className="is-person">
+                        Mentor
+                      </th>
+                    )}
+                    <th scope="col" className="is-stage">
+                      Stage
+                    </th>
+                    <th scope="col" className="is-deliverables">
+                      Deliverables
+                    </th>
+                    <th scope="col" className="is-outcome">
+                      Outcome
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   {shown.map((row) => (
-                    <tr key={row.id}>
+                    <tr
+                      key={row.id}
+                      data-ready={(!isStudent && isReady(row)) || undefined}
+                      onClick={(event) => {
+                        // Links and buttons keep their own behaviour; the rest of the row opens the record.
+                        if ((event.target as HTMLElement).closest('a, button')) return
+                        setDetailId(row.id)
+                      }}
+                    >
                       <th scope="row">
                         <Link to={`/portal/openings/${row.opening.id}`}>{row.opening.title}</Link>
                         <small>
@@ -360,43 +530,30 @@ export default function PipelineTab() {
                           {row.applicant.department && <small>{row.applicant.department}</small>}
                         </td>
                       )}
-                      <td>{row.mentor.name}</td>
+                      {showMentor && <td>{row.mentor.name}</td>}
                       <td>
-                        <StatusBadge
-                          status={row.status}
-                          label={row.status === 'submitted' ? 'Applied' : undefined}
-                        />
-                        {row.status === 'offered' && row.offer?.status === 'pending' ? (
-                          <small>Expires {formatDateTime(row.offer.expiresAt)}</small>
-                        ) : (
-                          <small>Applied {formatDate(row.appliedAt)}</small>
-                        )}
+                        <span className="pipeline-stage">
+                          <StatusBadge
+                            status={row.status}
+                            label={row.status === 'submitted' ? 'Applied' : undefined}
+                          />
+                          <StageDate row={row} />
+                        </span>
                       </td>
                       <td>
-                        <DeliverableLinks
-                          row={row}
-                          subject={isStudent ? row.opening.title : row.applicant.name}
-                        />
+                        <DeliverableLinks row={row} subject={subjectOf(row)} />
                       </td>
-                      <td>
-                        {row.certificate ? (
-                          <>
-                            <Link to={verifyPath(row.certificate.number)}>
-                              {row.certificate.number}
-                            </Link>
-                            <small>
-                              {row.certificate.status === 'revoked' ? (
-                                <StatusBadge status="revoked" />
-                              ) : (
-                                `Issued ${formatDate(row.certificate.issueDate)}`
-                              )}
-                            </small>
-                          </>
-                        ) : (
-                          '—'
-                        )}
+                      <td className="is-actions">
+                        {actions(row) ?? <CertificateCell row={row} />}
+                        <button
+                          type="button"
+                          className="pipeline-details"
+                          aria-label={`Details for ${subjectOf(row)}`}
+                          onClick={() => setDetailId(row.id)}
+                        >
+                          Details
+                        </button>
                       </td>
-                      <td className="is-actions">{actions(row)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -405,6 +562,13 @@ export default function PipelineTab() {
           )}
         </Loadable>
       </Section>
+      <Sheet
+        title={detail ? subjectOf(detail) : 'Application'}
+        open={Boolean(detail) && !open}
+        onClose={() => setDetailId(null)}
+      >
+        {detail && <PipelineRecord row={detail} isStudent={isStudent} actions={actions(detail)} />}
+      </Sheet>
       <Dialog
         title={dialog?.kind === 'certify' ? 'Certify' : 'Deliverables'}
         open={Boolean(open)}

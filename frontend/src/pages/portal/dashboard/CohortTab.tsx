@@ -43,16 +43,14 @@ export default function CohortTab() {
         <DashboardReadouts
           loading={cohort.loading}
           items={[
-            { label: 'Enrolled', value: shown.length, tally: true },
+            { label: 'Enrolled', value: shown.length },
             {
               label: 'Openings',
               value: new Set(shown.map((row) => row.openingId)).size,
-              tally: true,
             },
             {
               label: 'Certified',
               value: shown.filter((row) => row.certificateStatus === 'confirmed').length,
-              tally: true,
               tone: 'ok',
             },
             {

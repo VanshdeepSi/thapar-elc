@@ -40,6 +40,7 @@ const MEETING_FILTERS = [
 ] as const
 
 function TimetableSection({ admin }: { admin: boolean }) {
+  const [showWeek, setShowWeek] = useState(false)
   const week = useApi<Timetable>('/api/timetable')
   const [editing, setEditing] = useState<TimetableBlock | 'new' | null>(null)
   const { toast } = useToast()
@@ -57,7 +58,7 @@ function TimetableSection({ admin }: { admin: boolean }) {
         <DashboardReadouts
           loading={week.loading}
           items={[
-            { label: 'Weekly blocks', value: blocks.length, tally: true },
+            { label: 'Weekly blocks', value: blocks.length },
             {
               label: 'Scheduled hours',
               value: hoursLabel(
@@ -71,12 +72,10 @@ function TimetableSection({ admin }: { admin: boolean }) {
               label: 'Mentors',
               value: new Set(blocks.flatMap((block) => (block.mentorId ? [block.mentorId] : [])))
                 .size,
-              tally: true,
             },
             {
               label: 'Active days',
               value: new Set(blocks.map((block) => block.weekday)).size,
-              tally: true,
             },
           ]}
         />
@@ -104,7 +103,64 @@ function TimetableSection({ admin }: { admin: boolean }) {
             <p className="portal-empty">No timetable blocks.</p>
           ) : (
             <>
-              {staff && <WeekGrid blocks={blocks} />}
+              {staff && (
+                <>
+                  <div className="dashboard-phone-agenda">
+                    <button
+                      type="button"
+                      className="portal-button is-small"
+                      aria-expanded={showWeek}
+                      aria-controls="staff-week"
+                      onClick={() => setShowWeek(!showWeek)}
+                    >
+                      {showWeek ? 'Show day agenda' : 'Show weekly grid'}
+                    </button>
+                    {!showWeek &&
+                      WEEKDAYS.map((day, index) => {
+                        const sessions = blocks
+                          .filter((block) => block.weekday === index + 1)
+                          .sort((a, b) => a.startTime.localeCompare(b.startTime))
+                        return sessions.length ? (
+                          <section key={day} className="dashboard-agenda-day">
+                            <h3>{day}</h3>
+                            <ul>
+                              {sessions.map((block) => (
+                                <li key={block.id}>
+                                  <span>
+                                    {formatTime(block.startTime)} – {formatTime(block.endTime)}
+                                  </span>
+                                  <strong>{block.title}</strong>
+                                  <span>
+                                    {[block.location, block.mentorName, block.cohort]
+                                      .filter(Boolean)
+                                      .join(' · ')}
+                                  </span>
+                                  {admin && (
+                                    <button
+                                      type="button"
+                                      className="portal-button is-small"
+                                      aria-label={`Edit ${block.title}`}
+                                      onClick={() => setEditing(block)}
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </section>
+                        ) : null
+                      })}
+                  </div>
+                  <div
+                    id="staff-week"
+                    className="dashboard-staff-week"
+                    data-visible={showWeek || undefined}
+                  >
+                    <WeekGrid blocks={blocks} />
+                  </div>
+                </>
+              )}
               <TableWrap label="Timetable">
                 <table className="portal-table">
                   <thead>
@@ -356,8 +412,22 @@ export default function ScheduleTab() {
   if (!user) return null
   return (
     <>
-      <TimetableSection admin={user.role === 'admin'} />
-      <MeetingsSection role={user.role} />
+      {user.role !== 'student' && (
+        <nav className="dashboard-schedule-jumps" aria-label="Schedule sections">
+          <a className="portal-button" href="#schedule-meetings">
+            Meetings
+          </a>
+          <a className="portal-button" href="#schedule-timetable">
+            Timetable
+          </a>
+        </nav>
+      )}
+      <div id="schedule-timetable">
+        <TimetableSection admin={user.role === 'admin'} />
+      </div>
+      <div id="schedule-meetings">
+        <MeetingsSection role={user.role} />
+      </div>
     </>
   )
 }

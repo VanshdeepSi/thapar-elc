@@ -17,6 +17,7 @@ import {
   formatDate,
   useAction,
 } from '../components/PortalShell'
+import { CertificateNumber } from '../records/shared'
 import { ExternalLink } from './shared'
 
 interface Student {
@@ -324,12 +325,10 @@ export default function StudentPage() {
                             </td>
                             <td>
                               {application.certificate ? (
-                                <>
-                                  {application.certificate.number}{' '}
-                                  {application.certificate.status === 'revoked' && (
-                                    <StatusBadge status="revoked" />
-                                  )}
-                                </>
+                                <CertificateNumber
+                                  number={application.certificate.number}
+                                  status={application.certificate.status}
+                                />
                               ) : (
                                 '—'
                               )}

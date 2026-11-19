@@ -186,6 +186,11 @@ test('the command palette jumps to any page the role can open', async ({ page })
   await expect(opener).toBeFocused()
 
   await page.keyboard.press('Control+k')
+  await search.fill('attendance')
+  await expect(palette.getByRole('link', { name: /Attendance/ })).toHaveAttribute(
+    'href',
+    '/portal/dashboard?tab=attendance',
+  )
   await search.fill('facil')
   await expect(palette.getByRole('link')).toHaveText([/Facilities/])
   await page.keyboard.press('Enter')

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import OpeningListLink from './OpeningListLink'
 import useApi from '../../../hooks/useApi'
 import {
   ActionMessage,
@@ -42,9 +42,9 @@ export default function OpeningPreview({
                 {project.projectNumber && <p className="portal-meta">{project.projectNumber}</p>}
                 <h3>{project.title}</h3>
                 <div className="portal-actions">
-                  <Link className="portal-button" to={`/portal/openings/${id}`}>
+                  <OpeningListLink className="portal-button" to={`/portal/openings/${id}`}>
                     Open opening
-                  </Link>
+                  </OpeningListLink>
                   {project.status === 'submitted' && (
                     <button
                       className="portal-button is-primary"
@@ -58,6 +58,9 @@ export default function OpeningPreview({
               <OpeningFacts
                 opening={{
                   ...project,
+                  applicants: detail.data?.applicants.length,
+                  enrolled: detail.data?.applicants.filter((person) => person.status === 'enrolled')
+                    .length,
                   approved: project.status === 'approved',
                   coMentors: project.coMentors.map((mentor) => mentor.name),
                 }}

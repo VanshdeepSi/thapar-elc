@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import useApi from '../../../hooks/useApi'
 import { api, type ProjectInput } from '../../../utils/api'
 import {
@@ -13,6 +13,8 @@ import {
   formatDate,
   useAction,
 } from '../components/PortalShell'
+import { PortalPageContext } from '../components/PortalContext'
+import { openingListPath } from './OpeningListLink'
 import { KINDS, KIND_LABEL, type OpeningKind, type StaffDetail } from './types'
 import './openings.css'
 
@@ -43,9 +45,12 @@ const empty: Values = {
 function Editor() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const list = openingListPath(location.state?.list, '/portal/openings?view=mine')
   const existing = useApi<StaffDetail>(id ? `/api/faculty/projects/${id}` : null)
   const mentors = useApi<{ mentors: MentorOption[] }>('/api/faculty/mentors')
   const action = useAction()
+  const cycle = useContext(PortalPageContext)?.cycle
   const [values, setValues] = useState<Values>(empty)
   const [seats, setSeats] = useState('5')
   const [errors, setErrors] = useState<Errors>({})
@@ -70,10 +75,42 @@ function Editor() {
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) =>
     setValues((current) => ({ ...current, [key]: value }))
-  const back = id ? `/portal/openings/${id}` : '/portal/openings?view=mine'
+  const back = id ? `/portal/openings/${id}` : list
+  let cycleNotice = ''
+  if (cycle === null || (cycle && project && project.cycleId !== cycle.id))
+    cycleNotice = 'The cycle for this opening is closed to submissions.'
+  else if (cycle && !cycle.proposalsOpen)
+    cycleNotice = `The proposal deadline for ${cycle.name} has passed.`
   const editable =
     !project ||
     (project.access === 'lead' && ['draft', 'changes_requested'].includes(project.status))
+
+  const missing = [
+    {
+      field: 'title',
+      label: 'Enter a title of at least 5 characters.',
+      needed: values.title.trim().length < 5,
+    },
+    { field: 'department', label: 'Add a department.', needed: !values.department.trim() },
+    {
+      field: 'seatsTotal',
+      label: 'Set 1 to 10 whole seats.',
+      needed: !Number.isInteger(Number(seats)) || Number(seats) < 1 || Number(seats) > 10,
+    },
+    {
+      field: 'description',
+      label: 'Add a description of at least 40 characters.',
+      needed: values.description.trim().length < 40,
+    },
+    {
+      field: 'deadline',
+      label: 'Choose a current or future deadline, or clear it.',
+      needed: Boolean(
+        values.applicationDeadline &&
+        values.applicationDeadline < new Date().toISOString().slice(0, 10),
+      ),
+    },
+  ].filter((item) => item.needed)
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -101,14 +138,14 @@ function Editor() {
       )
       savedId = result.id
     })
-    if (saved) navigate(`/portal/openings/${savedId}`, { state: { saved: true } })
+    if (saved) navigate(`/portal/openings/${savedId}`, { state: { saved: true, list } })
   }
 
   return (
     <PortalShell
       title={id ? 'Edit opening' : 'New opening'}
       meta={project?.title}
-      back={{ to: back, label: id ? 'Opening' : 'Openings' }}
+      back={{ to: back, state: { list }, label: id ? 'Opening' : 'Openings' }}
     >
       <Loadable loading={existing.loading} error={existing.error} onRetry={existing.reload}>
         {!editable ? (
@@ -349,43 +386,68 @@ function Editor() {
               </section>
             </div>
             <aside className="openings-summary" aria-label="Draft summary">
-              <div className="openings-summary-heading">
-                <h2>Draft summary</h2>
-                <StatusBadge status={project?.status ?? 'draft'} />
+              <div className="openings-summary-details">
+                <div className="openings-summary-heading">
+                  <h2>Draft summary</h2>
+                  <StatusBadge status={project?.status ?? 'draft'} />
+                </div>
+                <h3>{values.title || 'Untitled opening'}</h3>
+                <dl>
+                  <div>
+                    <dt>Kind</dt>
+                    <dd>{KIND_LABEL[values.kind]}</dd>
+                  </div>
+                  <div>
+                    <dt>Department</dt>
+                    <dd>{values.department || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Seats</dt>
+                    <dd>{seats || '—'}</dd>
+                  </div>
+                  <div>
+                    <dt>Deadline</dt>
+                    <dd>{formatDate(values.applicationDeadline || null)}</dd>
+                  </div>
+                  <div>
+                    <dt>Co-mentors</dt>
+                    <dd>{values.coMentorEmails.length}</dd>
+                  </div>
+                  <div>
+                    <dt>Questions</dt>
+                    <dd>{values.screeningQuestions.length}</dd>
+                  </div>
+                </dl>
+                <div className="openings-readiness">
+                  <h3>Before submitting</h3>
+                  {cycleNotice && <p>{cycleNotice}</p>}
+                  {missing.length ? (
+                    <ul>
+                      {missing.map((item) => (
+                        <li key={item.field}>
+                          <a
+                            href={`#opening-${item.field}`}
+                            onClick={(event) => {
+                              event.preventDefault()
+                              document.getElementById(`opening-${item.field}`)?.focus()
+                            }}
+                          >
+                            {item.label}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Required fields complete.</p>
+                  )}
+                </div>
               </div>
-              <h3>{values.title || 'Untitled opening'}</h3>
-              <dl>
-                <div>
-                  <dt>Kind</dt>
-                  <dd>{KIND_LABEL[values.kind]}</dd>
-                </div>
-                <div>
-                  <dt>Department</dt>
-                  <dd>{values.department || '—'}</dd>
-                </div>
-                <div>
-                  <dt>Seats</dt>
-                  <dd>{seats || '—'}</dd>
-                </div>
-                <div>
-                  <dt>Deadline</dt>
-                  <dd>{formatDate(values.applicationDeadline || null)}</dd>
-                </div>
-                <div>
-                  <dt>Co-mentors</dt>
-                  <dd>{values.coMentorEmails.length}</dd>
-                </div>
-                <div>
-                  <dt>Questions</dt>
-                  <dd>{values.screeningQuestions.length}</dd>
-                </div>
-              </dl>
-              <ActionMessage message={action.message} />
-              <div className="portal-actions">
+              <div className="portal-actions openings-draft-actions">
+                <ActionMessage message={action.message} />
                 <button className="portal-button is-primary" type="submit" disabled={action.busy}>
                   Save draft
                 </button>
-                <Link className="portal-button is-quiet" to={back}>
+                <Link className="portal-button is-quiet" to={back} state={{ list }}>
                   Cancel
                 </Link>
               </div>

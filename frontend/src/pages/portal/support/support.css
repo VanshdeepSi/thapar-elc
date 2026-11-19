@@ -129,7 +129,7 @@
     margin-bottom: 0;
     border-radius: 0;
   }
-  .support-clip {
+  .support-bookings-ledger .support-clip {
     display: block;
     max-width: none;
     overflow: visible;
@@ -161,28 +161,15 @@
   }
   .support-facilities-ledger {
     min-width: 1040px;
-    table-layout: fixed;
+    table-layout: auto;
   }
-  .support-facilities-ledger thead th:first-child {
-    width: 25%;
+  .support-facilities-ledger td:is(:nth-child(5), :nth-child(6), :last-child) {
+    width: 1%;
+    white-space: nowrap;
   }
-  .support-facilities-ledger thead th:nth-child(2) {
-    width: 10%;
-  }
-  .support-facilities-ledger thead th:nth-child(3) {
-    width: 25%;
-  }
-  .support-facilities-ledger thead th:nth-child(4) {
-    width: 17%;
-  }
-  .support-facilities-ledger thead th:nth-child(5) {
-    width: 8%;
-  }
-  .support-facilities-ledger thead th:nth-child(6) {
-    width: 9%;
-  }
-  .support-facilities-ledger thead th:last-child {
-    width: 13%;
+  .support-facilities-ledger td:nth-child(2) {
+    min-width: 128px;
+    overflow-wrap: normal;
   }
   :is(.support-facilities-ledger, .support-bookings-ledger, .support-doubts-ledger) :is(th, td) {
     overflow-wrap: anywhere;
@@ -216,6 +203,7 @@
   .support-doubt-thread-head {
     display: flex;
     flex-wrap: wrap;
+    overflow-wrap: anywhere;
     gap: 4px 12px;
     color: var(--p-muted);
     font-size: 14px;

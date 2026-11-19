@@ -54,12 +54,14 @@ export function PortalShell({
   /** Factual context for the heading, such as a count, project number or cycle. */
   meta?: ReactNode
   actions?: ReactNode
-  back?: { to: string; label: string }
+  back?: { to: string; label: string; state?: { list: string } }
   cycle?: { name: string; status: string }
   children: ReactNode
 }) {
   const { user } = useSession()
   const page = useContext(PortalPageContext)
+  const [showContext, setShowContext] = useState(false)
+  const contextId = useId()
   const staff = user?.role === 'faculty' || user?.role === 'admin'
   return (
     <main id="page-content" className="portal-main" tabIndex={-1}>
@@ -67,7 +69,7 @@ export function PortalShell({
         {!staff && <span className="portal-heading-glow" aria-hidden="true" />}
         <div className="portal-heading-title">
           {back && (
-            <Link className="portal-back" to={back.to}>
+            <Link className="portal-back" to={back.to} state={back.state}>
               <span aria-hidden="true">←</span> {back.label}
             </Link>
           )}
@@ -75,33 +77,48 @@ export function PortalShell({
           {meta && <p className="portal-meta">{meta}</p>}
         </div>
         {staff && (
-          <dl className="portal-title-block" aria-label="Sheet context">
-            {page && (
-              <>
-                <div>
-                  <dt>Sheet</dt>
-                  <dd>{page.sheet}</dd>
+          <>
+            <button
+              className="portal-context-toggle portal-button is-small is-quiet"
+              aria-controls={contextId}
+              aria-expanded={showContext}
+              onClick={() => setShowContext((value) => !value)}
+            >
+              Page details
+            </button>
+            <dl
+              className="portal-title-block"
+              aria-label="Sheet context"
+              id={contextId}
+              data-expanded={showContext || undefined}
+            >
+              {page && (
+                <>
+                  <div>
+                    <dt>Sheet</dt>
+                    <dd>{page.sheet}</dd>
+                  </div>
+                  <div>
+                    <dt>Section</dt>
+                    <dd>{page.section}</dd>
+                  </div>
+                </>
+              )}
+              {cycle && (
+                <div className="portal-title-cycle">
+                  <dt>Active cycle</dt>
+                  <dd>
+                    {cycle.name}
+                    <span>{statusLabel(cycle.status)}</span>
+                  </dd>
                 </div>
-                <div>
-                  <dt>Section</dt>
-                  <dd>{page.section}</dd>
-                </div>
-              </>
-            )}
-            {cycle && (
-              <div className="portal-title-cycle">
-                <dt>Active cycle</dt>
-                <dd>
-                  {cycle.name}
-                  <span>{statusLabel(cycle.status)}</span>
-                </dd>
+              )}
+              <div>
+                <dt>Role</dt>
+                <dd>{user?.role === 'admin' ? 'Admin' : 'Faculty'}</dd>
               </div>
-            )}
-            <div>
-              <dt>Role</dt>
-              <dd>{user?.role === 'admin' ? 'Admin' : 'Faculty'}</dd>
-            </div>
-          </dl>
+            </dl>
+          </>
         )}
         {actions && <div className="portal-actions">{actions}</div>}
       </header>
@@ -233,7 +250,6 @@ export function Stats({
     label: string
     value: ReactNode
     note?: string
-    tally?: boolean
     tone?: 'default' | StatusTone
   }[]
 }) {
@@ -252,11 +268,7 @@ export function Stats({
             {item.label}
           </dt>
           <dd>
-            {staff ? (
-              <Readout value={item.value} tally={item.tally} />
-            ) : (
-              <AnimatedValue value={item.value} />
-            )}
+            {staff ? <Readout value={item.value} /> : <AnimatedValue value={item.value} />}
             {item.note && <small>{item.note}</small>}
           </dd>
         </div>

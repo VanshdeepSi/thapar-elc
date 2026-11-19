@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
+import OpeningListLink from './OpeningListLink'
 import useApi from '../../../hooks/useApi'
 import { useSession } from '../../../hooks/useSession'
 import {
@@ -137,16 +138,15 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
       {!student && (
         <Stats
           items={[
-            { label: 'Approved openings', value: all.length, tally: true, tone: 'ok' },
+            { label: 'Approved openings', value: all.length, tone: 'ok' },
             {
               label: 'Open seats',
               value: all.reduce((sum, opening) => sum + opening.seatsOpen, 0),
             },
-            { label: 'Departments', value: departmentsOf(all).length, tally: true },
+            { label: 'Departments', value: departmentsOf(all).length },
             {
               label: 'Accepting applications',
               value: all.filter((opening) => opening.applicationsOpen).length,
-              tally: true,
             },
           ]}
         />
@@ -183,7 +183,9 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
                       {!student && opening.projectNumber && (
                         <span className="openings-record-code">{opening.projectNumber}</span>
                       )}
-                      <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
+                      <OpeningListLink to={`/portal/openings/${opening.id}`}>
+                        {opening.title}
+                      </OpeningListLink>
                       <small>{opening.leadMentor}</small>
                     </th>
                     <td>{KIND_LABEL[opening.kind]}</td>
@@ -223,22 +225,19 @@ function Mine({ filters }: { filters: Filters }) {
     <Loadable loading={overview.loading} error={overview.error} onRetry={overview.reload}>
       <Stats
         items={[
-          { label: 'My openings', value: all.length, tally: true },
+          { label: 'My openings', value: all.length },
           {
             label: 'Drafts',
             value: all.filter((opening) => opening.status === 'draft').length,
-            tally: true,
           },
           {
             label: 'Awaiting review',
             value: all.filter((opening) => opening.status === 'submitted').length,
-            tally: true,
             tone: 'wait',
           },
           {
             label: 'Offers pending',
             value: all.reduce((sum, opening) => sum + opening.offersPending, 0),
-            tally: true,
             tone: 'wait',
           },
         ]}
@@ -271,7 +270,9 @@ function Mine({ filters }: { filters: Filters }) {
                     {opening.projectNumber && (
                       <span className="openings-record-code">{opening.projectNumber}</span>
                     )}
-                    <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
+                    <OpeningListLink to={`/portal/openings/${opening.id}`}>
+                      {opening.title}
+                    </OpeningListLink>
                     <small>{opening.cycleName}</small>
                   </th>
                   <td>{KIND_LABEL[opening.kind]}</td>
@@ -311,11 +312,10 @@ function Registry({ filters }: { filters: Filters }) {
     <Loadable loading={listing.loading} error={listing.error} onRetry={listing.reload}>
       <Stats
         items={[
-          { label: 'Openings', value: all.length, tally: true },
+          { label: 'Openings', value: all.length },
           {
             label: 'Awaiting review',
             value: all.filter((opening) => opening.status === 'submitted').length,
-            tally: true,
             tone: 'wait',
           },
           { label: 'Applicants', value: all.reduce((sum, opening) => sum + opening.applicants, 0) },
@@ -366,9 +366,9 @@ export default function OpeningsPage() {
       title="Openings"
       actions={
         staff && (
-          <Link className="portal-button is-primary" to="/portal/openings/new">
+          <OpeningListLink className="portal-button is-primary" to="/portal/openings/new">
             New opening
-          </Link>
+          </OpeningListLink>
         )
       }
     >
