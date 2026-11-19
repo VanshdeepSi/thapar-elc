@@ -1,0 +1,67 @@
+/* Certificate numbers stay visible while the issuing ledger scrolls on a phone. */
+.portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+  .records-filters {
+    align-items: end;
+  }
+  .records-filters > .field {
+    flex: 1 1 320px;
+    max-width: 480px;
+  }
+  .records-certificates {
+    min-width: 1040px;
+    table-layout: fixed;
+  }
+  .records-certificates thead th:first-child {
+    width: 24%;
+  }
+  .records-certificates thead th:nth-child(3) {
+    width: 23%;
+  }
+  .records-certificates :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+  .records-certificates tbody th a {
+    font: 14px/24px var(--font-note);
+    font-variant-numeric: tabular-nums;
+  }
+  .records-certificates td:nth-child(5) {
+    font-family: var(--font-note);
+  }
+  .records-certificates td:nth-child(5) small {
+    font-family: var(--font-body);
+  }
+  .records-certificates[data-admin] thead th:last-child {
+    width: 9%;
+  }
+  .records-revoke-form .portal-facts {
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--p-line);
+  }
+  .records-revoke-form .portal-facts > div:first-child dd {
+    font: 14px/24px var(--font-note);
+  }
+  .records-form-actions {
+    padding-top: 16px;
+    border-top: 1px solid var(--p-line);
+  }
+  @media (max-width: 820px) {
+    .records-certificates thead th:first-child {
+      width: 224px;
+    }
+    .records-filters > .field {
+      flex-basis: 100%;
+      max-width: none;
+    }
+    .portal-table-wrap:has(.records-certificates) .portal-table tr > :first-child {
+      position: sticky;
+      left: var(--p-ledger-left, 0);
+      z-index: 2;
+      width: 224px;
+      background: var(--p-surface);
+      border-right: 1px solid var(--p-line-strong);
+    }
+    .portal-table-wrap:has(.records-certificates) .portal-table thead tr > :first-child {
+      z-index: 11;
+    }
+  }
+}

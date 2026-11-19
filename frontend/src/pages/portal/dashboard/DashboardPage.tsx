@@ -4,6 +4,7 @@ import AttendanceTab from './AttendanceTab'
 import CohortTab from './CohortTab'
 import PipelineTab from './PipelineTab'
 import ScheduleTab from './ScheduleTab'
+import './dashboard.css'
 
 const TABS = [
   { id: 'pipeline', label: 'Pipeline', view: PipelineTab },
@@ -22,7 +23,9 @@ export default function DashboardPage() {
   return (
     <PortalShell title="Dashboard">
       <Tabs label="Dashboard views" tabs={tabs} active={active} />
-      <View />
+      <div className="dashboard-view" data-view={active}>
+        <View />
+      </div>
     </PortalShell>
   )
 }

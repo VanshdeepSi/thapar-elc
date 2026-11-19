@@ -5,19 +5,24 @@ import { useSession } from '../../../hooks/useSession'
 import { api } from '../../../utils/api'
 import {
   ActionMessage,
+  ackFlash,
   Dialog,
   formatDate,
   formatDateTime,
   formatTime,
   Loadable,
   PortalShell,
+  Section,
   StatusBadge,
   TableWrap,
   Tabs,
   useAction,
   useTab,
+  useToast,
 } from '../components/PortalShell'
 import MentorSelect from './MentorSelect'
+import useFormValidation from '../support/useFormValidation'
+import './programme.css'
 
 const KINDS = [
   { id: 'workshop', label: 'Workshop' },
@@ -78,24 +83,44 @@ function EventForm({
   const [location, setLocation] = useState(event?.location ?? '')
   const [mentorId, setMentorId] = useState(event?.mentorId ?? '')
   const { busy, message, run } = useAction(onChanged)
+  const { toast } = useToast()
+  const validation = useFormValidation()
+  const [submitted, setSubmitted] = useState(false)
+  const invalidRange = Boolean(startTime && endTime && endTime <= startTime)
 
-  const submit = async (submitted: FormEvent) => {
+  const submit = async (submitted: FormEvent<HTMLFormElement>) => {
     submitted.preventDefault()
+    if (!validation.validate(submitted.currentTarget)) return
+    setSubmitted(true)
+    if (invalidRange) {
+      submitted.currentTarget.querySelector<HTMLInputElement>('#event-end')?.focus()
+      return
+    }
     const body = { title, kind, eventDate, startTime, endTime, location, mentorId }
     const saved = await run(() =>
       event
         ? api(`/api/events/${event.id}`, { method: 'PUT', body })
         : api('/api/events', { method: 'POST', body }),
     )
-    if (saved) onSaved()
+    if (saved) {
+      if (event) ackFlash(document.getElementById(`programme-event-${event.id}`))
+      toast(event ? 'Event saved.' : 'Event created.', { tone: 'success' })
+      onSaved()
+    }
   }
 
   return (
-    <form className="portal-form" onSubmit={submit}>
+    <form
+      className="portal-form programme-form"
+      onSubmit={submit}
+      noValidate
+      onChange={validation.clear}
+    >
       <div className="field">
         <label htmlFor="event-title">Title</label>
         <input
           id="event-title"
+          {...validation.field('event-title')}
           value={title}
           required
           minLength={3}
@@ -118,6 +143,7 @@ function EventForm({
           <label htmlFor="event-date">Date</label>
           <input
             id="event-date"
+            {...validation.field('event-date')}
             type="date"
             required
             value={eventDate}
@@ -130,6 +156,7 @@ function EventForm({
           <label htmlFor="event-start">Start time</label>
           <input
             id="event-start"
+            {...validation.field('event-start')}
             type="time"
             required
             value={startTime}
@@ -140,11 +167,25 @@ function EventForm({
           <label htmlFor="event-end">End time</label>
           <input
             id="event-end"
+            {...validation.field('event-end')}
             type="time"
             required
             value={endTime}
+            aria-invalid={invalidRange || validation.field('event-end')['aria-invalid']}
+            aria-describedby={
+              invalidRange ? 'event-range-error' : validation.field('event-end')['aria-describedby']
+            }
             onChange={(change) => setEndTime(change.target.value)}
           />
+          {invalidRange && (
+            <p
+              id="event-range-error"
+              className="field-error"
+              role={submitted ? 'alert' : undefined}
+            >
+              End time must be after the start time.
+            </p>
+          )}
         </div>
       </div>
       <div className="portal-form-row">
@@ -159,10 +200,15 @@ function EventForm({
         </div>
         <MentorSelect label="Mentor" value={mentorId} onChange={setMentorId} />
       </div>
-      <ActionMessage message={message} />
-      <button type="submit" className="portal-button is-primary" disabled={busy}>
-        {event ? 'Save event' : 'Create event'}
-      </button>
+      {validation.message || <ActionMessage message={message} />}
+      <div className="portal-actions programme-form-actions">
+        <button type="submit" className="portal-button is-primary" disabled={busy}>
+          {event ? 'Save event' : 'Create event'}
+        </button>
+        <button type="button" className="portal-button is-quiet" onClick={onSaved}>
+          Cancel
+        </button>
+      </div>
     </form>
   )
 }
@@ -180,7 +226,7 @@ function Roster({ event }: { event: ProgrammeEvent }) {
         {data && data.roster.length === 0 && <p className="portal-empty">No registrations.</p>}
         {data && data.roster.length > 0 && (
           <TableWrap label={`${event.title} roster`}>
-            <table className="portal-table">
+            <table className="portal-table programme-roster">
               <thead>
                 <tr>
                   <th scope="col">Name</th>
@@ -246,96 +292,101 @@ export default function EventsPage() {
         ) : undefined
       }
     >
-      <Tabs
-        label="Event period"
-        parameter="when"
-        active={period}
-        tabs={PERIODS.map((id) => ({
-          id,
-          label: PERIOD_LABEL[id],
-          count: data ? events.filter((event) => event.period === id).length : undefined,
-        }))}
-      />
-      <ActionMessage message={message} />
-      <Loadable loading={loading} error={error} onRetry={reload}>
-        {visible.length === 0 ? (
-          <p className="portal-empty">No events.</p>
-        ) : (
-          <TableWrap label={`${PERIOD_LABEL[period]} events`}>
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Date</th>
-                  <th scope="col">Time</th>
-                  <th scope="col">Event</th>
-                  <th scope="col">Kind</th>
-                  <th scope="col">Location</th>
-                  <th scope="col">Mentor</th>
-                  <th scope="col" className="is-number">
-                    Registered
-                  </th>
-                  <th scope="col">Registration</th>
-                  {isStaff && <th scope="col">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((event) => (
-                  <tr key={event.id}>
-                    <td>{formatDate(event.eventDate)}</td>
-                    <td>
-                      {formatTime(event.startTime)} to {formatTime(event.endTime)}
-                    </td>
-                    <th scope="row">{event.title}</th>
-                    <td>{kindLabel(event.kind)}</td>
-                    <td>{event.location || '—'}</td>
-                    <td>{event.mentorName ?? '—'}</td>
-                    <td className="is-number">{event.registeredCount}</td>
-                    <td className="is-actions">
-                      {event.registered && <StatusBadge status="confirmed" label="Registered" />}
-                      {event.period !== 'past' && (
-                        <button
-                          type="button"
-                          className={`portal-button is-small${event.registered ? ' is-quiet' : ''}`}
-                          disabled={busy}
-                          aria-label={
-                            event.registered
-                              ? `Cancel registration for ${event.title}`
-                              : `Register for ${event.title}`
-                          }
-                          onClick={() => setRegistration(event)}
-                        >
-                          {event.registered ? 'Cancel' : 'Register'}
-                        </button>
-                      )}
-                      {event.period === 'past' && !event.registered && '—'}
-                    </td>
-                    {isStaff && (
-                      <td className="is-actions">
-                        <button
-                          type="button"
-                          className="portal-button is-small"
-                          aria-label={`Roster for ${event.title}`}
-                          onClick={() => setOpen({ view: 'roster', eventId: event.id })}
-                        >
-                          Roster
-                        </button>
-                        <button
-                          type="button"
-                          className="portal-button is-small is-quiet"
-                          aria-label={`Edit ${event.title}`}
-                          onClick={() => setOpen({ view: 'edit', eventId: event.id })}
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    )}
+      <Section
+        title="Event register"
+        meta={data ? `${visible.length} / ${events.length}` : undefined}
+      >
+        <Tabs
+          label="Event period"
+          parameter="when"
+          active={period}
+          tabs={PERIODS.map((id) => ({
+            id,
+            label: PERIOD_LABEL[id],
+            count: data ? events.filter((event) => event.period === id).length : undefined,
+          }))}
+        />
+        <ActionMessage message={message} />
+        <Loadable loading={loading} error={error} onRetry={reload}>
+          {visible.length === 0 ? (
+            <p className="portal-empty">No events.</p>
+          ) : (
+            <TableWrap label={`${PERIOD_LABEL[period]} events`}>
+              <table className="portal-table programme-events">
+                <thead>
+                  <tr>
+                    <th scope="col">Date</th>
+                    <th scope="col">Time</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Mentor</th>
+                    <th scope="col" className="is-number">
+                      Registered
+                    </th>
+                    <th scope="col">Registration</th>
+                    {isStaff && <th scope="col">Actions</th>}
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-        )}
-      </Loadable>
+                </thead>
+                <tbody>
+                  {visible.map((event) => (
+                    <tr key={event.id} id={`programme-event-${event.id}`}>
+                      <td className="programme-date">{formatDate(event.eventDate)}</td>
+                      <td className="programme-time">
+                        {formatTime(event.startTime)} to {formatTime(event.endTime)}
+                      </td>
+                      <th scope="row">{event.title}</th>
+                      <td>{kindLabel(event.kind)}</td>
+                      <td>{event.location || '—'}</td>
+                      <td>{event.mentorName ?? '—'}</td>
+                      <td className="is-number">{event.registeredCount}</td>
+                      <td className="is-actions">
+                        {event.registered && <StatusBadge status="confirmed" label="Registered" />}
+                        {event.period !== 'past' && (
+                          <button
+                            type="button"
+                            className={`portal-button is-small${event.registered ? ' is-quiet' : ''}`}
+                            disabled={busy}
+                            aria-label={
+                              event.registered
+                                ? `Cancel registration for ${event.title}`
+                                : `Register for ${event.title}`
+                            }
+                            onClick={() => setRegistration(event)}
+                          >
+                            {event.registered ? 'Cancel' : 'Register'}
+                          </button>
+                        )}
+                        {event.period === 'past' && !event.registered && '—'}
+                      </td>
+                      {isStaff && (
+                        <td className="is-actions">
+                          <button
+                            type="button"
+                            className="portal-button is-small"
+                            aria-label={`Roster for ${event.title}`}
+                            onClick={() => setOpen({ view: 'roster', eventId: event.id })}
+                          >
+                            Roster
+                          </button>
+                          <button
+                            type="button"
+                            className="portal-button is-small is-quiet"
+                            aria-label={`Edit ${event.title}`}
+                            onClick={() => setOpen({ view: 'edit', eventId: event.id })}
+                          >
+                            Edit
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          )}
+        </Loadable>
+      </Section>
 
       <Dialog title="New event" open={open?.view === 'create'} onClose={close}>
         <EventForm event={null} onSaved={close} onChanged={reload} />

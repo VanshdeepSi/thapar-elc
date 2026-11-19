@@ -174,17 +174,29 @@ async function handle(request: Request, env: Env, db: Database): Promise<Respons
 
 export default {
   async fetch(request: Request, env: Env = {}): Promise<Response> {
-    const db = new Database(env.DATABASE_URL)
+    const db = new Database(env.DATABASE_URL, env.TURSO_DATABASE_URL, env.TURSO_AUTH_TOKEN)
     let response: Response
     try {
       response = await handle(request, env, db)
     } catch (error) {
       if (error instanceof HttpError) response = fail(error.status, error.message)
-      else if ((error as { code?: string }).code === '23505')
+      else if (
+        ['23505', 'SQLITE_CONSTRAINT_UNIQUE', 'SQLITE_CONSTRAINT_PRIMARYKEY'].includes(
+          (error as { code?: string }).code ?? '',
+        ) ||
+        ((error as { code?: string }).code === 'SQLITE_CONSTRAINT' &&
+          error instanceof Error &&
+          error.message.includes('UNIQUE constraint failed'))
+      )
         response = fail(409, 'That record already exists.')
       else {
         // Never return database or runtime error text to the client.
-        console.error('Unhandled error', error)
+        // Error objects from database transports can include URLs or credentials.
+        console.error(
+          'Unhandled error',
+          error instanceof Error ? error.name : 'unknown',
+          (error as { code?: string }).code ?? '',
+        )
         response = fail(500, 'Something went wrong. Please try again.')
       }
     } finally {

@@ -3,10 +3,12 @@ import {
   Loadable,
   PortalShell,
   RequireRole,
+  Section,
+  Stats,
   TableWrap,
   formatDateTime,
 } from '../components/PortalShell'
-import { countLabel } from './shared'
+import { SearchField, SelectFilter, countLabel, useFilters } from './shared'
 
 interface Entry {
   id: string
@@ -50,44 +52,98 @@ function detail(entry: Entry) {
 }
 
 function Log() {
+  const { parameters } = useFilters()
   const audit = useApi<{ entries: Entry[] }>('/api/admin/audit')
   const entries = audit.data?.entries ?? []
+  const query = (parameters.get('q') ?? '').trim().toLocaleLowerCase()
+  const action = parameters.get('action') ?? ''
+  const visible = entries.filter((entry) => {
+    if (action && entry.action !== action) return false
+    if (!query) return true
+    return [
+      entry.actorName,
+      entry.actorEmail,
+      ACTIONS[entry.action] ?? entry.action,
+      entry.action,
+      entry.entityType,
+      entry.entityId,
+      detail(entry),
+    ].some((value) => value.toLocaleLowerCase().includes(query))
+  })
+  const actions = [...new Set(entries.map((entry) => entry.action))]
+    .sort((a, b) => (ACTIONS[a] ?? a).localeCompare(ACTIONS[b] ?? b))
+    .map((value) => ({ value, label: ACTIONS[value] ?? value }))
   return (
     <PortalShell
       title="Audit log"
-      meta={audit.data && countLabel(entries.length, 'entry', 'entries')}
+      meta={audit.data && countLabel(visible.length, 'entry', 'entries')}
     >
+      <div className="portal-toolbar">
+        <SearchField label="Search" />
+        <SelectFilter label="Action" parameter="action" all="All actions" options={actions} />
+      </div>
       <Loadable loading={audit.loading} error={audit.error} onRetry={audit.reload}>
-        {entries.length === 0 ? (
+        {visible.length === 0 ? (
           <p className="portal-empty">No entries.</p>
         ) : (
-          <TableWrap label="Audit log">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col">Actor</th>
-                  <th scope="col">Action</th>
-                  <th scope="col">Record</th>
-                  <th scope="col">Detail</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((entry) => (
-                  <tr key={entry.id}>
-                    <td>{formatDateTime(entry.createdAt)}</td>
-                    <td>
-                      {entry.actorName}
-                      <small>{entry.actorEmail}</small>
-                    </td>
-                    <td>{ACTIONS[entry.action] ?? entry.action}</td>
-                    <td>{entry.entityType}</td>
-                    <td>{detail(entry)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
+          <>
+            <Stats
+              items={[
+                { label: 'Entries in view', value: visible.length },
+                {
+                  label: 'Actors',
+                  value: new Set(visible.map((entry) => entry.actorEmail)).size,
+                  tally: true,
+                },
+                {
+                  label: 'Actions',
+                  value: new Set(visible.map((entry) => entry.action)).size,
+                  tally: true,
+                },
+              ]}
+            />
+            <Section title="Event ledger">
+              <div className="people-ledger people-audit-ledger">
+                <TableWrap label="Audit log">
+                  <table className="portal-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Time</th>
+                        <th scope="col">Actor</th>
+                        <th scope="col">Action</th>
+                        <th scope="col">Record</th>
+                        <th scope="col">Detail</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {visible.map((entry) => (
+                        <tr key={entry.id}>
+                          <td>
+                            <time dateTime={entry.createdAt}>
+                              {formatDateTime(entry.createdAt)}
+                            </time>
+                          </td>
+                          <td>
+                            {entry.actorName}
+                            <small>{entry.actorEmail}</small>
+                          </td>
+                          <td>
+                            <strong>{ACTIONS[entry.action] ?? entry.action}</strong>
+                            <small>{entry.action}</small>
+                          </td>
+                          <td>
+                            {entry.entityType}
+                            <small>{entry.entityId}</small>
+                          </td>
+                          <td>{detail(entry)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              </div>
+            </Section>
+          </>
         )}
       </Loadable>
     </PortalShell>

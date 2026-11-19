@@ -32,7 +32,7 @@ export interface OpeningFactsData {
 
 function Fact({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <div className={wide ? 'is-wide' : undefined}>
+    <div className={wide ? 'is-wide' : undefined} data-fact={label}>
       <dt>{label}</dt>
       <dd>{children}</dd>
     </div>
@@ -41,7 +41,7 @@ function Fact({ label, wide, children }: { label: string; wide?: boolean; childr
 
 export default function OpeningFacts({ opening }: { opening: OpeningFactsData }) {
   return (
-    <dl className="portal-facts">
+    <dl className="portal-facts openings-facts">
       {opening.status && (
         <Fact label="Status">
           <StatusBadge status={opening.status} />

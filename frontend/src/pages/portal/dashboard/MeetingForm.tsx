@@ -4,6 +4,8 @@ import { api } from '../../../utils/api'
 import { ActionMessage, useAction } from '../components/PortalShell'
 import type { MeetingPerson } from './ScheduleTypes'
 
+import { requiredErrors, useFormValidation } from './FormValidation'
+
 /** The current minute as a `datetime-local` value. */
 function localNow() {
   const now = new Date()
@@ -27,6 +29,7 @@ export default function MeetingForm({
   onReload: () => void
 }) {
   const id = useId()
+  const validation = useFormValidation()
   const [personId, setPersonId] = useState(people[0]?.id ?? '')
   const [projectId, setProjectId] = useState('')
   const [when, setWhen] = useState('')
@@ -36,6 +39,17 @@ export default function MeetingForm({
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (
+      !validation.validate(event.currentTarget, {
+        ...requiredErrors(event.currentTarget),
+        when: !when
+          ? 'Date and time are required.'
+          : new Date(when).getTime() <= Date.now()
+            ? 'Date and time must be in the future.'
+            : '',
+      })
+    )
+      return
     const scheduled = new Date(when)
     const saved = await run(() =>
       api('/api/meetings', {
@@ -52,12 +66,26 @@ export default function MeetingForm({
   }
 
   return (
-    <form className="portal-form" onSubmit={save}>
-      <ActionMessage message={message} />
+    <form
+      className="portal-form dashboard-form"
+      onSubmit={save}
+      noValidate
+      onInput={(event) => {
+        const target = event.target
+        if (
+          target instanceof HTMLInputElement ||
+          target instanceof HTMLSelectElement ||
+          target instanceof HTMLTextAreaElement
+        )
+          validation.clear(target.name)
+      }}
+    >
+      <ActionMessage message={validation.message ?? message} />
       <div className="portal-form-row">
         <div className="field">
           <label htmlFor={`${id}-person`}>{asStudent ? 'Faculty' : 'Student'}</label>
           <select
+            {...validation.props('personId')}
             id={`${id}-person`}
             required
             value={personId}
@@ -72,10 +100,12 @@ export default function MeetingForm({
               </option>
             ))}
           </select>
+          {validation.error('personId')}
         </div>
         <div className="field">
           <label htmlFor={`${id}-opening`}>Opening</label>
           <select
+            {...validation.props('projectId')}
             id={`${id}-opening`}
             value={projectId}
             onChange={(event) => setProjectId(event.target.value)}
@@ -87,11 +117,13 @@ export default function MeetingForm({
               </option>
             ))}
           </select>
+          {validation.error('projectId')}
         </div>
       </div>
       <div className="field">
         <label htmlFor={`${id}-when`}>Date and time</label>
         <input
+          {...validation.props('when')}
           id={`${id}-when`}
           type="datetime-local"
           required
@@ -99,10 +131,12 @@ export default function MeetingForm({
           value={when}
           onChange={(event) => setWhen(event.target.value)}
         />
+        {validation.error('when')}
       </div>
       <div className="field">
         <label htmlFor={`${id}-agenda`}>Agenda</label>
         <textarea
+          {...validation.props('agenda')}
           id={`${id}-agenda`}
           rows={3}
           required
@@ -111,6 +145,7 @@ export default function MeetingForm({
           value={agenda}
           onChange={(event) => setAgenda(event.target.value)}
         />
+        {validation.error('agenda')}
       </div>
       <div className="portal-actions">
         <button type="submit" className="portal-button is-primary" disabled={busy}>

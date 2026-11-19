@@ -8,6 +8,9 @@ import {
   Dialog,
   Loadable,
   Notice,
+  Segmented,
+  ackFlash,
+  useToast,
   Section,
   StatusBadge,
   TableWrap,
@@ -17,6 +20,9 @@ import {
 } from '../components/PortalShell'
 import MeetingForm from './MeetingForm'
 import ScheduleBlockForm from './ScheduleBlockForm'
+import WeekGrid from './WeekGrid'
+import DashboardReadouts from './DashboardReadouts'
+import { hoursLabel } from './AttendanceTypes'
 import {
   WEEKDAYS,
   type Meeting,
@@ -28,110 +34,145 @@ import {
 
 const MEETING_FILTERS = [
   { id: '', label: 'All' },
-  { id: 'scheduled', label: 'Scheduled' },
-  { id: 'completed', label: 'Completed' },
-  { id: 'cancelled', label: 'Cancelled' },
+  { id: 'scheduled', label: 'Scheduled', tone: 'wait' },
+  { id: 'completed', label: 'Completed', tone: 'ok' },
+  { id: 'cancelled', label: 'Cancelled', tone: 'stop' },
 ] as const
 
 function TimetableSection({ admin }: { admin: boolean }) {
   const week = useApi<Timetable>('/api/timetable')
   const [editing, setEditing] = useState<TimetableBlock | 'new' | null>(null)
-  const [saved, setSaved] = useState('')
+  const { toast } = useToast()
+  const { user } = useSession()
+  const staff = user?.role !== 'student'
   const blocks = week.data?.blocks ?? []
 
+  const duration = (time: string) => {
+    const [hour, minute] = time.split(':').map(Number)
+    return hour + minute / 60
+  }
   return (
-    <Section
-      title="Timetable"
-      meta={week.data?.cycle?.name}
-      actions={
-        admin && (
-          <button
-            type="button"
-            className="portal-button is-primary"
-            disabled={!week.data?.cycle}
-            onClick={() => {
-              setSaved('')
-              setEditing('new')
-            }}
-          >
-            Add block
-          </button>
-        )
-      }
-    >
-      {saved && (
-        <Notice tone="success">
-          <p>{saved}</p>
-        </Notice>
+    <>
+      {staff && !week.error && (
+        <DashboardReadouts
+          loading={week.loading}
+          items={[
+            { label: 'Weekly blocks', value: blocks.length, tally: true },
+            {
+              label: 'Scheduled hours',
+              value: hoursLabel(
+                blocks.reduce(
+                  (sum, block) => sum + duration(block.endTime) - duration(block.startTime),
+                  0,
+                ),
+              ),
+            },
+            {
+              label: 'Mentors',
+              value: new Set(blocks.flatMap((block) => (block.mentorId ? [block.mentorId] : [])))
+                .size,
+              tally: true,
+            },
+            {
+              label: 'Active days',
+              value: new Set(blocks.map((block) => block.weekday)).size,
+              tally: true,
+            },
+          ]}
+        />
       )}
-      <Loadable loading={week.loading} error={week.error} onRetry={week.reload}>
-        {blocks.length === 0 ? (
-          <p className="portal-empty">No timetable blocks.</p>
-        ) : (
-          <TableWrap label="Timetable">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Day</th>
-                  <th scope="col">Time</th>
-                  <th scope="col">Session</th>
-                  <th scope="col">Location</th>
-                  <th scope="col">Mentor</th>
-                  <th scope="col">Cohort</th>
-                  {admin && <th scope="col">Actions</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {blocks.map((block) => (
-                  <tr key={block.id}>
-                    <th scope="row">{WEEKDAYS[block.weekday - 1]}</th>
-                    <td>
-                      {formatTime(block.startTime)} – {formatTime(block.endTime)}
-                    </td>
-                    <td>{block.title}</td>
-                    <td>{block.location || '—'}</td>
-                    <td>{block.mentorName ?? '—'}</td>
-                    <td>{block.cohort || '—'}</td>
-                    {admin && (
-                      <td className="is-actions">
-                        <button
-                          type="button"
-                          className="portal-button is-small"
-                          aria-label={`Edit ${block.title}`}
-                          onClick={() => {
-                            setSaved('')
-                            setEditing(block)
-                          }}
-                        >
-                          Edit
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-        )}
-      </Loadable>
-      <Dialog
-        title={editing === 'new' ? 'Add block' : 'Edit block'}
-        open={editing !== null}
-        onClose={() => setEditing(null)}
+      <Section
+        title="Timetable"
+        meta={week.data?.cycle?.name}
+        actions={
+          admin && (
+            <button
+              type="button"
+              className="portal-button is-primary"
+              disabled={!week.data?.cycle}
+              onClick={() => {
+                setEditing('new')
+              }}
+            >
+              Add block
+            </button>
+          )
+        }
       >
-        {editing !== null && (
-          <ScheduleBlockForm
-            block={editing === 'new' ? undefined : editing}
-            mentors={week.data?.mentors ?? []}
-            onReload={week.reload}
-            onSaved={(message) => {
-              setEditing(null)
-              setSaved(message)
-            }}
-          />
-        )}
-      </Dialog>
-    </Section>
+        <Loadable loading={week.loading} error={week.error} onRetry={week.reload}>
+          {blocks.length === 0 ? (
+            <p className="portal-empty">No timetable blocks.</p>
+          ) : (
+            <>
+              {staff && <WeekGrid blocks={blocks} />}
+              <TableWrap label="Timetable">
+                <table className="portal-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Day</th>
+                      <th scope="col">Time</th>
+                      <th scope="col">Session</th>
+                      <th scope="col">Location</th>
+                      <th scope="col">Mentor</th>
+                      <th scope="col">Cohort</th>
+                      {admin && <th scope="col">Actions</th>}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {blocks.map((block) => (
+                      <tr key={block.id} data-block-id={block.id}>
+                        <th scope="row">{WEEKDAYS[block.weekday - 1]}</th>
+                        <td>
+                          {formatTime(block.startTime)} – {formatTime(block.endTime)}
+                        </td>
+                        <td>{block.title}</td>
+                        <td>{block.location || '—'}</td>
+                        <td>{block.mentorName ?? '—'}</td>
+                        <td>{block.cohort || '—'}</td>
+                        {admin && (
+                          <td className="is-actions">
+                            <button
+                              type="button"
+                              className="portal-button is-small"
+                              aria-label={`Edit ${block.title}`}
+                              onClick={() => {
+                                setEditing(block)
+                              }}
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </TableWrap>
+            </>
+          )}
+        </Loadable>
+        <Dialog
+          title={editing === 'new' ? 'Add block' : 'Edit block'}
+          open={editing !== null}
+          onClose={() => setEditing(null)}
+        >
+          {editing !== null && (
+            <ScheduleBlockForm
+              block={editing === 'new' ? undefined : editing}
+              mentors={week.data?.mentors ?? []}
+              onReload={week.reload}
+              onSaved={(message) => {
+                if (editing && editing !== 'new') {
+                  ackFlash(document.querySelector<HTMLElement>(`[data-block-id="${editing.id}"]`))
+                }
+                setEditing(null)
+                toast(message)
+              }}
+            />
+          )}
+        </Dialog>
+      </Section>
+    </>
   )
 }
 
@@ -142,6 +183,7 @@ function MeetingsSection({ role }: { role: 'student' | 'faculty' | 'admin' }) {
   const { busy, message, run, clear } = useAction(list.reload)
   const [saved, setSaved] = useState('')
   const asStudent = role === 'student'
+  const { toast } = useToast()
 
   const filter = parameters.get('meetings') ?? ''
   const meetings = list.data?.meetings ?? []
@@ -160,12 +202,24 @@ function MeetingsSection({ role }: { role: 'student' | 'faculty' | 'admin' }) {
   const subject = (meeting: Meeting) =>
     `${meeting.studentName} and ${meeting.facultyName} on ${formatDateTime(meeting.scheduledAt)}`
 
-  function change(meeting: Meeting, status: Exclude<MeetingStatus, 'scheduled'>) {
+  async function change(
+    meeting: Meeting,
+    status: Exclude<MeetingStatus, 'scheduled'>,
+    row: HTMLElement | null,
+  ) {
     setSaved('')
-    void run(
+    const changed = await run(
       () => api(`/api/meetings/${meeting.id}/status`, { method: 'POST', body: { status } }),
-      status === 'completed' ? 'Meeting completed.' : 'Meeting cancelled.',
+      asStudent
+        ? status === 'completed'
+          ? 'Meeting completed.'
+          : 'Meeting cancelled.'
+        : undefined,
     )
+    if (changed && !asStudent) {
+      ackFlash(row)
+      toast(status === 'completed' ? 'Meeting completed.' : 'Meeting cancelled.')
+    }
   }
 
   return (
@@ -195,18 +249,22 @@ function MeetingsSection({ role }: { role: 'student' | 'faculty' | 'admin' }) {
       )}
       <Loadable loading={list.loading} error={list.error} onRetry={list.reload}>
         <div className="portal-toolbar">
-          <div className="portal-chips" role="group" aria-label="Meeting status">
-            {MEETING_FILTERS.map((choice) => (
-              <button
-                key={choice.id}
-                type="button"
-                aria-pressed={filter === choice.id}
-                onClick={() => setFilter(choice.id)}
-              >
-                {choice.label}
-              </button>
-            ))}
-          </div>
+          {!asStudent ? (
+            <Segmented label="Meeting status" parameter="meetings" options={MEETING_FILTERS} />
+          ) : (
+            <div className="portal-chips" role="group" aria-label="Meeting status">
+              {MEETING_FILTERS.map((choice) => (
+                <button
+                  key={choice.id}
+                  type="button"
+                  aria-pressed={filter === choice.id}
+                  onClick={() => setFilter(choice.id)}
+                >
+                  {choice.label}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         {rows.length === 0 ? (
           <p className="portal-empty">No meetings.</p>
@@ -243,7 +301,9 @@ function MeetingsSection({ role }: { role: 'student' | 'faculty' | 'admin' }) {
                             className="portal-button is-small"
                             disabled={busy}
                             aria-label={`Complete meeting of ${subject(meeting)}`}
-                            onClick={() => change(meeting, 'completed')}
+                            onClick={(event) =>
+                              change(meeting, 'completed', event.currentTarget.closest('tr'))
+                            }
                           >
                             Complete
                           </button>
@@ -252,7 +312,9 @@ function MeetingsSection({ role }: { role: 'student' | 'faculty' | 'admin' }) {
                             className="portal-button is-small is-danger"
                             disabled={busy}
                             aria-label={`Cancel meeting of ${subject(meeting)}`}
-                            onClick={() => change(meeting, 'cancelled')}
+                            onClick={(event) =>
+                              change(meeting, 'cancelled', event.currentTarget.closest('tr'))
+                            }
                           >
                             Cancel
                           </button>
@@ -279,7 +341,8 @@ function MeetingsSection({ role }: { role: 'student' | 'faculty' | 'admin' }) {
           onReload={list.reload}
           onSaved={(text) => {
             setCreating(false)
-            setSaved(text)
+            if (asStudent) setSaved(text)
+            else toast(text)
           }}
         />
       </Dialog>

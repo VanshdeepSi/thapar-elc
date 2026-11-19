@@ -6,6 +6,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "ENVIRONMENT": "production",
+    "TURSO_DATABASE_URL": "libsql://elc-celestial-sagittarius-tmzvwf.aws-ap-south-1.turso.io",
     "PORTAL_ORIGIN": "https://elc.mlsctiet.com",
     "GOOGLE_CLIENT_ID": "",
     "ADMIN_EMAILS": ""
@@ -14,6 +15,7 @@
     "dev": {
       "vars": {
         "ENVIRONMENT": "development",
+        "TURSO_DATABASE_URL": "",
         "PORTAL_ORIGIN": "http://localhost:5173",
         "GOOGLE_CLIENT_ID": "",
         "ADMIN_EMAILS": "",

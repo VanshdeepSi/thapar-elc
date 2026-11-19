@@ -2,13 +2,26 @@
  * The portal UI kit. Every signed-in page is built from these pieces so the workspace reads
  * as one application. Pages show data: no introductions, no helper paragraphs.
  */
-import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { PointerEvent, ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 import { useSession } from '../../../hooks/useSession'
 import { ApiError, type UserRole } from '../../../utils/api'
+import { PortalPageContext } from './PortalContext'
+import { Readout, SkeletonRows, ToneDot, type StatusTone } from './PortalPrimitives'
+
+export {
+  Readout,
+  Segmented,
+  FlowSchematic,
+  SkeletonRows,
+  ToneDot,
+  ackFlash,
+  type StatusTone,
+} from './PortalPrimitives'
+export { useToast, Toaster, ToastProvider, type ToastOptions } from './PortalToast'
 
 /** Renders children only for the listed roles. The API enforces the same rule. */
 export function RequireRole({ roles, children }: { roles: UserRole[]; children: ReactNode }) {
@@ -28,12 +41,13 @@ export function RequireRole({ roles, children }: { roles: UserRole[]; children: 
   return children
 }
 
-/** One portal page: a compact heading row, then data. */
+/** One numbered drawing sheet; optional cycle context must come from data the page already has. */
 export function PortalShell({
   title,
   meta,
   actions,
   back,
+  cycle,
   children,
 }: {
   title: string
@@ -41,13 +55,17 @@ export function PortalShell({
   meta?: ReactNode
   actions?: ReactNode
   back?: { to: string; label: string }
+  cycle?: { name: string; status: string }
   children: ReactNode
 }) {
+  const { user } = useSession()
+  const page = useContext(PortalPageContext)
+  const staff = user?.role === 'faculty' || user?.role === 'admin'
   return (
     <main id="page-content" className="portal-main" tabIndex={-1}>
       <header className="portal-heading">
-        <span className="portal-heading-glow" aria-hidden="true" />
-        <div>
+        {!staff && <span className="portal-heading-glow" aria-hidden="true" />}
+        <div className="portal-heading-title">
           {back && (
             <Link className="portal-back" to={back.to}>
               <span aria-hidden="true">←</span> {back.label}
@@ -56,6 +74,35 @@ export function PortalShell({
           <h1>{title}</h1>
           {meta && <p className="portal-meta">{meta}</p>}
         </div>
+        {staff && (
+          <dl className="portal-title-block" aria-label="Sheet context">
+            {page && (
+              <>
+                <div>
+                  <dt>Sheet</dt>
+                  <dd>{page.sheet}</dd>
+                </div>
+                <div>
+                  <dt>Section</dt>
+                  <dd>{page.section}</dd>
+                </div>
+              </>
+            )}
+            {cycle && (
+              <div className="portal-title-cycle">
+                <dt>Active cycle</dt>
+                <dd>
+                  {cycle.name}
+                  <span>{statusLabel(cycle.status)}</span>
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>Role</dt>
+              <dd>{user?.role === 'admin' ? 'Admin' : 'Faculty'}</dd>
+            </div>
+          </dl>
+        )}
         {actions && <div className="portal-actions">{actions}</div>}
       </header>
       {children}
@@ -107,7 +154,7 @@ export function Tabs<T extends string>({
   parameter = 'tab',
 }: {
   label: string
-  tabs: readonly { id: T; label: string; count?: number }[]
+  tabs: readonly { id: T; label: string; count?: number; tone?: StatusTone }[]
   active: T
   parameter?: string
 }) {
@@ -128,15 +175,14 @@ export function Tabs<T extends string>({
             replace
             aria-current={tab.id === active ? 'page' : undefined}
           >
+            {tab.tone && <ToneDot tone={tab.tone} />}
             {tab.label}
             {tab.count !== undefined && <span>{tab.count}</span>}
             {tab.id === active && (
               <motion.i
                 className="portal-tabs-line"
                 layoutId={layoutId}
-                transition={
-                  reduced ? { duration: 0 } : { type: 'spring', stiffness: 500, damping: 40 }
-                }
+                transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
                 aria-hidden="true"
               />
             )}
@@ -180,14 +226,37 @@ function trackPointer(event: PointerEvent<HTMLElement>) {
 }
 
 /** A row of headline numbers. */
-export function Stats({ items }: { items: { label: string; value: ReactNode; note?: string }[] }) {
+export function Stats({
+  items,
+}: {
+  items: {
+    label: string
+    value: ReactNode
+    note?: string
+    tally?: boolean
+    tone?: 'default' | StatusTone
+  }[]
+}) {
+  const { user } = useSession()
+  const staff = user?.role === 'faculty' || user?.role === 'admin'
   return (
-    <dl className="portal-stats">
+    <dl className="portal-stats" data-count={items.length}>
       {items.map((item) => (
-        <div key={item.label} onPointerMove={trackPointer}>
-          <dt>{item.label}</dt>
+        <div
+          key={item.label}
+          data-tone={item.tone}
+          onPointerMove={staff ? undefined : trackPointer}
+        >
+          <dt>
+            {staff && item.tone && item.tone !== 'default' && <ToneDot tone={item.tone} />}
+            {item.label}
+          </dt>
           <dd>
-            <AnimatedValue value={item.value} />
+            {staff ? (
+              <Readout value={item.value} tally={item.tally} />
+            ) : (
+              <AnimatedValue value={item.value} />
+            )}
             {item.note && <small>{item.note}</small>}
           </dd>
         </div>
@@ -197,9 +266,23 @@ export function Stats({ items }: { items: { label: string; value: ReactNode; not
 }
 
 /** A horizontally scrollable, keyboard-reachable wrapper for a `.portal-table`. */
-export function TableWrap({ label, children }: { label: string; children: ReactNode }) {
+export function TableWrap({
+  label,
+  children,
+  numbered = true,
+}: {
+  label: string
+  children: ReactNode
+  numbered?: boolean
+}) {
   return (
-    <div className="portal-table-wrap" tabIndex={0} role="region" aria-label={label}>
+    <div
+      className="portal-table-wrap"
+      data-numbered={numbered || undefined}
+      tabIndex={0}
+      role="region"
+      aria-label={label}
+    >
       {children}
     </div>
   )
@@ -233,11 +316,12 @@ const STATUS_LABEL: Record<string, string> = {
   present: 'Present',
   absent: 'Absent',
   certified: 'Certified',
+  active: 'Active',
 }
 
 export const statusLabel = (status: string) => STATUS_LABEL[status] ?? status
 
-const TONE: Record<string, 'ok' | 'wait' | 'stop'> = {
+const TONE: Record<string, StatusTone> = {
   approved: 'ok',
   enrolled: 'ok',
   accepted: 'ok',
@@ -246,6 +330,7 @@ const TONE: Record<string, 'ok' | 'wait' | 'stop'> = {
   completed: 'ok',
   present: 'ok',
   certified: 'ok',
+  active: 'ok',
   submitted: 'wait',
   changes_requested: 'wait',
   applied: 'wait',
@@ -262,10 +347,39 @@ const TONE: Record<string, 'ok' | 'wait' | 'stop'> = {
   cancelled: 'stop',
 }
 
+/** The colour tone of a status, or undefined for neutral states such as drafts. */
+export const statusTone = (status: string): StatusTone | undefined => TONE[status]
+
 /** The label carries the meaning; colour only reinforces it. */
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
+  const tone = TONE[status] ?? 'idle'
+  const { user } = useSession()
+  const staff = user?.role === 'faculty' || user?.role === 'admin'
+  const path =
+    status === 'slot_booked' || status === 'scheduled'
+      ? 'M3 5h10v8H3zM3 7h10M5 3v3M11 3v3M6 10l1 1 3-2'
+      : tone === 'ok'
+        ? 'm3 8 3 3 7-7'
+        : tone === 'stop'
+          ? 'M3.8 3.8l8.4 8.4M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0'
+          : status === 'applied' || status === 'submitted'
+            ? 'M4 2h5l3 3v9H4zM9 2v4h3M6 9h4M6 11h3'
+            : tone === 'wait'
+              ? 'M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0M8 4v4l3 2'
+              : 'M4 4h8v8H4z'
   return (
-    <span className="portal-badge" data-tone={TONE[status] ?? 'idle'}>
+    <span className="portal-badge" data-status={status} data-tone={tone}>
+      {staff && (
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+          <path
+            d={path}
+            stroke="currentColor"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      )}
       {label ?? statusLabel(status)}
     </span>
   )
@@ -290,13 +404,17 @@ export function Loadable({
   loading,
   error,
   onRetry,
+  rows = 4,
   children,
 }: {
   loading: boolean
   error: ApiError | null
   onRetry: () => void
+  rows?: number
   children: ReactNode
 }) {
+  const { user } = useSession()
+  const staff = user?.role === 'faculty' || user?.role === 'admin'
   if (error)
     return (
       <Notice tone="error">
@@ -312,41 +430,45 @@ export function Loadable({
     return (
       <div className="portal-loading" role="status">
         <span className="portal-sr">Loading…</span>
-        {[0, 1, 2, 3].map((row) => (
-          <i key={row} aria-hidden="true" />
-        ))}
+        {staff ? (
+          <SkeletonRows rows={rows} />
+        ) : (
+          [0, 1, 2, 3].map((row) => <i key={row} aria-hidden="true" />)
+        )}
       </div>
     )
   return children
 }
 
-/**
- * A modal built on the native `<dialog>`: focus is contained, Escape closes it and focus
- * returns to the control that opened it. Children mount only while it is open.
- */
-export function Dialog({
-  title,
-  open,
-  onClose,
-  children,
-}: {
+/** Shared modal contract; the sheet variant keeps every Dialog prop and focus guarantee. */
+export interface DialogProps {
   title: string
   open: boolean
   onClose: () => void
   children: ReactNode
-}) {
+  variant?: 'dialog' | 'sheet'
+}
+
+/** Native modal with focus containment, Escape, inert background and opener focus restoration. */
+export function Dialog({ title, open, onClose, children, variant = 'dialog' }: DialogProps) {
   const dialog = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
     const element = dialog.current
     if (!element) return
-    if (open && !element.open) element.showModal()
-    if (!open && element.open) element.close()
+    if (!open) return
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
+    element.showModal()
+    return () => {
+      element.close()
+      if (opener?.isConnected && !opener.closest('[inert]')) opener.focus({ preventScroll: true })
+    }
   }, [open])
   return (
     <dialog
       ref={dialog}
       className="portal-dialog"
+      data-variant={variant}
       aria-labelledby={id}
       // Escape is routed through React state, so `open` never disagrees with the element
       // (the native close event arrives a task later and could race a reopen).
@@ -354,7 +476,32 @@ export function Dialog({
         event.preventDefault()
         onClose()
       }}
-      onClose={onClose}
+      onClose={(event) => {
+        // Ignore a queued close from a previous effect if the dialog has already reopened.
+        if (!event.currentTarget.open && open) onClose()
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== 'Tab') return
+        const controls = Array.from(
+          event.currentTarget.querySelectorAll<HTMLElement>(
+            'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])',
+          ),
+        ).filter(
+          (control) =>
+            control.tabIndex >= 0 &&
+            control.getClientRects().length > 0 &&
+            !control.closest('[inert]'),
+        )
+        const first = controls[0]
+        const last = controls.at(-1)
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault()
+          last?.focus()
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault()
+          first?.focus()
+        }
+      }}
       onClick={(event) => {
         if (event.target === dialog.current) onClose()
       }}
@@ -372,6 +519,11 @@ export function Dialog({
       )}
     </dialog>
   )
+}
+
+/** A right-hand paper seam using native modal isolation, focus containment, Escape and focus return. */
+export function Sheet(props: Omit<DialogProps, 'variant'>) {
+  return <Dialog {...props} variant="sheet" />
 }
 
 /**

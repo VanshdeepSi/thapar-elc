@@ -8,7 +8,7 @@
     "build": "tsc --noEmit",
     "deploy": "wrangler deploy",
     "typecheck": "tsc --noEmit",
-    "dev:e2e": "node ../database/setup.mjs --reset --seed && wrangler dev --env dev --port 8787"
+    "dev:e2e": "node ../database/setup.mjs --reset --seed && wrangler dev --env dev --port 8787 --var TURSO_DATABASE_URL:"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
@@ -17,6 +17,7 @@
     "wrangler": "^3.91.0"
   },
   "dependencies": {
+    "@libsql/client": "^0.18.0",
     "pg": "^8.23.1"
   }
 }

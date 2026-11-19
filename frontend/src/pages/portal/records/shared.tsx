@@ -1,6 +1,7 @@
 import { useId } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { apiUrl } from '../../../utils/api'
+import type { StatusTone } from '../components/PortalShell'
 
 /** Shared pieces of the pipeline module: URL-held filters and the registry export link. */
 
@@ -43,7 +44,8 @@ export function ChipFilter<T extends string>({
 }: {
   label: string
   parameter: string
-  options: readonly { id: T; label: string; count?: number }[]
+  /** `tone` is accepted for parity with Segmented; chips name their status in text only. */
+  options: readonly { id: T; label: string; count?: number; tone?: StatusTone }[]
 }) {
   const [value, setValue] = useUrlValue(parameter)
   const active = options.some((option) => option.id === value) ? value : options[0].id

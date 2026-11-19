@@ -7,16 +7,20 @@ import { api } from '../../../utils/api'
 import {
   ActionMessage,
   Dialog,
+  FlowSchematic,
   Loadable,
   Section,
-  Stats,
+  Segmented,
   StatusBadge,
   TableWrap,
   formatDate,
   formatDateTime,
   useAction,
+  useToast,
 } from '../components/PortalShell'
 import { ChipFilter, useUrlValue, verifyPath } from '../records/shared'
+import { httpsError, useFormValidation } from './FormValidation'
+import DashboardReadouts from './DashboardReadouts'
 
 interface Deliverables {
   posterUrl: string | null
@@ -99,8 +103,16 @@ function DeliverablesForm({ row, reload, close }: FormProps) {
     repoUrl: row.deliverables?.repoUrl ?? '',
   })
   const action = useAction(reload)
-  async function submit(event: FormEvent) {
+  const validation = useFormValidation()
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (
+      !validation.validate(
+        event.currentTarget,
+        Object.fromEntries(LINKS.map(([key, label]) => [key, httpsError(values[key], label)])),
+      )
+    )
+      return
     const saved = await action.run(() =>
       api(`/api/pipeline/${row.id}/deliverables`, { method: 'PUT', body: values }),
     )
@@ -108,19 +120,24 @@ function DeliverablesForm({ row, reload, close }: FormProps) {
   }
   return (
     <form className="portal-form" onSubmit={submit} noValidate>
-      <ActionMessage message={action.message} />
+      <ActionMessage message={validation.message ?? action.message} />
       {LINKS.map(([key, label]) => (
         <div className="field" key={key}>
           <label htmlFor={`deliverable-${key}`}>{label} link</label>
           <input
+            {...validation.props(key)}
             id={`deliverable-${key}`}
             type="url"
             inputMode="url"
             placeholder="https://"
             maxLength={500}
             value={values[key]}
-            onChange={(event) => setValues({ ...values, [key]: event.target.value })}
+            onChange={(event) => {
+              validation.clear(key)
+              setValues({ ...values, [key]: event.target.value })
+            }}
           />
+          {validation.error(key)}
         </div>
       ))}
       <button type="submit" className="portal-button is-primary" disabled={action.busy}>
@@ -173,7 +190,8 @@ export default function PipelineTab() {
   const { user } = useSession()
   const pipeline = useApi<{ rows: PipelineRow[] }>('/api/pipeline')
   const action = useAction(pipeline.reload)
-  const [requested] = useUrlValue('stage')
+  const [requested, setStage] = useUrlValue('stage')
+  const { toast } = useToast()
   const [dialog, setDialog] = useState<{ kind: 'deliverables' | 'certify'; id: string } | null>(
     null,
   )
@@ -186,6 +204,11 @@ export default function PipelineTab() {
   const count = (id: Stage) => rows.filter((row) => inStage(row, id)).length
   const open = dialog ? rows.find((row) => row.id === dialog.id) : undefined
   const close = () => setDialog(null)
+  const saved = () => {
+    toast(dialog?.kind === 'certify' ? 'Certificate issued.' : 'Deliverables saved.')
+    close()
+  }
+  const StageFilter = isStudent ? ChipFilter : Segmented
 
   const respond = (row: PipelineRow, decision: 'accept' | 'decline') =>
     action.run(
@@ -251,106 +274,136 @@ export default function PipelineTab() {
   }
 
   return (
-    <Loadable loading={pipeline.loading} error={pipeline.error} onRetry={pipeline.reload}>
-      <Stats
-        items={[
-          { label: 'Applications', value: rows.length },
-          { label: 'In screening', value: count('applied') },
-          { label: 'Enrolled', value: rows.filter((row) => row.status === 'enrolled').length },
-          { label: 'Certified', value: count('certified') },
-        ]}
-      />
+    <>
+      {isStudent && !pipeline.error && (
+        <DashboardReadouts
+          loading={pipeline.loading}
+          items={[
+            { label: 'Applications', value: rows.length, tally: true },
+            { label: 'In screening', value: count('applied'), tally: true, tone: 'wait' },
+            {
+              label: 'Enrolled',
+              value: rows.filter((row) => row.status === 'enrolled').length,
+              tone: 'ok',
+            },
+            { label: 'Certified', value: count('certified'), tally: true, tone: 'ok' },
+          ]}
+        />
+      )}
+      {!isStudent && pipeline.loading && (
+        <div className="dashboard-flow-loading" aria-hidden="true">
+          {STAGES.map((id) => (
+            <i key={id} />
+          ))}
+        </div>
+      )}
+      {!isStudent && !pipeline.loading && !pipeline.error && (
+        <FlowSchematic<Stage>
+          nodes={[
+            { id: 'all', label: 'Applied', count: rows.length },
+            { id: 'applied', label: 'Screening', count: count('applied'), tone: 'wait' },
+            { id: 'enrolled', label: 'Enrolled', count: count('enrolled'), tone: 'ok' },
+            { id: 'certified', label: 'Certified', count: count('certified'), tone: 'ok' },
+          ]}
+          active={stage}
+          onSelect={(id) => setStage(id === 'all' ? '' : id)}
+        />
+      )}
       <Section
         title="Pipeline"
-        meta={`${shown.length} of ${rows.length}`}
+        meta={pipeline.data ? `${shown.length} of ${rows.length}` : undefined}
         actions={
-          <ChipFilter
+          <StageFilter
             label="Stage"
             parameter="stage"
             options={[
               { id: 'all', label: 'All' },
-              { id: 'applied', label: 'In screening' },
-              { id: 'enrolled', label: 'Enrolled' },
-              { id: 'certified', label: 'Certified' },
+              { id: 'applied', label: 'In screening', tone: 'wait' },
+              { id: 'enrolled', label: 'Enrolled', tone: 'ok' },
+              { id: 'certified', label: 'Certified', tone: 'ok' },
             ]}
           />
         }
       >
         <ActionMessage message={action.message} />
-        {shown.length === 0 ? (
-          <p className="portal-empty">No applications.</p>
-        ) : (
-          <TableWrap label="Pipeline">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Opening</th>
-                  {!isStudent && <th scope="col">Applicant</th>}
-                  <th scope="col">Mentor</th>
-                  <th scope="col">Stage 1</th>
-                  <th scope="col">Deliverables</th>
-                  <th scope="col">Certificate</th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((row) => (
-                  <tr key={row.id}>
-                    <th scope="row">
-                      <Link to={`/portal/openings/${row.opening.id}`}>{row.opening.title}</Link>
-                      <small>
-                        {[row.opening.number, row.opening.department].filter(Boolean).join(' · ')}
-                      </small>
-                    </th>
-                    {!isStudent && (
-                      <td>
-                        <Link to={`/portal/students/${row.applicant.id}`}>
-                          {row.applicant.name}
-                        </Link>
-                        {row.applicant.department && <small>{row.applicant.department}</small>}
-                      </td>
-                    )}
-                    <td>{row.mentor.name}</td>
-                    <td>
-                      <StatusBadge
-                        status={row.status}
-                        label={row.status === 'submitted' ? 'Applied' : undefined}
-                      />
-                      {row.status === 'offered' && row.offer?.status === 'pending' ? (
-                        <small>Expires {formatDateTime(row.offer.expiresAt)}</small>
-                      ) : (
-                        <small>Applied {formatDate(row.appliedAt)}</small>
-                      )}
-                    </td>
-                    <td>
-                      <DeliverableLinks
-                        row={row}
-                        subject={isStudent ? row.opening.title : row.applicant.name}
-                      />
-                    </td>
-                    <td>
-                      {row.certificate ? (
-                        <>
-                          <Link to={verifyPath(row.certificate.number)}>
-                            {row.certificate.number}
-                          </Link>
-                          <small>
-                            {row.certificate.status === 'revoked'
-                              ? 'Revoked'
-                              : `Issued ${formatDate(row.certificate.issueDate)}`}
-                          </small>
-                        </>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td className="is-actions">{actions(row)}</td>
+        <Loadable loading={pipeline.loading} error={pipeline.error} onRetry={pipeline.reload}>
+          {shown.length === 0 ? (
+            <p className="portal-empty">No applications.</p>
+          ) : (
+            <TableWrap label="Pipeline">
+              <table className="portal-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Opening</th>
+                    {!isStudent && <th scope="col">Applicant</th>}
+                    <th scope="col">Mentor</th>
+                    <th scope="col">Stage 1</th>
+                    <th scope="col">Deliverables</th>
+                    <th scope="col">Certificate</th>
+                    <th scope="col">Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-        )}
+                </thead>
+                <tbody>
+                  {shown.map((row) => (
+                    <tr key={row.id}>
+                      <th scope="row">
+                        <Link to={`/portal/openings/${row.opening.id}`}>{row.opening.title}</Link>
+                        <small>
+                          {[row.opening.number, row.opening.department].filter(Boolean).join(' · ')}
+                        </small>
+                      </th>
+                      {!isStudent && (
+                        <td>
+                          <Link to={`/portal/students/${row.applicant.id}`}>
+                            {row.applicant.name}
+                          </Link>
+                          {row.applicant.department && <small>{row.applicant.department}</small>}
+                        </td>
+                      )}
+                      <td>{row.mentor.name}</td>
+                      <td>
+                        <StatusBadge
+                          status={row.status}
+                          label={row.status === 'submitted' ? 'Applied' : undefined}
+                        />
+                        {row.status === 'offered' && row.offer?.status === 'pending' ? (
+                          <small>Expires {formatDateTime(row.offer.expiresAt)}</small>
+                        ) : (
+                          <small>Applied {formatDate(row.appliedAt)}</small>
+                        )}
+                      </td>
+                      <td>
+                        <DeliverableLinks
+                          row={row}
+                          subject={isStudent ? row.opening.title : row.applicant.name}
+                        />
+                      </td>
+                      <td>
+                        {row.certificate ? (
+                          <>
+                            <Link to={verifyPath(row.certificate.number)}>
+                              {row.certificate.number}
+                            </Link>
+                            <small>
+                              {row.certificate.status === 'revoked' ? (
+                                <StatusBadge status="revoked" />
+                              ) : (
+                                `Issued ${formatDate(row.certificate.issueDate)}`
+                              )}
+                            </small>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td className="is-actions">{actions(row)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableWrap>
+          )}
+        </Loadable>
       </Section>
       <Dialog
         title={dialog?.kind === 'certify' ? 'Certify' : 'Deliverables'}
@@ -358,12 +411,12 @@ export default function PipelineTab() {
         onClose={close}
       >
         {open && dialog?.kind === 'deliverables' && (
-          <DeliverablesForm row={open} reload={pipeline.reload} close={close} />
+          <DeliverablesForm row={open} reload={pipeline.reload} close={saved} />
         )}
         {open && dialog?.kind === 'certify' && (
-          <CertifyForm row={open} reload={pipeline.reload} close={close} />
+          <CertifyForm row={open} reload={pipeline.reload} close={saved} />
         )}
       </Dialog>
-    </Loadable>
+    </>
   )
 }

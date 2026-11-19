@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import useApi from '../../../hooks/useApi'
 import { useSession } from '../../../hooks/useSession'
@@ -9,7 +9,10 @@ import {
   Loadable,
   PortalShell,
   RequireRole,
+  Section,
+  Stats,
   TableWrap,
+  ackFlash,
   formatDateTime,
   useAction,
 } from '../components/PortalShell'
@@ -41,14 +44,22 @@ function AccountForm({ onSaved }: { onSaved: (text: string) => void }) {
     department: string
   }>({ name: '', email: '', role: 'faculty', department: '' })
   const [error, setError] = useState('')
+  const [errorField, setErrorField] = useState<'name' | 'email' | null>(null)
   const action = useAction()
 
   async function add(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    action.clear()
     const email = form.email.trim().toLowerCase()
-    if (form.name.trim().length < 2) return setError('Name is required.')
-    if (!/^[^\s@]+@thapar\.edu$/.test(email))
+    if (form.name.trim().length < 2) {
+      setErrorField('name')
+      return setError('Name is required.')
+    }
+    if (!/^[^\s@]+@thapar\.edu$/.test(email)) {
+      setErrorField('email')
       return setError('Email must be an @thapar.edu address.')
+    }
+    setErrorField(null)
     setError('')
     const saved = await action.run(() =>
       api('/api/admin/users', { method: 'POST', body: { ...form, email } }),
@@ -66,8 +77,19 @@ function AccountForm({ onSaved }: { onSaved: (text: string) => void }) {
             value={form.name}
             maxLength={120}
             autoComplete="off"
-            onChange={(event) => setForm({ ...form, name: event.target.value })}
+            aria-invalid={errorField === 'name'}
+            aria-describedby={errorField === 'name' ? `${id}-error` : undefined}
+            onChange={(event) => {
+              setForm({ ...form, name: event.target.value })
+              setErrorField(null)
+              setError('')
+            }}
           />
+          {errorField === 'name' && (
+            <p className="field-error" id={`${id}-error`}>
+              {error}
+            </p>
+          )}
         </div>
         <div className="field">
           <label htmlFor={`${id}-email`}>Email</label>
@@ -77,8 +99,19 @@ function AccountForm({ onSaved }: { onSaved: (text: string) => void }) {
             value={form.email}
             maxLength={254}
             autoComplete="off"
-            onChange={(event) => setForm({ ...form, email: event.target.value })}
+            aria-invalid={errorField === 'email'}
+            aria-describedby={errorField === 'email' ? `${id}-error` : undefined}
+            onChange={(event) => {
+              setForm({ ...form, email: event.target.value })
+              setErrorField(null)
+              setError('')
+            }}
           />
+          {errorField === 'email' && (
+            <p className="field-error" id={`${id}-error`}>
+              {error}
+            </p>
+          )}
         </div>
       </div>
       <div className="portal-form-row">
@@ -109,12 +142,7 @@ function AccountForm({ onSaved }: { onSaved: (text: string) => void }) {
           </select>
         </div>
       </div>
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
-      <ActionMessage message={action.message} />
+      <ActionMessage message={error ? { tone: 'error', text: error } : action.message} />
       <button className="portal-button is-primary" type="submit" disabled={action.busy}>
         Add account
       </button>
@@ -131,17 +159,30 @@ function Accounts() {
   const action = useAction(people.reload)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState<{ tone: 'success'; text: string } | null>(null)
+  const [pendingRole, setPendingRole] = useState<{ id: string; role: UserRole } | null>(null)
+  const rowElements = useRef(new Map<string, HTMLTableRowElement>())
   const accounts = people.data?.users ?? []
   const locked = people.data?.configuredAdmins ?? []
 
-  function changeRole(account: Account, value: string) {
+  useEffect(() => {
+    if (
+      pendingRole &&
+      accounts.some((item) => item.id === pendingRole.id && item.role === pendingRole.role)
+    )
+      setPendingRole(null)
+  }, [accounts, pendingRole])
+
+  async function changeRole(account: Account, value: string) {
     const next = ROLES.find((item) => item.value === value)
     if (!next) return
     setAdded(null)
-    void action.run(
+    setPendingRole({ id: account.id, role: next.value })
+    const saved = await action.run(
       () => api(`/api/admin/users/${account.id}`, { method: 'PUT', body: { role: next.value } }),
       `${account.name}: ${next.label}.`,
     )
+    if (saved) ackFlash(rowElements.current.get(account.id) ?? null)
+    else setPendingRole(null)
   }
 
   return (
@@ -163,50 +204,83 @@ function Accounts() {
         {accounts.length === 0 ? (
           <p className="portal-empty">No accounts.</p>
         ) : (
-          <TableWrap label="Accounts">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Email</th>
-                  <th scope="col">Last sign-in</th>
-                  <th scope="col">Role</th>
-                </tr>
-              </thead>
-              <tbody>
-                {accounts.map((account) => {
-                  const own = account.id === user?.id
-                  const fixed = own || locked.includes(account.email)
-                  return (
-                    <tr key={account.id}>
-                      <th scope="row">
-                        {account.name}
-                        {account.department && <small>{account.department}</small>}
-                      </th>
-                      <td>{account.email}</td>
-                      <td>{account.lastLoginAt ? formatDateTime(account.lastLoginAt) : 'Never'}</td>
-                      <td>
-                        <select
-                          className="people-role-select"
-                          aria-label={`Role of ${account.name}`}
-                          value={account.role}
-                          disabled={action.busy || fixed}
-                          title={own ? 'Own account' : fixed ? 'Set in ADMIN_EMAILS' : undefined}
-                          onChange={(event) => changeRole(account, event.target.value)}
-                        >
-                          {ROLES.map((item) => (
-                            <option key={item.value} value={item.value}>
-                              {item.label}
-                            </option>
-                          ))}
-                        </select>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </TableWrap>
+          <>
+            <Stats
+              items={[
+                { label: 'Accounts in view', value: accounts.length, tally: true },
+                {
+                  label: 'Faculty',
+                  value: accounts.filter((account) => account.role === 'faculty').length,
+                  tally: true,
+                },
+                {
+                  label: 'Admins',
+                  value: accounts.filter((account) => account.role === 'admin').length,
+                  tally: true,
+                },
+              ]}
+            />
+            <Section title="Account ledger">
+              <div className="people-ledger people-role-ledger">
+                <TableWrap label="Accounts">
+                  <table className="portal-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Email</th>
+                        <th scope="col">Last sign-in</th>
+                        <th scope="col">Role</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {accounts.map((account) => {
+                        const own = account.id === user?.id
+                        const fixed = own || locked.includes(account.email)
+                        return (
+                          <tr
+                            key={account.id}
+                            ref={(element) => {
+                              if (element) rowElements.current.set(account.id, element)
+                              else rowElements.current.delete(account.id)
+                            }}
+                          >
+                            <th scope="row">
+                              {account.name}
+                              {account.department && <small>{account.department}</small>}
+                            </th>
+                            <td>{account.email}</td>
+                            <td>
+                              {account.lastLoginAt ? formatDateTime(account.lastLoginAt) : 'Never'}
+                            </td>
+                            <td>
+                              <select
+                                className="people-role-select"
+                                aria-label={`Role of ${account.name}`}
+                                value={
+                                  pendingRole?.id === account.id ? pendingRole.role : account.role
+                                }
+                                disabled={action.busy || fixed}
+                                title={
+                                  own ? 'Own account' : fixed ? 'Set in ADMIN_EMAILS' : undefined
+                                }
+                                onChange={(event) => changeRole(account, event.target.value)}
+                              >
+                                {ROLES.map((item) => (
+                                  <option key={item.value} value={item.value}>
+                                    {item.label}
+                                  </option>
+                                ))}
+                              </select>
+                            </td>
+                          </tr>
+                        )
+                      })}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              </div>
+            </Section>
+          </>
         )}
       </Loadable>
       <Dialog title="Add account" open={adding} onClose={() => setAdding(false)}>

@@ -1,4 +1,7 @@
 import { test, expect } from '@playwright/test'
+import { fileURLToPath } from 'node:url'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import {
   ADMIN,
   API,
@@ -8,6 +11,25 @@ import {
   expectResponsiveAndAccessible,
   signIn,
 } from './portal-helpers'
+
+test('the development server refuses Worker credential files', async ({ request }) => {
+  const backend = fileURLToPath(new URL('../../../backend/', import.meta.url))
+  const folder = await mkdtemp(join(backend, '.credential-test-'))
+  try {
+    // A readable sibling proves these files are blocked by the deny rule, not the root allow list.
+    const publicFile = join(folder, 'public.txt')
+    await writeFile(publicFile, 'Public fixture')
+    expect((await request.get(`/@fs${publicFile}`)).status()).toBe(200)
+    for (const name of ['.dev.vars', '.dev.vars.dev', '.env.turso']) {
+      const path = join(folder, name)
+      await writeFile(path, 'Dummy credential fixture', { mode: 0o600 })
+      expect((await request.get(`/@fs${path}`)).status(), name).toBe(403)
+      expect((await request.get(`/@fs${path}?raw`)).status(), `${name}?raw`).toBe(403)
+    }
+  } finally {
+    await rm(folder, { recursive: true, force: true })
+  }
+})
 
 test('sign-in is limited to Thapar accounts and protects portal routes', async ({ page }) => {
   await page.goto('/portal/openings')

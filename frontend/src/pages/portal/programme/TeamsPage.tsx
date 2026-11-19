@@ -6,16 +6,21 @@ import { useSession } from '../../../hooks/useSession'
 import { api } from '../../../utils/api'
 import {
   ActionMessage,
+  ackFlash,
   Dialog,
   formatDate,
   Loadable,
   PortalShell,
+  Segmented,
   Stats,
   StatusBadge,
   TableWrap,
   useAction,
+  useToast,
 } from '../components/PortalShell'
 import MentorSelect from './MentorSelect'
+import useFormValidation from '../support/useFormValidation'
+import './programme.css'
 
 type ApplicationStatus = 'pending' | 'accepted' | 'rejected'
 
@@ -69,25 +74,38 @@ function TeamForm({
   const [leadMentorId, setLeadMentorId] = useState(team?.leadMentorId ?? '')
   const [seatsTotal, setSeatsTotal] = useState(String(team?.seatsTotal ?? 10))
   const { busy, message, run } = useAction(onChanged)
+  const { toast } = useToast()
+  const validation = useFormValidation()
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!validation.validate(event.currentTarget)) return
     const body = { code, name, domain, description, leadMentorId, seatsTotal: Number(seatsTotal) }
     const saved = await run(() =>
       team
         ? api(`/api/teams/${team.id}`, { method: 'PUT', body })
         : api('/api/teams', { method: 'POST', body }),
     )
-    if (saved) onSaved()
+    if (saved) {
+      if (team) ackFlash(document.getElementById(`programme-team-${team.id}`))
+      toast(team ? 'Team saved.' : 'Team created.', { tone: 'success' })
+      onSaved()
+    }
   }
 
   return (
-    <form className="portal-form" onSubmit={submit}>
+    <form
+      className="portal-form programme-form"
+      onSubmit={submit}
+      noValidate
+      onChange={validation.clear}
+    >
       <div className="portal-form-row">
         <div className="field">
           <label htmlFor="team-code">Code</label>
           <input
             id="team-code"
+            {...validation.field('team-code')}
             value={code}
             required
             minLength={2}
@@ -99,6 +117,7 @@ function TeamForm({
           <label htmlFor="team-name">Name</label>
           <input
             id="team-name"
+            {...validation.field('team-name')}
             value={name}
             required
             minLength={2}
@@ -132,6 +151,7 @@ function TeamForm({
           <label htmlFor="team-seats">Seats</label>
           <input
             id="team-seats"
+            {...validation.field('team-seats')}
             type="number"
             min={1}
             max={200}
@@ -142,10 +162,15 @@ function TeamForm({
           />
         </div>
       </div>
-      <ActionMessage message={message} />
-      <button type="submit" className="portal-button is-primary" disabled={busy}>
-        {team ? 'Save team' : 'Create team'}
-      </button>
+      {validation.message || <ActionMessage message={message} />}
+      <div className="portal-actions programme-form-actions">
+        <button type="submit" className="portal-button is-primary" disabled={busy}>
+          {team ? 'Save team' : 'Create team'}
+        </button>
+        <button type="button" className="portal-button is-quiet" onClick={onSaved}>
+          Cancel
+        </button>
+      </div>
     </form>
   )
 }
@@ -198,13 +223,21 @@ function Applicants({ team, onChanged }: { team: Team; onChanged: () => void }) 
     reload()
     onChanged()
   })
-  const decide = (application: TeamApplication, decision: 'accept' | 'reject') =>
-    run(() =>
+  const { toast } = useToast()
+  const decide = async (application: TeamApplication, decision: 'accept' | 'reject') => {
+    const saved = await run(() =>
       api(`/api/teams/${team.id}/applications/${application.id}/decide`, {
         method: 'POST',
         body: { decision },
       }),
     )
+    if (saved) {
+      ackFlash(document.getElementById(`programme-applicant-${application.id}`))
+      toast(decision === 'accept' ? 'Applicant accepted.' : 'Applicant rejected.', {
+        tone: 'success',
+      })
+    }
+  }
 
   return (
     <>
@@ -216,7 +249,7 @@ function Applicants({ team, onChanged }: { team: Team; onChanged: () => void }) 
         {data && data.applications.length === 0 && <p className="portal-empty">No applicants.</p>}
         {data && data.applications.length > 0 && (
           <TableWrap label={`${team.name} applicants`}>
-            <table className="portal-table">
+            <table className="portal-table programme-applicants">
               <thead>
                 <tr>
                   <th scope="col">Applicant</th>
@@ -229,7 +262,7 @@ function Applicants({ team, onChanged }: { team: Team; onChanged: () => void }) 
               </thead>
               <tbody>
                 {data.applications.map((application) => (
-                  <tr key={application.id}>
+                  <tr key={application.id} id={`programme-applicant-${application.id}`}>
                     <th scope="row">
                       {application.studentName}
                       <small>{application.studentEmail}</small>
@@ -330,7 +363,7 @@ export default function TeamsPage() {
       <Loadable loading={loading} error={error} onRetry={reload}>
         <Stats
           items={[
-            { label: 'Teams', value: teams.length },
+            { label: 'Teams', value: teams.length, tally: true },
             { label: 'Seats', value: seats },
             { label: 'Open seats', value: seats - filled },
             ...(isStaff
@@ -338,12 +371,14 @@ export default function TeamsPage() {
                   {
                     label: 'Pending applicants',
                     value: teams.reduce((sum, team) => sum + team.applicantsPending, 0),
+                    tally: true,
+                    tone: 'wait' as const,
                   },
                 ]
               : []),
           ]}
         />
-        <div className="portal-toolbar">
+        <div className="portal-toolbar programme-team-filters">
           <div className="field is-grow">
             <label htmlFor="teams-search">Search</label>
             <input
@@ -353,27 +388,20 @@ export default function TeamsPage() {
               onChange={(event) => setParameter('q', event.target.value)}
             />
           </div>
-          <div className="portal-chips" role="group" aria-label="Domain">
-            <button type="button" aria-pressed={!domain} onClick={() => setParameter('domain', '')}>
-              All
-            </button>
-            {domains.map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={domain === item}
-                onClick={() => setParameter('domain', item)}
-              >
-                {item}
-              </button>
-            ))}
+          <div className="programme-domain-filter">
+            <span className="programme-filter-label">Domain</span>
+            <Segmented
+              label="Domain"
+              parameter="domain"
+              options={[{ id: '', label: 'All' }, ...domains.map((id) => ({ id, label: id }))]}
+            />
           </div>
         </div>
         {visible.length === 0 ? (
           <p className="portal-empty">No teams.</p>
         ) : (
           <TableWrap label="Teams">
-            <table className="portal-table">
+            <table className="portal-table programme-teams">
               <thead>
                 <tr>
                   <th scope="col">Code</th>
@@ -394,8 +422,8 @@ export default function TeamsPage() {
               </thead>
               <tbody>
                 {visible.map((team) => (
-                  <tr key={team.id}>
-                    <td>{team.code}</td>
+                  <tr key={team.id} id={`programme-team-${team.id}`}>
+                    <td className="programme-code">{team.code}</td>
                     <th scope="row">
                       {team.name}
                       {team.description && <small>{team.description}</small>}

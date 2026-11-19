@@ -3,7 +3,7 @@ import type { Env, HealthStatus } from '../types.js'
 
 export async function health(env: Env, db: Database): Promise<HealthStatus> {
   let database: HealthStatus['database'] = 'not_configured'
-  if (env.DATABASE_URL) {
+  if (env.TURSO_DATABASE_URL || env.DATABASE_URL) {
     try {
       await db.query('SELECT 1')
       database = 'connected'

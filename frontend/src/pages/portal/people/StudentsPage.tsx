@@ -4,6 +4,8 @@ import {
   Loadable,
   PortalShell,
   RequireRole,
+  Section,
+  Stats,
   StatusBadge,
   TableWrap,
   cgpaLabel,
@@ -48,62 +50,83 @@ function Directory() {
         {students.length === 0 ? (
           <p className="portal-empty">No students.</p>
         ) : (
-          <TableWrap label="Students">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Roll no.</th>
-                  <th scope="col">Department</th>
-                  <th scope="col" className="is-number">
-                    Year
-                  </th>
-                  <th scope="col" className="is-number">
-                    CGPA
-                  </th>
-                  <th scope="col">Opening</th>
-                  <th scope="col">Certificate</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((student) => (
-                  <tr key={student.id}>
-                    <th scope="row">
-                      <Link to={`/portal/students/${student.id}`}>{student.name}</Link>
-                    </th>
-                    <td>{student.rollNumber ?? '—'}</td>
-                    <td>{student.department ?? '—'}</td>
-                    <td className="is-number">{student.yearOfStudy ?? '—'}</td>
-                    <td className="is-number">{cgpaLabel(student.cgpa)}</td>
-                    <td>
-                      {student.opening ? (
-                        <Link to={`/portal/openings/${student.opening.id}`}>
-                          {student.opening.title}
-                          {student.opening.projectNumber && (
-                            <small>{student.opening.projectNumber}</small>
-                          )}
-                        </Link>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                    <td>
-                      {student.certificate ? (
-                        <>
-                          {student.certificate.number}{' '}
-                          {student.certificate.status === 'revoked' && (
-                            <StatusBadge status="revoked" />
-                          )}
-                        </>
-                      ) : (
-                        '—'
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
+          <>
+            <Stats
+              items={[
+                { label: 'Students in view', value: students.length, tally: true },
+                {
+                  label: 'With opening',
+                  value: students.filter((student) => student.opening).length,
+                  tally: true,
+                },
+                {
+                  label: 'With certificate',
+                  value: students.filter((student) => student.certificate).length,
+                  tally: true,
+                },
+              ]}
+            />
+            <Section title="Student register">
+              <div className="people-ledger people-student-ledger">
+                <TableWrap label="Students">
+                  <table className="portal-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Roll no.</th>
+                        <th scope="col">Department</th>
+                        <th scope="col" className="is-number">
+                          Year
+                        </th>
+                        <th scope="col" className="is-number">
+                          CGPA
+                        </th>
+                        <th scope="col">Opening</th>
+                        <th scope="col">Certificate</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {students.map((student) => (
+                        <tr key={student.id}>
+                          <th scope="row">
+                            <Link to={`/portal/students/${student.id}`}>{student.name}</Link>
+                          </th>
+                          <td>{student.rollNumber ?? '—'}</td>
+                          <td>{student.department ?? '—'}</td>
+                          <td className="is-number">{student.yearOfStudy ?? '—'}</td>
+                          <td className="is-number">{cgpaLabel(student.cgpa)}</td>
+                          <td>
+                            {student.opening ? (
+                              <Link to={`/portal/openings/${student.opening.id}`}>
+                                {student.opening.title}
+                                {student.opening.projectNumber && (
+                                  <small>{student.opening.projectNumber}</small>
+                                )}
+                              </Link>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td>
+                            {student.certificate ? (
+                              <>
+                                {student.certificate.number}{' '}
+                                {student.certificate.status === 'revoked' && (
+                                  <StatusBadge status="revoked" />
+                                )}
+                              </>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              </div>
+            </Section>
+          </>
         )}
       </Loadable>
     </PortalShell>

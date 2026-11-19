@@ -5,20 +5,22 @@ import { useSession } from '../../../hooks/useSession'
 import {
   Dialog,
   Loadable,
-  Notice,
+  Segmented,
+  ackFlash,
+  useToast,
   Section,
-  Stats,
   StatusBadge,
   TableWrap,
   formatDate,
 } from '../components/PortalShell'
 import AttendanceSessionForm from './AttendanceSessionForm'
+import DashboardReadouts from './DashboardReadouts'
 import { hoursLabel, type LabSession, type RosterOpening } from './AttendanceTypes'
 
 const PRESENCE = [
   { id: '', label: 'All' },
-  { id: 'present', label: 'Present' },
-  { id: 'absent', label: 'Absent' },
+  { id: 'present', label: 'Present', tone: 'ok' },
+  { id: 'absent', label: 'Absent', tone: 'stop' },
 ] as const
 
 /** Lab hours: totals for the rows in view, then the log. Staff log and correct sessions. */
@@ -30,7 +32,7 @@ export default function AttendanceTab() {
   const roster = useApi<{ openings: RosterOpening[] }>(staff ? '/api/attendance/roster' : null)
   const [parameters, setParameters] = useSearchParams()
   const [editing, setEditing] = useState<LabSession | 'new' | null>(null)
-  const [saved, setSaved] = useState('')
+  const { toast } = useToast()
 
   const opening = parameters.get('opening') ?? ''
   const presence = parameters.get('presence') ?? ''
@@ -68,66 +70,74 @@ export default function AttendanceTab() {
 
   return (
     <>
-      <Loadable loading={log.loading} error={log.error} onRetry={log.reload}>
-        <Stats
+      {!log.error && (
+        <DashboardReadouts
+          loading={log.loading}
           items={[
             { label: 'Hours', value: hoursLabel(hours) },
             { label: 'Sessions', value: rows.length },
             {
               label: 'Attendance rate',
               value: rows.length ? `${Math.round((present / rows.length) * 100)}%` : '—',
-              note: rows.length ? `${present} / ${rows.length} present` : undefined,
+              note: log.loading
+                ? ''
+                : rows.length
+                  ? `${present} / ${rows.length} present`
+                  : undefined,
             },
           ]}
         />
-        <Section
-          title="Lab log"
-          actions={
-            staff && (
-              <button
-                type="button"
-                className="portal-button is-primary"
-                disabled={!canLog}
-                onClick={() => {
-                  setSaved('')
-                  setEditing('new')
-                }}
-              >
-                Log session
-              </button>
-            )
-          }
-        >
-          {saved && (
-            <Notice tone="success">
-              <p>{saved}</p>
-            </Notice>
-          )}
-          <div className="portal-toolbar">
-            <div className="field is-grow">
-              <label htmlFor={`${id}-find`}>Search</label>
-              <input
-                id={`${id}-find`}
-                type="search"
-                value={find}
-                onChange={(event) => setFilter('find', event.target.value)}
-              />
-            </div>
-            <div className="field">
-              <label htmlFor={`${id}-opening`}>Opening</label>
-              <select
-                id={`${id}-opening`}
-                value={opening}
-                onChange={(event) => setFilter('opening', event.target.value)}
-              >
-                <option value="">All openings</option>
-                {openings.map(([projectId, title]) => (
-                  <option key={projectId} value={projectId}>
-                    {title}
-                  </option>
-                ))}
-              </select>
-            </div>
+      )}
+      {staff && (
+        <Loadable loading={false} error={roster.error} onRetry={roster.reload}>
+          {null}
+        </Loadable>
+      )}
+      <Section
+        title="Lab log"
+        actions={
+          staff && (
+            <button
+              type="button"
+              className="portal-button is-primary"
+              disabled={!canLog}
+              onClick={() => {
+                setEditing('new')
+              }}
+            >
+              Log session
+            </button>
+          )
+        }
+      >
+        <div className="portal-toolbar">
+          <div className="field is-grow">
+            <label htmlFor={`${id}-find`}>Search</label>
+            <input
+              id={`${id}-find`}
+              type="search"
+              value={find}
+              onChange={(event) => setFilter('find', event.target.value)}
+            />
+          </div>
+          <div className="field">
+            <label htmlFor={`${id}-opening`}>Opening</label>
+            <select
+              id={`${id}-opening`}
+              value={opening}
+              onChange={(event) => setFilter('opening', event.target.value)}
+            >
+              <option value="">All openings</option>
+              {openings.map(([projectId, title]) => (
+                <option key={projectId} value={projectId}>
+                  {title}
+                </option>
+              ))}
+            </select>
+          </div>
+          {staff ? (
+            <Segmented label="Status" parameter="presence" options={PRESENCE} />
+          ) : (
             <div className="portal-chips" role="group" aria-label="Status">
               {PRESENCE.map((choice) => (
                 <button
@@ -140,7 +150,9 @@ export default function AttendanceTab() {
                 </button>
               ))}
             </div>
-          </div>
+          )}
+        </div>
+        <Loadable loading={log.loading} error={log.error} onRetry={log.reload}>
           {rows.length === 0 ? (
             <p className="portal-empty">No lab sessions.</p>
           ) : (
@@ -162,7 +174,7 @@ export default function AttendanceTab() {
                 </thead>
                 <tbody>
                   {rows.map((session) => (
-                    <tr key={session.id}>
+                    <tr key={session.id} data-session-id={session.id}>
                       <th scope="row">{formatDate(session.date)}</th>
                       {staff && <td>{session.studentName}</td>}
                       <td>{session.projectTitle}</td>
@@ -179,7 +191,6 @@ export default function AttendanceTab() {
                             className="portal-button is-small"
                             aria-label={`Edit session for ${session.studentName} on ${formatDate(session.date)}`}
                             onClick={() => {
-                              setSaved('')
                               setEditing(session)
                             }}
                           >
@@ -193,8 +204,8 @@ export default function AttendanceTab() {
               </table>
             </TableWrap>
           )}
-        </Section>
-      </Loadable>
+        </Loadable>
+      </Section>
       <Dialog
         title={editing === 'new' ? 'Log session' : 'Edit session'}
         open={editing !== null}
@@ -206,8 +217,11 @@ export default function AttendanceTab() {
             openings={roster.data?.openings ?? []}
             onReload={reload}
             onSaved={(message) => {
+              if (editing && editing !== 'new') {
+                ackFlash(document.querySelector<HTMLElement>(`[data-session-id="${editing.id}"]`))
+              }
               setEditing(null)
-              setSaved(message)
+              toast(message)
             }}
           />
         )}

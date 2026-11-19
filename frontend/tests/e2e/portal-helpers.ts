@@ -1,10 +1,25 @@
 import { expect, request as playwrightRequest } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { Database } from '../../../backend/src/db'
 
 /** Shared helpers for the portal suites. Each suite creates the records it needs. */
 export const API = 'http://localhost:8787'
 export const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://elc:elc@127.0.0.1:54329/elc'
+
+/** Direct fixtures use the same database adapter as the API, including time-dependent records. */
+export async function sql(text: string, values: unknown[] = []) {
+  const database = new Database(
+    DATABASE_URL,
+    process.env.TURSO_DATABASE_URL,
+    process.env.TURSO_AUTH_TOKEN,
+  )
+  try {
+    return await database.query<Record<string, string>>(text, values)
+  } finally {
+    await database.close()
+  }
+}
 export const ADMIN = 'admin.elc@thapar.edu'
 export const FACULTY = 'faculty.one@thapar.edu'
 export const CO_MENTOR = 'faculty.two@thapar.edu'

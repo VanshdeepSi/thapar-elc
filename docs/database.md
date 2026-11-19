@@ -1,8 +1,11 @@
 # ELC Portal Database Specification
 
-The portal uses **PostgreSQL**: [Neon](https://neon.tech) in production and a local Postgres 17
-container in development. The Worker connects with `pg` using the `DATABASE_URL` secret.
-`database/schema.sql` is the source of truth and is safe to re-run.
+The portal uses **Turso** in production and supports a local Postgres 17 container in development.
+The Worker uses `TURSO_DATABASE_URL` and the `TURSO_AUTH_TOKEN` secret; it falls back to `pg` with
+`DATABASE_URL` when Turso is not configured. `database/schema.sql` is the source of truth.
+`database/setup-turso.mjs` maps its types and additive migrations to SQLite. API responses retain
+their JSON and boolean types, and write transactions serialise Turso seat and offer changes.
+See [database setup](../database/README.md) for credentials and verification commands.
 
 ---
 
@@ -10,8 +13,9 @@ container in development. The Worker connects with `pg` using the `DATABASE_URL`
 
 - **Local development**: `npm run db:start` starts the container on `127.0.0.1:54329`
   (`postgres://elc:elc@127.0.0.1:54329/elc`). `npm run db:reset:local` rebuilds it with the seed.
-- **Production**: a Neon project. Use the pooled connection string. Apply the schema with
-  `DATABASE_URL=... npm run db:setup:remote`. Connect directly with `psql "$DATABASE_URL"`.
+- **Production**: the `elc` Turso database in Mumbai. Export `TURSO_DATABASE_URL` and
+  `TURSO_AUTH_TOKEN`, then run `npm run db:setup:turso`. The separate `elc-demo` database holds
+  fictional local demo accounts. Never run browser tests against production.
 
 Module-owned additions live in `database/schema.d/` and `database/seeds/` and are applied by
 `setup.mjs` after the main files. `database/seed.sql` holds fictional accounts for the development sign-in and must never be

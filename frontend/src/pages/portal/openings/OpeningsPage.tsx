@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import useApi from '../../../hooks/useApi'
 import { useSession } from '../../../hooks/useSession'
@@ -5,6 +6,7 @@ import {
   Loadable,
   PortalShell,
   StatusBadge,
+  Stats,
   TableWrap,
   Tabs,
   formatDate,
@@ -22,8 +24,12 @@ import {
   type MyOpening,
 } from './types'
 import './openings.css'
+import OpeningLedger, { type ReviewedOpening } from './OpeningLedger'
+import OpeningPreview from './OpeningPreview'
+import DecisionReceipt from './DecisionReceipt'
+import type { DecisionRecord } from './OpeningReview'
 
-const VIEWS = ['all', 'mine'] as const
+const VIEWS = ['all', 'mine', 'registry'] as const
 
 interface Filters {
   search: string
@@ -128,6 +134,23 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
         applied.reload()
       }}
     >
+      {!student && (
+        <Stats
+          items={[
+            { label: 'Approved openings', value: all.length, tally: true, tone: 'ok' },
+            {
+              label: 'Open seats',
+              value: all.reduce((sum, opening) => sum + opening.seatsOpen, 0),
+            },
+            { label: 'Departments', value: departmentsOf(all).length, tally: true },
+            {
+              label: 'Accepting applications',
+              value: all.filter((opening) => opening.applicationsOpen).length,
+              tally: true,
+            },
+          ]}
+        />
+      )}
       <Toolbar filters={filters} departments={departmentsOf(all)} />
       <p className="portal-meta openings-count" role="status">
         {countLabel(openings.length)}
@@ -140,7 +163,7 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
           <table className="portal-table">
             <thead>
               <tr>
-                <th scope="col">No.</th>
+                {student && <th scope="col">No.</th>}
                 <th scope="col">Opening</th>
                 <th scope="col">Kind</th>
                 <th scope="col">Department</th>
@@ -155,8 +178,11 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
                 const mine = application(opening.id)
                 return (
                   <tr key={opening.id}>
-                    <td>{opening.projectNumber ?? '—'}</td>
+                    {student && <td>{opening.projectNumber ?? '—'}</td>}
                     <th scope="row">
+                      {!student && opening.projectNumber && (
+                        <span className="openings-record-code">{opening.projectNumber}</span>
+                      )}
                       <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
                       <small>{opening.leadMentor}</small>
                     </th>
@@ -195,6 +221,28 @@ function Mine({ filters }: { filters: Filters }) {
   const openings = all.filter((opening) => matches(opening, opening.leadMentorName, filters))
   return (
     <Loadable loading={overview.loading} error={overview.error} onRetry={overview.reload}>
+      <Stats
+        items={[
+          { label: 'My openings', value: all.length, tally: true },
+          {
+            label: 'Drafts',
+            value: all.filter((opening) => opening.status === 'draft').length,
+            tally: true,
+          },
+          {
+            label: 'Awaiting review',
+            value: all.filter((opening) => opening.status === 'submitted').length,
+            tally: true,
+            tone: 'wait',
+          },
+          {
+            label: 'Offers pending',
+            value: all.reduce((sum, opening) => sum + opening.offersPending, 0),
+            tally: true,
+            tone: 'wait',
+          },
+        ]}
+      />
       <Toolbar filters={filters} departments={departmentsOf(all)} />
       <p className="portal-meta openings-count" role="status">
         {countLabel(openings.length)}
@@ -206,7 +254,6 @@ function Mine({ filters }: { filters: Filters }) {
           <table className="portal-table">
             <thead>
               <tr>
-                <th scope="col">No.</th>
                 <th scope="col">Opening</th>
                 <th scope="col">Kind</th>
                 <th scope="col">Status</th>
@@ -220,8 +267,10 @@ function Mine({ filters }: { filters: Filters }) {
             <tbody>
               {openings.map((opening) => (
                 <tr key={opening.id}>
-                  <td>{opening.projectNumber ?? '—'}</td>
                   <th scope="row">
+                    {opening.projectNumber && (
+                      <span className="openings-record-code">{opening.projectNumber}</span>
+                    )}
                     <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
                     <small>{opening.cycleName}</small>
                   </th>
@@ -248,13 +297,64 @@ function Mine({ filters }: { filters: Filters }) {
   )
 }
 
+function Registry({ filters }: { filters: Filters }) {
+  const listing = useApi<{ projects: ReviewedOpening[] }>('/api/admin/projects')
+  const [preview, setPreview] = useState<string | null>(null)
+  const [receipt, setReceipt] = useState<{
+    record: DecisionRecord
+    title: string
+    id: string
+  } | null>(null)
+  const all = listing.data?.projects ?? []
+  const openings = all.filter((opening) => matches(opening, opening.leadMentorName, filters))
+  return (
+    <Loadable loading={listing.loading} error={listing.error} onRetry={listing.reload}>
+      <Stats
+        items={[
+          { label: 'Openings', value: all.length, tally: true },
+          {
+            label: 'Awaiting review',
+            value: all.filter((opening) => opening.status === 'submitted').length,
+            tally: true,
+            tone: 'wait',
+          },
+          { label: 'Applicants', value: all.reduce((sum, opening) => sum + opening.applicants, 0) },
+          {
+            label: 'Enrolled',
+            value: all.reduce((sum, opening) => sum + opening.enrolled, 0),
+            tone: 'ok',
+          },
+        ]}
+      />
+      <Toolbar filters={filters} departments={departmentsOf(all)} />
+      <p className="portal-meta openings-count" role="status">
+        {countLabel(openings.length)}
+      </p>
+      {receipt && <DecisionReceipt {...receipt} />}
+      <OpeningLedger openings={openings} label="All openings" onPreview={setPreview} />
+      {preview && (
+        <OpeningPreview
+          key={preview}
+          id={preview}
+          onClose={() => setPreview(null)}
+          reload={listing.reload}
+          onRecorded={(record, title) => {
+            setReceipt({ record, title, id: preview })
+            setPreview(null)
+          }}
+        />
+      )}
+    </Loadable>
+  )
+}
+
 export default function OpeningsPage() {
   const { user } = useSession()
   const [parameters] = useSearchParams()
   const requested = useTab(VIEWS, 'view')
   if (!user) return null
   const staff = user.role !== 'student'
-  const view = staff ? requested : 'all'
+  const view = !staff || (requested === 'registry' && user.role !== 'admin') ? 'all' : requested
   const kind = parameters.get('kind') ?? ''
   const filters: Filters = {
     search: parameters.get('q') ?? '',
@@ -280,14 +380,19 @@ export default function OpeningsPage() {
           tabs={[
             { id: 'all', label: 'Approved' },
             { id: 'mine', label: 'Mine' },
+            ...(user.role === 'admin' ? [{ id: 'registry' as const, label: 'All openings' }] : []),
           ]}
         />
       )}
-      {view === 'mine' ? (
-        <Mine filters={filters} />
-      ) : (
-        <Approved filters={filters} student={!staff} />
-      )}
+      <div className={staff ? 'openings-workspace openings-ledger' : undefined}>
+        {view === 'registry' ? (
+          <Registry filters={filters} />
+        ) : view === 'mine' ? (
+          <Mine filters={filters} />
+        ) : (
+          <Approved filters={filters} student={!staff} />
+        )}
+      </div>
     </PortalShell>
   )
 }

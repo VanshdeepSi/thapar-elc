@@ -1,7 +1,10 @@
 # ELC portal
 
-React, TypeScript and Vite frontend, Cloudflare Worker API and Postgres database for the
+React, TypeScript and Vite frontend, Cloudflare Worker API and Turso database for the
 Experiential Learning Centre at TIET, Patiala.
+
+The API also supports PostgreSQL for container-based local development.
+See [database/README.md](database/README.md) for Turso setup and local demo configuration.
 
 Canonical repository: [MicrosoftStudentChapter/elc](https://github.com/MicrosoftStudentChapter/elc).
 Use [DESIGN.md](DESIGN.md) for UI conventions, [AGENTS.md](AGENTS.md) for development and testing
@@ -79,7 +82,6 @@ scripts/                 Asset maintenance scripts and compatibility shims
 .nvmrc                   Node.js version alias (22)
 package.json             Workspace commands and repository formatting
 package-lock.json        Single dependency lockfile
-vercel.json              Vercel hosting configuration
 wrangler.json            Cloudflare Pages configuration
 ```
 
@@ -115,7 +117,7 @@ The floating glass dock puts Activities immediately after Home on desktop, and k
 
 ## Delivery and operational limits
 
-Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Both Vercel and Cloudflare Pages serve `frontend/dist` with client-side SPA routing (`vercel.json` rewrites and `frontend/public/_redirects`); the frontend needs no runtime environment variables (`VITE_API_URL` overrides the API origin at build time).
+Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Cloudflare Pages serves `frontend/dist` with client-side SPA routing through `frontend/public/_redirects`; the frontend needs no runtime environment variables (`VITE_API_URL` overrides the API origin at build time).
 
 ### Portal accounts
 
@@ -123,11 +125,11 @@ Sign-in uses Google Identity Services. The Worker verifies the ID token against 
 
 Production sign-in needs three things that are not in the repository:
 
-1. A Postgres database (Neon). Set its pooled connection string with `npx wrangler secret put DATABASE_URL` in `backend/`, then run `DATABASE_URL=... npm run db:setup:remote`.
+1. A Turso database. Set `TURSO_DATABASE_URL` in `backend/wrangler.json`, store a database-specific token with `npx wrangler secret put TURSO_AUTH_TOKEN` in `backend/`, and apply the schema with `npm run db:setup:turso` using those two environment variables. The Worker never uses the account management API key. PostgreSQL remains supported through `DATABASE_URL` when Turso is not configured.
 2. A Google OAuth web client ID with `https://elc.mlsctiet.com` as an authorised JavaScript origin, set as `GOOGLE_CLIENT_ID` in `backend/wrangler.json`.
 3. The administrators' addresses, comma-separated, as `ADMIN_EMAILS` in `backend/wrangler.json`.
 
-Until these are set the sign-in page says that sign-in is not switched on. The session cookie is same-site, so sign-in works on `elc.mlsctiet.com` (API on `elc-backend.mlsctiet.com`) but not on the `pages.dev` or `vercel.app` preview hosts. A development sign-in exists only when `DEV_LOGIN=true` outside production; it is used for local work and tests. Email notifications and file uploads are not built: deliverables and resumes are stored as links.
+Until these are set the sign-in page says that sign-in is not switched on. The session cookie is same-site, so sign-in works on `elc.mlsctiet.com` (API on `elc-backend.mlsctiet.com`) but not on the `pages.dev` preview hosts. A development sign-in exists only when `DEV_LOGIN=true` outside production; it is used for local work and tests. Email notifications and file uploads are not built: deliverables and resumes are stored as links.
 
 Metadata is client-rendered; server rendering or prerendering would be needed for route-specific previews in crawlers that do not run JavaScript. Dates, capacity, affiliations and project claims follow the supplied/public source records and should be approved by the centre before institutional launch. News is explicitly an archive rather than a current announcements feed.
 
@@ -152,11 +154,11 @@ The images preserve their original compositions. Photos and posters use WebP qua
 
 ## Verification
 
-Playwright covers sign-in restrictions, the portal shell for each role, and every portal module (main flow in the browser, refusals through the API, responsive and accessibility sweeps), plus responsive routes, images, WCAG checks, dock order and interactions, faculty/project filtering, image viewers, studio keyboard controls, archive filters, enquiry links, activity modal focus/return behavior, metadata transitions and the absence of password forms. The portal suite runs the real API against the local Postgres database. Screenshots are saved under `frontend/test-results/` for review. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium binary when needed.
+Playwright covers sign-in restrictions, the portal shell for each role, and every portal module (main flow in the browser, refusals through the API, responsive and accessibility sweeps), plus responsive routes, images, WCAG checks, dock order and interactions, faculty/project filtering, image viewers, studio keyboard controls, archive filters, enquiry links, activity modal focus/return behavior, metadata transitions and the absence of password forms. The portal suite runs the real API against the configured database. Screenshots are saved under `frontend/test-results/` for review. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium binary when needed.
 
 ## Hosting
 
-[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Vercel site](https://elc-jade.vercel.app) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.mlsctiet.com)
+[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.mlsctiet.com)
 
 ### Cloudflare Pages
 
@@ -171,9 +173,3 @@ The repository is configured for direct deployment on Cloudflare Pages as well a
 - **HTTP headers**: `frontend/public/_headers` configures security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) and caching policies (immutable caching for hashed `/assets/*` and `/fonts/*`, and `no-cache`/revalidate for `/index.html` and routing metadata).
 - **Project configuration**: `wrangler.json` specifies project name `elc-portal`, output directory `frontend/dist`, and compatibility date. Local preview can be run with `npm run pages:preview`.
 - **CI/CD**: `.github/workflows/deploy-pages.yml` builds and validates artifacts on pull requests, and deploys to Cloudflare Pages on push to `main` when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.
-
-### Vercel
-
-The Vercel project is linked to GitHub `main`. Pushing to that branch can trigger deployment; local development does not publish changes.
-
-Keep the Vercel Root Directory at the repository root. `vercel.json` runs the workspace build and publishes `frontend/dist`, with the same SPA rewrites and public asset URLs.

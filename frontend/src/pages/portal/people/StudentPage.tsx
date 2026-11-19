@@ -155,15 +155,16 @@ function CgpaForm({ student, onSaved }: { student: Student; onSaved: () => void 
           value={value}
           maxLength={5}
           aria-invalid={error ? true : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           onChange={(event) => setValue(event.target.value)}
         />
         {error && (
-          <p className="field-error" role="alert">
+          <p className="field-error" id={`${id}-error`}>
             {error}
           </p>
         )}
       </div>
-      <ActionMessage message={action.message} />
+      <ActionMessage message={error ? { tone: 'error', text: error } : action.message} />
       <button className="portal-button is-primary" type="submit" disabled={action.busy}>
         Save CGPA
       </button>
@@ -229,7 +230,7 @@ export default function StudentPage() {
                 <p>{saved}</p>
               </Notice>
             )}
-            <dl className="portal-card portal-facts">
+            <dl className="portal-card portal-facts people-dossier">
               <div>
                 <dt>Roll no.</dt>
                 <dd>{student.rollNumber ?? '—'}</dd>
@@ -287,54 +288,58 @@ export default function StudentPage() {
               {applications.length === 0 ? (
                 <p className="portal-empty">No applications.</p>
               ) : (
-                <TableWrap label="Applications">
-                  <table className="portal-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Opening</th>
-                        <th scope="col">Mentor</th>
-                        <th scope="col">Applied</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Certificate</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {applications.map((application) => (
-                        <tr key={application.id}>
-                          <th scope="row">
-                            <Link to={`/portal/openings/${application.projectId}`}>
-                              {application.title}
-                            </Link>
-                            {application.projectNumber && (
-                              <small>{application.projectNumber}</small>
-                            )}
-                          </th>
-                          <td>{application.mentorName}</td>
-                          <td>{formatDate(application.createdAt)}</td>
-                          <td>
-                            <StatusBadge
-                              status={
-                                application.status === 'submitted' ? 'applied' : application.status
-                              }
-                            />
-                          </td>
-                          <td>
-                            {application.certificate ? (
-                              <>
-                                {application.certificate.number}{' '}
-                                {application.certificate.status === 'revoked' && (
-                                  <StatusBadge status="revoked" />
-                                )}
-                              </>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
+                <div className="people-ledger">
+                  <TableWrap label="Applications">
+                    <table className="portal-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Opening</th>
+                          <th scope="col">Mentor</th>
+                          <th scope="col">Applied</th>
+                          <th scope="col">Status</th>
+                          <th scope="col">Certificate</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableWrap>
+                      </thead>
+                      <tbody>
+                        {applications.map((application) => (
+                          <tr key={application.id}>
+                            <th scope="row">
+                              <Link to={`/portal/openings/${application.projectId}`}>
+                                {application.title}
+                              </Link>
+                              {application.projectNumber && (
+                                <small>{application.projectNumber}</small>
+                              )}
+                            </th>
+                            <td>{application.mentorName}</td>
+                            <td>{formatDate(application.createdAt)}</td>
+                            <td>
+                              <StatusBadge
+                                status={
+                                  application.status === 'submitted'
+                                    ? 'applied'
+                                    : application.status
+                                }
+                              />
+                            </td>
+                            <td>
+                              {application.certificate ? (
+                                <>
+                                  {application.certificate.number}{' '}
+                                  {application.certificate.status === 'revoked' && (
+                                    <StatusBadge status="revoked" />
+                                  )}
+                                </>
+                              ) : (
+                                '—'
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </TableWrap>
+                </div>
               )}
             </Section>
             <Dialog

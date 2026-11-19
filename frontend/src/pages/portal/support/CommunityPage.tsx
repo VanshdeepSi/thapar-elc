@@ -1,5 +1,5 @@
 import useApi from '../../../hooks/useApi'
-import { Loadable, PortalShell } from '../components/PortalShell'
+import { Loadable, PortalShell, Section } from '../components/PortalShell'
 import MessageThread, { threadPath, type Message } from './MessageThread'
 
 /** The general channel: every signed-in person reads and posts here. */
@@ -10,11 +10,20 @@ export default function CommunityPage() {
       title="Community"
       meta={data ? `${data.length} ${data.length === 1 ? 'message' : 'messages'}` : undefined}
     >
-      <Loadable loading={loading} error={error} onRetry={reload}>
-        {data && (
-          <MessageThread label="General channel" projectId={null} messages={data} reload={reload} />
-        )}
-      </Loadable>
+      <div className="support-community">
+        <Section title="General channel">
+          <Loadable loading={loading} error={error} onRetry={reload}>
+            {data && (
+              <MessageThread
+                label="General channel"
+                projectId={null}
+                messages={data}
+                reload={reload}
+              />
+            )}
+          </Loadable>
+        </Section>
+      </div>
     </PortalShell>
   )
 }

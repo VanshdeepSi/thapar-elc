@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { api } from '../../../utils/api'
 import { Section } from '../components/PortalShell'
 
-type Decision = 'approve' | 'request_changes' | 'reject'
+export type Decision = 'approve' | 'request_changes' | 'reject'
 type Run = (work: () => Promise<unknown>, done?: string) => Promise<boolean>
 
 const DECISIONS: { value: Decision; label: string; done: string }[] = [
@@ -13,7 +13,23 @@ const DECISIONS: { value: Decision; label: string; done: string }[] = [
 ]
 
 /** The admin's decision on an opening that awaits review. */
-export default function OpeningReview({ id, run, busy }: { id: string; run: Run; busy: boolean }) {
+export interface DecisionRecord {
+  decision: Decision
+  note: string
+  funded: boolean
+}
+
+export default function OpeningReview({
+  id,
+  run,
+  busy,
+  onRecorded,
+}: {
+  id: string
+  run: Run
+  busy: boolean
+  onRecorded?: (record: DecisionRecord) => void
+}) {
   const [decision, setDecision] = useState<Decision>('approve')
   const [note, setNote] = useState('')
   const [funded, setFunded] = useState(false)
@@ -28,7 +44,7 @@ export default function OpeningReview({ id, run, busy }: { id: string; run: Run;
       return
     }
     setError('')
-    await run(
+    const saved = await run(
       () =>
         api(`/api/admin/projects/${id}/review`, {
           method: 'POST',
@@ -36,12 +52,13 @@ export default function OpeningReview({ id, run, busy }: { id: string; run: Run;
         }),
       DECISIONS.find((option) => option.value === decision)?.done,
     )
+    if (saved) onRecorded?.({ decision, note: note.trim(), funded })
   }
 
   return (
     <Section title="Review">
-      <form className="portal-form" onSubmit={submit} noValidate>
-        <fieldset className="portal-fieldset">
+      <form className="portal-form openings-review-form" onSubmit={submit} noValidate>
+        <fieldset className="portal-fieldset openings-decisions">
           <legend>Decision</legend>
           <ul className="portal-checks">
             {DECISIONS.map((option) => (

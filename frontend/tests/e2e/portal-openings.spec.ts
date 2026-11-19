@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
-import pg from 'pg'
 import {
   ADMIN,
   API,
   CO_MENTOR,
-  DATABASE_URL,
   FACULTY,
   LONG_DESCRIPTION,
   STUDENT,
@@ -15,19 +13,9 @@ import {
   expectResponsiveAndAccessible,
   newStudent,
   signIn,
+  sql,
   unique,
 } from './portal-helpers'
-
-/** Changes time-dependent records directly, to stand in for a day passing. */
-async function sql(text: string, values: unknown[] = []) {
-  const database = new pg.Client({ connectionString: DATABASE_URL })
-  await database.connect()
-  try {
-    return (await database.query<Record<string, string>>(text, values)).rows
-  } finally {
-    await database.end()
-  }
-}
 
 async function apply(student: { context: APIRequestContext }, projectId: string) {
   const response = await student.context.post(`/api/student/projects/${projectId}/apply`, {
@@ -39,6 +27,34 @@ async function apply(student: { context: APIRequestContext }, projectId: string)
 
 const error = async (response: { json(): Promise<unknown> }) =>
   ((await response.json()) as { error: string }).error
+
+test('concurrent offers cannot reserve the same final seat', async () => {
+  const opening = await approvedOpening(1, `Final seat ${unique()}`)
+  const first = await newStudent('First final-seat applicant')
+  const second = await newStudent('Second final-seat applicant')
+  const firstId = await apply(first, opening.id)
+  const secondId = await apply(second, opening.id)
+  const base = `/api/faculty/projects/${opening.id}`
+  const responses = await Promise.all([
+    opening.faculty.post(`${base}/applicants/${firstId}/offer`),
+    opening.faculty.post(`${base}/applicants/${secondId}/offer`),
+  ])
+  expect(responses.map((response) => response.status()).sort()).toEqual([200, 409])
+  const rejected = responses.find((response) => response.status() === 409)!
+  expect(await error(rejected)).toContain('seat')
+  const detail = await data<{ applicants: { offer: { status: string } | null }[] }>(
+    await opening.faculty.get(base),
+  )
+  expect(
+    detail.applicants.filter((applicant) => applicant.offer?.status === 'pending'),
+  ).toHaveLength(1)
+  await Promise.all([
+    first.context.dispose(),
+    second.context.dispose(),
+    opening.faculty.dispose(),
+    opening.admin.dispose(),
+  ])
+})
 
 const row = (page: Page, text: string) => page.getByRole('row').filter({ hasText: text })
 /** Cells after the row header: CGPA, applied, interview, status, offer, actions. */

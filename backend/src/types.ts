@@ -1,6 +1,9 @@
 export interface Env {
   /** Postgres connection string (Neon pooled URL in production). Set as a Worker secret. */
   DATABASE_URL?: string
+  /** Turso libsql:// URL and database-scoped token; token must be a Worker secret. */
+  TURSO_DATABASE_URL?: string
+  TURSO_AUTH_TOKEN?: string
   ENVIRONMENT?: string
   /** Comma-separated list of browser origins allowed to call the API with credentials. */
   PORTAL_ORIGIN?: string

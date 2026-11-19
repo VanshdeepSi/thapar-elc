@@ -10,12 +10,15 @@ import {
   Notice,
   PortalShell,
   Section,
+  Stats,
+  useToast,
   useAction,
 } from '../components/PortalShell'
 import ProjectMessages from '../support/ProjectMessages'
 import OpeningApplicants from './OpeningApplicants'
 import OpeningFacts from './OpeningFacts'
-import OpeningReview from './OpeningReview'
+import OpeningReview, { type DecisionRecord } from './OpeningReview'
+import DecisionReceipt from './DecisionReceipt'
 import OpeningSlots from './OpeningSlots'
 import OpeningStudent from './OpeningStudent'
 import { KIND_LABEL, type StaffDetail } from './types'
@@ -66,6 +69,8 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
   const detail = useApi<StaffDetail>(base)
   const action = useAction(detail.reload)
   const { run, busy } = action
+  const { toast } = useToast()
+  const [receipt, setReceipt] = useState<DecisionRecord | null>(null)
   const project = detail.data?.project
   const saved = Boolean((location.state as { saved?: boolean } | null)?.saved)
   const lead = project?.access === 'lead'
@@ -129,27 +134,67 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
                 </Notice>
               )
             )}
-            <Section title="Details">
-              <div className="portal-card">
-                <OpeningFacts
-                  opening={{
-                    ...project,
-                    approved: project.status === 'approved',
-                    coMentors: project.coMentors.map((mentor) => mentor.name),
-                  }}
+            {receipt && <DecisionReceipt record={receipt} title={project.title} id={id} />}
+            {project.status === 'approved' && project.access !== 'viewer' && (
+              <div className="openings-readouts">
+                <Stats
+                  items={[
+                    {
+                      label: 'Open seats',
+                      value: project.seatsOpen,
+                      note: `${project.seatsTotal} total`,
+                      tally: true,
+                    },
+                    { label: 'Applicants', value: detail.data.applicants.length, tally: true },
+                    {
+                      label: 'Offers pending',
+                      value: detail.data.applicants.filter(
+                        (applicant) => applicant.offer?.status === 'pending',
+                      ).length,
+                      tally: true,
+                      tone: 'wait',
+                    },
+                    { label: 'Interview slots', value: detail.data.slots.length, tally: true },
+                  ]}
                 />
               </div>
-            </Section>
-            {admin && project.status === 'submitted' && (
-              <OpeningReview id={id} run={run} busy={busy} />
             )}
-            {project.status === 'approved' && project.access !== 'viewer' && (
-              <>
-                <OpeningApplicants detail={detail.data} run={run} busy={busy} />
-                <OpeningSlots detail={detail.data} run={run} busy={busy} reload={detail.reload} />
-                <ProjectMessages projectId={id} />
-              </>
-            )}
+            <div
+              className="openings-detail"
+              data-review={(admin && project.status === 'submitted') || undefined}
+            >
+              <Section title="Details">
+                <div className="openings-facts-panel">
+                  <OpeningFacts
+                    opening={{
+                      ...project,
+                      approved: project.status === 'approved',
+                      coMentors: project.coMentors.map((mentor) => mentor.name),
+                    }}
+                  />
+                </div>
+              </Section>
+              {admin && project.status === 'submitted' && (
+                <OpeningReview
+                  id={id}
+                  run={run}
+                  busy={busy}
+                  onRecorded={(record) => {
+                    setReceipt(record)
+                    toast('Decision recorded.', { tone: 'success' })
+                  }}
+                />
+              )}
+            </div>
+            <div className="openings-ledger">
+              {project.status === 'approved' && project.access !== 'viewer' && (
+                <>
+                  <OpeningApplicants detail={detail.data} run={run} busy={busy} />
+                  <OpeningSlots detail={detail.data} run={run} busy={busy} reload={detail.reload} />
+                  <ProjectMessages projectId={id} />
+                </>
+              )}
+            </div>
           </>
         )}
       </Loadable>
@@ -165,6 +210,6 @@ export default function OpeningPage() {
   return user.role === 'student' ? (
     <OpeningStudent id={id} back={BACK} />
   ) : (
-    <StaffOpening id={id} admin={user.role === 'admin'} />
+    <StaffOpening key={id} id={id} admin={user.role === 'admin'} />
   )
 }

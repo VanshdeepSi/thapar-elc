@@ -72,6 +72,7 @@ function ApplyForm({
             required
             value={answers[index]}
             aria-invalid={Boolean(error) && !answers[index].trim()}
+            aria-describedby={error && !answers[index].trim() ? 'apply-error' : undefined}
             onChange={(event) =>
               setAnswers(
                 answers.map((answer, position) =>
@@ -101,11 +102,11 @@ function ApplyForm({
         </div>
       )}
       {error && (
-        <p className="field-error" role="alert">
+        <p className="field-error" role="alert" id="apply-error">
           {error}
         </p>
       )}
-      <ActionMessage message={action.message} />
+      {!error && <ActionMessage message={action.message} />}
       <button className="portal-button is-primary" type="submit" disabled={action.busy}>
         Submit application
       </button>

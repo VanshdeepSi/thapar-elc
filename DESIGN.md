@@ -102,27 +102,76 @@ It never shows the public dock or footer and does not use the editorial page sty
   routed in `App.tsx` under the `portal` route.
 - Hiding a control is a convenience only; the API enforces every role and state rule. Show the
   server's message when it refuses an action, then reload the data.
-- A status is always a text label; colour only reinforces it.
+- A status is always a text label; colour only reinforces it. Staff views use one status key:
+  **green** for approved or complete (`ok`), **yellow** for awaiting action (`wait`) and **red**
+  for rejected, refused or absent (`stop`); drafts and closed records stay neutral. `StatusBadge`
+  derives the tone from the status (`statusTone`), and `Stats`, `Tabs`, `Segmented` and
+  `FlowSchematic` take an optional `tone` that adds the same colour as a dot or numeral. The
+  status tokens (`--p-ok`, `--p-wait`, `--p-stop` and their `-soft`, `-edge`, `-on-navy`
+  variants) are separate from the red navigation accent; row hover uses navy so red only means
+  a refusal inside data.
 - Views and filters live in the URL (`?tab=`, `?status=`, `?q=`).
 - Every list has loading, empty and failure states. Each row's buttons name their subject
   (`aria-label="Certify <name>"`).
-- **Visual quality is a requirement, not a finish.** The portal is judged on how it looks as
-  well as what it shows: a floating glass dock, navy page headers, elevated cards and tables.
-  A flat, unstyled admin look is not acceptable. Review screenshots before calling UI done.
-- **Motion** uses `framer-motion` (already a dependency) for layout animation and CSS keyframes
-  for entrances: the dock and sub-navigation pills and the tab indicator slide between items,
-  pages rise in, stat numbers count up, rows and cards stagger, dialogs pop, loading shows a
-  shimmer skeleton. Keep each under about half a second, never block input, and switch all of it
-  off under `prefers-reduced-motion` (the stylesheet and `useReducedMotion` both do).
-- Pattern references from 21st.dev, reimplemented in plain CSS and `framer-motion` because the
-  originals are Tailwind/shadcn components and this repository has neither: Floating Dock
-  (Manu Arora) and Dock Tabs (Ali Imam) for the dock, Animated Tabs (Build UI) and Vercel Tabs
-  (Yadwinder Singh) for the sliding indicators. The stat spotlight follows the repository's own
-  `SpotlightCard`. No code was copied and no dependency was added.
+- **Visual quality is a requirement.** Faculty and admin use the Drawing Office kit below.
+  Review desktop and mobile screenshots before calling UI done. Student presentation remains
+  in `components/portal-student.css`; keep public and student visual changes out of staff work.
 - The dock offers a page finder (`Ctrl`/`⌘` + `K`). On phones the sections move to a bottom tab
   bar. Both are covered in `portal-shell.spec.ts`.
+- **Side dock (staff, 821px and wider).** A slim navy rail (68px) holds the finder, six section
+  icons and the account; section names stay in each link and appear as a tooltip on hover or
+  focus. From 1101px a paper panel is joined to the rail: the section name, its pages (the
+  review queue shows its live awaiting count), the active cycle's deadlines and the signed-in
+  account with Sign out. Panel data comes from `/api/admin/dashboard` or `/api/faculty/overview`
+  and refreshes when the section changes. The panel collapses from the rail (state kept in
+  `sessionStorage`, never `localStorage`); collapsed, and from 821 to 1100px, the pages return to
+  a row above the content and Sign out moves to the rail. Keep `Portal sections` and `<Section>
+pages` as separate navigation landmarks and exactly one visible Sign out button. Ledgers are
+  sized to fit beside the open panel at 1440px (desktop table minimums of about 1040px).
 - The layout and visual design are the ELC's own. The centre's earlier demo portal informs which
   data and actions exist, not how they look.
+
+## Portal kit
+
+The faculty/admin **Drawing Office** uses warm paper, a solid navy floating dock numbered from
+`SECTIONS`, a sliding paper selection with a red datum, and a ruled title block. Source Serif 4
+(600) titles, IBM Plex Sans controls and Plex Mono readouts use the existing self-hosted fonts.
+Tokens live on `.portal-app[data-portal-role]` in `portal.css`; module styles use those `--p-*`
+variables and their own prefix. Keep native tables, 14px reading text, tabular figures, strong
+control boundaries, visible focus and the six mobile navigation destinations.
+
+Import primitives from `components/PortalShell`: existing names and props remain compatible.
+
+- `PortalShell` supplies the sheet number and section from the canonical navigation order; its
+  optional `cycle={{ name, status }}` must use existing page data, never a new shell request.
+- `Stats` is a continuous navy readout strip. Items may add `tally` (integer marks, capped at 12)
+  and `tone: 'wait'`. `Readout` reveals the exact value through a mask; it never counts fake values.
+- `TableWrap` is a ruled, keyboard-scrollable ledger. Row numbers occupy the first cell's gutter
+  without changing cell indexes or accessible text; use `numbered={false}` when a module supplies
+  its own positions. Hover/focus adds a red datum. Call `ackFlash(rowElement)` only after a confirmed
+  save, or set `data-ack="saved"` briefly, for a 320ms green acknowledgement.
+- `Tabs`/`useTab` keep link-based URL views and a red datum. `Segmented({ label, parameter, options })`
+  is a URL filter with a sliding navy field, `aria-pressed` buttons and optional counts. Its first
+  option is the default; other search parameters survive.
+- `StatusBadge` combines existing text labels with meaningful glyphs. `Notice`, `Loadable` and
+  `SkeletonRows` retain inline errors, retry rules and ruled loading geometry (`Loadable rows={n}`).
+- `Dialog` handles forms; `Sheet` has the same `title`, `open`, `onClose`, `children` contract for
+  read-only previews at the right paper seam. Native modal isolation, focus trapping, Escape and
+  focus return are shared. Keep validation inside the modal.
+- `useToast()` returns `{ toast, dismiss }`: call `toast('Saved.', { tone: 'success' })` after the
+  API succeeds. `PortalLayout` owns the provider and one `Toaster` live region. Hover/focus pauses
+  dismissal; errors remain inline. Do not mount another toaster in a module.
+- `FlowSchematic({ nodes, active, onSelect, label? })` accepts `{ id, label, count }` nodes and
+  buttons named `Show <label> stage`. Use the same URL filter as `Segmented`; derive every count
+  from actual records. Connectors draw once on mount and do not replay when selection changes.
+
+Motion is 140–240ms (connectors 400ms), disabled by the reduced-motion hook and CSS kill switch.
+Do not remount readouts or the schematic on query changes. Pattern references:
+[21st.dev Dock Tabs](https://21st.dev/community/components/aliimam/dock-tabs/default) for the moving
+field, and [React Bits Animated Content](https://reactbits.dev/animations/animated-content) for
+short transform/opacity acquisition and cleanup. Only interaction ideas were reimplemented with
+existing Motion/CSS; no source or dependencies were copied (21st's licence was unspecified;
+React Bits source is MIT plus Commons Clause).
 
 ## Reviewing and evolving the UI
 

@@ -5,6 +5,7 @@ import { useSession } from '../../../hooks/useSession'
 import { api } from '../../../utils/api'
 import {
   ActionMessage,
+  ackFlash,
   Dialog,
   Loadable,
   PortalShell,
@@ -16,8 +17,10 @@ import {
   formatTime,
   useAction,
   useTab,
+  useToast,
 } from '../components/PortalShell'
 import './support.css'
+import useFormValidation from './useFormValidation'
 
 interface Facility {
   id: string
@@ -98,7 +101,7 @@ export default function FacilitiesPage() {
       <Loadable loading={facilities.loading} error={facilities.error} onRetry={facilities.reload}>
         {list.length ? (
           <TableWrap label="Facilities">
-            <table className="portal-table">
+            <table className="portal-table support-facilities-ledger">
               <thead>
                 <tr>
                   <th scope="col">Facility</th>
@@ -114,7 +117,7 @@ export default function FacilitiesPage() {
               </thead>
               <tbody>
                 {list.map((facility) => (
-                  <tr key={facility.id}>
+                  <tr key={facility.id} id={`support-facility-${facility.id}`}>
                     <th scope="row">{facility.name}</th>
                     <td>{facility.capacity || '—'}</td>
                     <td>{facility.equipment || '—'}</td>
@@ -181,7 +184,7 @@ export default function FacilitiesPage() {
         <Loadable loading={bookings.loading} error={bookings.error} onRetry={bookings.reload}>
           {bookings.data?.length ? (
             <TableWrap label="Bookings ledger">
-              <table className="portal-table">
+              <table className="portal-table support-bookings-ledger">
                 <thead>
                   <tr>
                     <th scope="col">Facility</th>
@@ -195,7 +198,7 @@ export default function FacilitiesPage() {
                 </thead>
                 <tbody>
                   {bookings.data.map((item) => (
-                    <tr key={item.id}>
+                    <tr key={item.id} id={`support-booking-${item.id}`}>
                       <th scope="row">{item.facilityName}</th>
                       <td>{formatDate(item.date)}</td>
                       <td>
@@ -218,15 +221,17 @@ export default function FacilitiesPage() {
                             className="portal-button is-small is-danger"
                             aria-label={`Release ${item.facilityName}, ${formatDate(item.date)} ${formatTime(item.startTime)}, ${item.userName}`}
                             disabled={release.busy}
-                            onClick={() =>
-                              void release.run(
+                            onClick={async () => {
+                              const released = await release.run(
                                 () =>
                                   api(`/api/facility-bookings/${item.id}/release`, {
                                     method: 'POST',
                                   }),
                                 'Booking released.',
                               )
-                            }
+                              if (released)
+                                ackFlash(document.getElementById(`support-booking-${item.id}`))
+                            }}
                           >
                             Release
                           </button>
@@ -281,14 +286,17 @@ function BookingForm({
 }) {
   const id = useId()
   const action = useAction(onDone)
+  const { toast } = useToast()
   const [date, setDate] = useState(today)
   const [startTime, setStartTime] = useState('10:00')
   const [endTime, setEndTime] = useState('11:00')
   const [purpose, setPurpose] = useState('')
   const invalidRange = endTime <= startTime
+  const validation = useFormValidation()
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!validation.validate(event.currentTarget)) return
     if (invalidRange) return
     const booked = await action.run(() =>
       api(`/api/facilities/${facility.id}/bookings`, {
@@ -296,16 +304,35 @@ function BookingForm({
         body: { date, startTime, endTime, purpose },
       }),
     )
-    if (booked) onClose()
+    if (booked) {
+      toast('Booking confirmed.', { tone: 'success' })
+      onClose()
+    }
   }
 
   return (
-    <form className="portal-form" onSubmit={submit}>
-      <ActionMessage message={action.message} />
+    <form
+      className="portal-form support-booking-form"
+      onSubmit={submit}
+      noValidate
+      onChange={validation.clear}
+    >
+      {validation.message || <ActionMessage message={action.message} />}
+      <dl className="portal-facts support-booking-context">
+        <div>
+          <dt>Capacity</dt>
+          <dd>{facility.capacity || '—'}</dd>
+        </div>
+        <div>
+          <dt>Location</dt>
+          <dd>{facility.location || '—'}</dd>
+        </div>
+      </dl>
       <div className="field">
         <label htmlFor={`${id}-date`}>Date</label>
         <input
           id={`${id}-date`}
+          {...validation.field(`${id}-date`)}
           type="date"
           required
           min={today()}
@@ -318,6 +345,7 @@ function BookingForm({
           <label htmlFor={`${id}-start`}>Start time</label>
           <input
             id={`${id}-start`}
+            {...validation.field(`${id}-start`)}
             type="time"
             required
             value={startTime}
@@ -328,11 +356,14 @@ function BookingForm({
           <label htmlFor={`${id}-end`}>End time</label>
           <input
             id={`${id}-end`}
+            {...validation.field(`${id}-end`)}
             type="time"
             required
             value={endTime}
-            aria-invalid={invalidRange}
-            aria-describedby={invalidRange ? `${id}-range` : undefined}
+            aria-invalid={invalidRange || validation.field(`${id}-end`)['aria-invalid']}
+            aria-describedby={
+              invalidRange ? `${id}-range` : validation.field(`${id}-end`)['aria-describedby']
+            }
             onChange={(event) => setEndTime(event.target.value)}
           />
           {invalidRange && (
@@ -346,6 +377,7 @@ function BookingForm({
         <label htmlFor={`${id}-purpose`}>Purpose</label>
         <textarea
           id={`${id}-purpose`}
+          {...validation.field(`${id}-purpose`)}
           rows={3}
           required
           minLength={5}
@@ -377,30 +409,38 @@ function FacilityForm({
 }) {
   const id = useId()
   const action = useAction(onDone)
+  const { toast } = useToast()
   const [name, setName] = useState(facility?.name ?? '')
   const [capacity, setCapacity] = useState(facility?.capacity ?? '')
   const [equipment, setEquipment] = useState(facility?.equipment ?? '')
   const [location, setLocation] = useState(facility?.location ?? '')
   const [isActive, setIsActive] = useState(facility?.isActive ?? true)
+  const validation = useFormValidation()
 
-  const submit = async (event: FormEvent) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (!validation.validate(event.currentTarget)) return
     const saved = await action.run(() =>
       api(facility ? `/api/facilities/${facility.id}` : '/api/facilities', {
         method: facility ? 'PUT' : 'POST',
         body: { name, capacity, equipment, location, isActive },
       }),
     )
-    if (saved) onClose()
+    if (saved) {
+      if (facility) ackFlash(document.getElementById(`support-facility-${facility.id}`))
+      toast(facility ? 'Facility saved.' : 'Facility created.', { tone: 'success' })
+      onClose()
+    }
   }
 
   return (
-    <form className="portal-form" onSubmit={submit}>
-      <ActionMessage message={action.message} />
+    <form className="portal-form" onSubmit={submit} noValidate onChange={validation.clear}>
+      {validation.message || <ActionMessage message={action.message} />}
       <div className="field">
         <label htmlFor={`${id}-name`}>Name</label>
         <input
           id={`${id}-name`}
+          {...validation.field(`${id}-name`)}
           type="text"
           required
           minLength={3}

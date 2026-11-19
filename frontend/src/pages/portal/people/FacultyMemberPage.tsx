@@ -141,7 +141,7 @@ function MeetingForm({ member, onSaved }: { member: Member; onSaved: () => void 
           onChange={(event) => setScheduledAt(event.target.value)}
         />
         {error && (
-          <p className="field-error" id={`${id}-error`} role="alert">
+          <p className="field-error" id={`${id}-error`}>
             {error}
           </p>
         )}
@@ -156,7 +156,7 @@ function MeetingForm({ member, onSaved }: { member: Member; onSaved: () => void 
           onChange={(event) => setAgenda(event.target.value)}
         />
       </div>
-      <ActionMessage message={action.message} />
+      <ActionMessage message={error ? { tone: 'error', text: error } : action.message} />
       <button className="portal-button is-primary" type="submit" disabled={action.busy}>
         Request meeting
       </button>
@@ -220,7 +220,7 @@ export default function FacultyMemberPage() {
                 <p>{saved}</p>
               </Notice>
             )}
-            <dl className="portal-card portal-facts">
+            <dl className="portal-card portal-facts people-dossier people-faculty-dossier">
               <div>
                 <dt>Designation</dt>
                 <dd>{member.designation ?? '—'}</dd>
@@ -244,35 +244,37 @@ export default function FacultyMemberPage() {
               {openings.length === 0 ? (
                 <p className="portal-empty">No openings.</p>
               ) : (
-                <TableWrap label="Openings">
-                  <table className="portal-table">
-                    <thead>
-                      <tr>
-                        <th scope="col">Opening</th>
-                        <th scope="col">Kind</th>
-                        <th scope="col">Department</th>
-                        <th scope="col">Cycle</th>
-                        <th scope="col">Role</th>
-                        <th scope="col">Seats</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {openings.map((opening) => (
-                        <tr key={opening.id}>
-                          <th scope="row">
-                            <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
-                            {opening.projectNumber && <small>{opening.projectNumber}</small>}
-                          </th>
-                          <td>{KIND[opening.kind] ?? opening.kind}</td>
-                          <td>{opening.department || '—'}</td>
-                          <td>{opening.cycleName}</td>
-                          <td>{opening.lead ? 'Lead mentor' : 'Co-mentor'}</td>
-                          <td>{seatsLabel(opening.seatsOpen, opening.seatsTotal)}</td>
+                <div className="people-ledger">
+                  <TableWrap label="Openings">
+                    <table className="portal-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">Opening</th>
+                          <th scope="col">Kind</th>
+                          <th scope="col">Department</th>
+                          <th scope="col">Cycle</th>
+                          <th scope="col">Role</th>
+                          <th scope="col">Seats</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </TableWrap>
+                      </thead>
+                      <tbody>
+                        {openings.map((opening) => (
+                          <tr key={opening.id}>
+                            <th scope="row">
+                              <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
+                              {opening.projectNumber && <small>{opening.projectNumber}</small>}
+                            </th>
+                            <td>{KIND[opening.kind] ?? opening.kind}</td>
+                            <td>{opening.department || '—'}</td>
+                            <td>{opening.cycleName}</td>
+                            <td>{opening.lead ? 'Lead mentor' : 'Co-mentor'}</td>
+                            <td>{seatsLabel(opening.seatsOpen, opening.seatsTotal)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </TableWrap>
+                </div>
               )}
             </Section>
             <Dialog

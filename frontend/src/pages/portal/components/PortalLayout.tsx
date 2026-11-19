@@ -3,10 +3,13 @@ import type { KeyboardEvent, ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Link, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import PageBoundary, { PageLoading } from '../../../components/layout/PageBoundary'
+import useApi from '../../../hooks/useApi'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 import { useSession } from '../../../hooks/useSession'
 import type { UserRole } from '../../../utils/api'
-import { Dialog } from './PortalShell'
+import { Dialog, formatDate } from './PortalShell'
+import { PortalPageContext } from './PortalContext'
+import { ToastProvider, Toaster } from './PortalToast'
 import '../portal.css'
 
 interface Page {
@@ -106,7 +109,26 @@ const initials = (name: string) =>
     .map((part) => part[0]?.toUpperCase())
     .join('')
 
-const SPRING = { type: 'spring', stiffness: 480, damping: 38 } as const
+const DATUM_TRANSITION = { duration: 0.24, ease: [0.22, 1, 0.36, 1] } as const
+
+/** The active cycle as both staff overview endpoints return it. */
+interface ActiveCycle {
+  name: string
+  startDate: string
+  endDate: string
+  facultyProposalsDeadline: string | null
+  studentEnrolmentDeadline: string | null
+}
+
+/** The page panel's collapsed state lasts for the browser tab; nothing goes to localStorage. */
+const PANEL_KEY = 'elc-portal-panel'
+const readCollapsed = () => {
+  try {
+    return sessionStorage.getItem(PANEL_KEY) === 'collapsed'
+  } catch {
+    return false
+  }
+}
 
 /** Jump to any page by name. Opened from the dock or with Ctrl/⌘ + K. */
 function CommandPalette({
@@ -116,7 +138,7 @@ function CommandPalette({
 }: {
   open: boolean
   onClose: () => void
-  pages: { to: string; label: string; section: string }[]
+  pages: { to: string; label: string; section: string; action?: boolean }[]
 }) {
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
@@ -127,6 +149,12 @@ function CommandPalette({
   const active = Math.min(index, Math.max(results.length - 1, 0))
 
   const input = useRef<HTMLInputElement>(null)
+  const resultsList = useRef<HTMLUListElement>(null)
+
+  useEffect(() => {
+    if (open)
+      resultsList.current?.querySelector('[data-active]')?.scrollIntoView({ block: 'nearest' })
+  }, [active, query, open])
 
   useEffect(() => {
     // Runs after the dialog has opened (child effects first), so typing can start at once.
@@ -167,12 +195,20 @@ function CommandPalette({
           }}
           onKeyDown={onKeyDown}
         />
-        <ul id="portal-command-results">
+        <p className="portal-sr" role="status" aria-live="polite">
+          {open && results[active]
+            ? `${results[active].label}, ${results[active].action ? 'Quick action' : results[active].section}`
+            : ''}
+        </p>
+        <ul id="portal-command-results" ref={resultsList}>
           {results.map((page, position) => (
-            <li key={page.to}>
+            <li key={`${page.action ? 'action' : 'page'}:${page.to}`}>
+              {page.action !== results[position - 1]?.action && (
+                <p className="portal-command-group">{page.action ? 'Quick actions' : 'Pages'}</p>
+              )}
               <Link to={page.to} data-active={position === active || undefined} onClick={onClose}>
                 <span>{page.label}</span>
-                <small>{page.section}</small>
+                <small>{page.action ? 'Action ↗' : page.section}</small>
               </Link>
             </li>
           ))}
@@ -193,7 +229,19 @@ export default function PortalLayout() {
   const reduced = useReducedMotion()
   const [leaving, setLeaving] = useState(false)
   const [palette, setPalette] = useState(false)
+  const [collapsed, setCollapsed] = useState(readCollapsed)
   const main = useRef<HTMLDivElement>(null)
+
+  function toggleCollapsed() {
+    setCollapsed((value) => {
+      try {
+        sessionStorage.setItem(PANEL_KEY, value ? 'expanded' : 'collapsed')
+      } catch {
+        // Storage can be unavailable; the toggle still works for this page view.
+      }
+      return !value
+    })
+  }
 
   const sections = useMemo(
     () =>
@@ -205,6 +253,14 @@ export default function PortalLayout() {
         : [],
     [user],
   )
+  // The panel's context: the active cycle for staff, plus the review count for admins.
+  const workspace = useApi<{ cycle: ActiveCycle | null; proposals?: Record<string, number> }>(
+    user?.role === 'admin'
+      ? '/api/admin/dashboard'
+      : user?.role === 'faculty'
+        ? '/api/faculty/overview'
+        : null,
+  )
   // The page whose path is the longest prefix of the URL, so detail pages keep their tab lit.
   const currentPage = sections
     .flatMap((section) => section.pages)
@@ -213,11 +269,43 @@ export default function PortalLayout() {
   const currentSection = sections.find((section) => section.pages.includes(currentPage))
   const allPages = useMemo(
     () =>
-      sections.flatMap((section) =>
-        section.pages.map((page) => ({ to: page.to, label: page.label, section: section.label })),
-      ),
-    [sections],
+      [
+        ...sections.flatMap((section) =>
+          section.pages.map((page) => ({
+            to: page.to,
+            label: page.label,
+            section: section.label,
+            action:
+              user?.role !== 'student' &&
+              ['/portal/openings/new', '/portal/openings/review'].includes(page.to),
+          })),
+        ),
+        ...(user?.role === 'faculty' || user?.role === 'admin'
+          ? [
+              {
+                to: '/portal/openings?tab=mine',
+                label: 'My openings',
+                section: 'Openings',
+                action: true,
+              },
+            ]
+          : []),
+        ...(user?.role === 'admin'
+          ? [{ to: '/portal/roles', label: 'Manage accounts', section: 'People', action: true }]
+          : []),
+      ].sort((a, b) => Number(b.action) - Number(a.action)),
+    [sections, user?.role],
   )
+
+  // Refresh the panel's counts when moving between sections (the first load is already running).
+  const reloadWorkspace = workspace.reload
+  const sectionLabel = currentSection?.label
+  const seenSection = useRef(sectionLabel)
+  useEffect(() => {
+    if (seenSection.current === sectionLabel) return
+    seenSection.current = sectionLabel
+    reloadWorkspace()
+  }, [sectionLabel, reloadWorkspace])
 
   useEffect(() => {
     document.title = `${currentPage?.label ?? 'Portal'} | ELC Portal`
@@ -245,111 +333,252 @@ export default function PortalLayout() {
       />
     )
 
-  const transition = reduced ? { duration: 0 } : SPRING
+  const transition = reduced ? { duration: 0 } : DATUM_TRANSITION
+  const sectionIndex = SECTIONS.findIndex((section) => section.label === currentSection?.label)
+  const canonicalSection = SECTIONS[sectionIndex]
+  const pageIndex = canonicalSection?.pages.findIndex((page) => page.to === currentPage?.to) ?? -1
+  const pageContext =
+    sectionIndex >= 0 && pageIndex >= 0
+      ? {
+          section: canonicalSection.label,
+          sheet: `${String(sectionIndex + 1).padStart(2, '0')}.${String(pageIndex + 1).padStart(2, '0')}`,
+        }
+      : null
+  const staff = user.role === 'faculty' || user.role === 'admin'
+  const hasPages = Boolean(currentSection && currentSection.pages.length > 1)
+  const cycle = staff ? workspace.data?.cycle : null
+  const reviewCount = workspace.data?.proposals?.submitted ?? 0
+  const sectionNumber = (label: string) =>
+    String(SECTIONS.findIndex((item) => item.label === label) + 1).padStart(2, '0')
+  const leave = () => {
+    setLeaving(true)
+    void signOut()
+  }
+  const search = (
+    <button
+      type="button"
+      className="portal-dock-search"
+      aria-label="Go to page"
+      aria-keyshortcuts="Control+K Meta+K"
+      onClick={() => setPalette(true)}
+    >
+      {icon(<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l4.5 4.5" />)}
+      <kbd aria-hidden="true">Ctrl K</kbd>
+    </button>
+  )
   return (
-    <div className="portal-app">
-      <a className="skip-link" href="#page-content">
-        Skip to content
-      </a>
-      <div className="portal-backdrop" aria-hidden="true" />
-      <header className="portal-dock">
-        <div className="portal-dock-inner">
-          <Link className="portal-brand" to="/portal/dashboard" aria-label="ELC Portal dashboard">
-            <span aria-hidden="true">ELC</span>Portal
-          </Link>
-          <nav className="portal-dock-tabs" aria-label="Portal sections">
-            {sections.map((section) => {
-              const active = section === currentSection
-              return (
-                <Link
-                  key={section.label}
-                  to={section.pages[0].to}
-                  aria-current={active ? 'true' : undefined}
+    <ToastProvider>
+      <PortalPageContext.Provider value={pageContext}>
+        <div
+          className="portal-app"
+          data-portal-role={user.role}
+          data-panel={staff || undefined}
+          data-pages={(staff && hasPages) || undefined}
+          data-collapsed={(staff && collapsed) || undefined}
+        >
+          <a className="skip-link" href="#page-content">
+            Skip to content
+          </a>
+          {!staff && <div className="portal-backdrop" aria-hidden="true" />}
+          <header className="portal-dock">
+            <div className="portal-dock-inner">
+              <Link
+                className="portal-brand"
+                to="/portal/dashboard"
+                aria-label="ELC Portal dashboard"
+              >
+                <span aria-hidden="true">ELC</span>Portal
+              </Link>
+              {staff && search}
+              <nav className="portal-dock-tabs" aria-label="Portal sections">
+                {sections.map((section) => {
+                  const active = section === currentSection
+                  return (
+                    <Link
+                      key={section.label}
+                      to={section.pages[0].to}
+                      aria-current={active ? 'true' : undefined}
+                    >
+                      {active && (
+                        <motion.span
+                          className="portal-dock-pill"
+                          layoutId="portal-dock-pill"
+                          transition={transition}
+                          aria-hidden="true"
+                        />
+                      )}
+                      {section.icon}
+                      {staff && (
+                        <span
+                          className="portal-section-number"
+                          data-number={sectionNumber(section.label)}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span className="portal-dock-label">{section.label}</span>
+                    </Link>
+                  )
+                })}
+              </nav>
+              <div className="portal-dock-account">
+                {staff && (
+                  <button
+                    type="button"
+                    className="portal-dock-collapse"
+                    aria-controls="portal-panel"
+                    aria-expanded={!collapsed}
+                    aria-label={collapsed ? 'Expand page panel' : 'Collapse page panel'}
+                    title={collapsed ? 'Expand page panel' : 'Collapse page panel'}
+                    onClick={toggleCollapsed}
+                  >
+                    {icon(<path d="M4 4h16v16H4zM9.5 4v16M15.5 10l-2 2 2 2" />)}
+                  </button>
+                )}
+                {!staff && search}
+                <p title={`${user.name} · ${ROLE_LABEL[user.role]}`}>
+                  <span className="portal-avatar" aria-hidden="true">
+                    {initials(user.name)}
+                  </span>
+                  <span className="portal-dock-user">
+                    <span>{user.name}</span>
+                    <small>{ROLE_LABEL[user.role]}</small>
+                  </span>
+                </p>
+                <button
+                  type="button"
+                  className="portal-button is-small portal-rail-signout"
+                  disabled={leaving}
+                  onClick={leave}
                 >
-                  {active && (
+                  Sign out
+                </button>
+              </div>
+            </div>
+          </header>
+          {staff && currentSection && (
+            <div className="portal-panel" id="portal-panel">
+              <p className="portal-subnav-title" key={`title-${currentSection.label}`}>
+                <span aria-hidden="true">{sectionNumber(currentSection.label)}</span>
+                {currentSection.label}
+              </p>
+              {hasPages && (
+                <nav
+                  key={currentSection.label}
+                  className="portal-subnav"
+                  aria-label={`${currentSection.label} pages`}
+                >
+                  {currentSection.pages.map((page) => (
+                    <Link
+                      key={page.to}
+                      to={page.to}
+                      aria-current={page === currentPage ? 'page' : undefined}
+                    >
+                      {page === currentPage && (
+                        <motion.span
+                          className="portal-subnav-pill"
+                          layoutId="portal-subnav-pill"
+                          transition={transition}
+                          aria-hidden="true"
+                        />
+                      )}
+                      <span>{page.label}</span>
+                      {page.to === '/portal/openings/review' && reviewCount > 0 && (
+                        <span className="portal-subnav-count">
+                          <span className="portal-sr">, </span>
+                          {reviewCount}
+                          <span className="portal-sr"> awaiting review</span>
+                        </span>
+                      )}
+                    </Link>
+                  ))}
+                </nav>
+              )}
+              {cycle && (
+                <div className="portal-panel-cycle">
+                  <p className="portal-panel-kicker">Active cycle</p>
+                  <p className="portal-panel-cycle-name">{cycle.name}</p>
+                  <dl>
+                    {cycle.facultyProposalsDeadline && (
+                      <div>
+                        <dt>Proposals close</dt>
+                        <dd>{formatDate(cycle.facultyProposalsDeadline)}</dd>
+                      </div>
+                    )}
+                    {cycle.studentEnrolmentDeadline && (
+                      <div>
+                        <dt>Enrolment closes</dt>
+                        <dd>{formatDate(cycle.studentEnrolmentDeadline)}</dd>
+                      </div>
+                    )}
+                    <div>
+                      <dt>Runs</dt>
+                      <dd>
+                        {cycle.startDate.slice(0, 4) === cycle.endDate.slice(0, 4)
+                          ? formatDate(cycle.startDate).replace(/ \d{4}$/, '')
+                          : formatDate(cycle.startDate)}{' '}
+                        – {formatDate(cycle.endDate)}
+                      </dd>
+                    </div>
+                  </dl>
+                </div>
+              )}
+              <div className="portal-panel-account">
+                <p>
+                  {user.name}
+                  <small>
+                    {ROLE_LABEL[user.role]} · {user.email}
+                  </small>
+                </p>
+                <button
+                  type="button"
+                  className="portal-button is-small"
+                  disabled={leaving}
+                  onClick={leave}
+                >
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
+          {!staff && currentSection && currentSection.pages.length > 1 && (
+            <nav className="portal-subnav" aria-label={`${currentSection.label} pages`}>
+              {currentSection.pages.map((page) => (
+                <Link
+                  key={page.to}
+                  to={page.to}
+                  aria-current={page === currentPage ? 'page' : undefined}
+                >
+                  {page === currentPage && (
                     <motion.span
-                      className="portal-dock-pill"
-                      layoutId="portal-dock-pill"
+                      className="portal-subnav-pill"
+                      layoutId="portal-subnav-pill"
                       transition={transition}
                       aria-hidden="true"
                     />
                   )}
-                  {section.icon}
-                  <span className="portal-dock-label">{section.label}</span>
+                  <span>{page.label}</span>
                 </Link>
-              )
-            })}
-          </nav>
-          <div className="portal-dock-account">
-            <button
-              type="button"
-              className="portal-dock-search"
-              aria-label="Go to page"
-              aria-keyshortcuts="Control+K Meta+K"
-              onClick={() => setPalette(true)}
-            >
-              {icon(<path d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14ZM16 16l4.5 4.5" />)}
-              <kbd aria-hidden="true">Ctrl K</kbd>
-            </button>
-            <p>
-              <span className="portal-avatar" aria-hidden="true">
-                {initials(user.name)}
-              </span>
-              <span className="portal-dock-user">
-                <span>{user.name}</span>
-                <small>{ROLE_LABEL[user.role]}</small>
-              </span>
-            </p>
-            <button
-              type="button"
-              className="portal-button is-small"
-              disabled={leaving}
-              onClick={() => {
-                setLeaving(true)
-                void signOut()
-              }}
-            >
-              Sign out
-            </button>
-          </div>
+              ))}
+            </nav>
+          )}
+          <PageBoundary key={pathname}>
+            <Suspense fallback={<PageLoading />}>
+              <motion.div
+                ref={main}
+                key={pathname}
+                className="portal-stage"
+                initial={reduced ? false : staff ? { opacity: 0 } : { opacity: 0, y: 10 }}
+                animate={staff ? { opacity: 1 } : { opacity: 1, y: 0 }}
+                transition={{ duration: reduced ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Outlet />
+              </motion.div>
+            </Suspense>
+          </PageBoundary>
+          <CommandPalette open={palette} onClose={() => setPalette(false)} pages={allPages} />
+          <Toaster />
         </div>
-      </header>
-      {currentSection && currentSection.pages.length > 1 && (
-        <nav className="portal-subnav" aria-label={`${currentSection.label} pages`}>
-          {currentSection.pages.map((page) => (
-            <Link
-              key={page.to}
-              to={page.to}
-              aria-current={page === currentPage ? 'page' : undefined}
-            >
-              {page === currentPage && (
-                <motion.span
-                  className="portal-subnav-pill"
-                  layoutId="portal-subnav-pill"
-                  transition={transition}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{page.label}</span>
-            </Link>
-          ))}
-        </nav>
-      )}
-      <PageBoundary key={pathname}>
-        <Suspense fallback={<PageLoading />}>
-          <motion.div
-            ref={main}
-            key={pathname}
-            className="portal-stage"
-            initial={reduced ? false : { opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          >
-            <Outlet />
-          </motion.div>
-        </Suspense>
-      </PageBoundary>
-      <CommandPalette open={palette} onClose={() => setPalette(false)} pages={allPages} />
-    </div>
+      </PortalPageContext.Provider>
+    </ToastProvider>
   )
 }

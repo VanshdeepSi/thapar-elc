@@ -115,10 +115,11 @@ async function roster(ctx: Context) {
   return {
     openings: await ctx.db.query(
       `SELECT p.id, p.title,
-              COALESCE((SELECT json_agg(json_build_object('id', s.id, 'name', s.name)
-                                        ORDER BY s.name)
-                          FROM enquiries e JOIN users s ON s.id = e.student_id
-                         WHERE e.project_id = p.id AND e.status = 'enrolled'), '[]') AS students
+              COALESCE((SELECT json_agg(json_build_object('id', s.id, 'name', s.name))
+                          FROM (SELECT s.id, s.name
+                                  FROM enquiries e JOIN users s ON s.id = e.student_id
+                                 WHERE e.project_id = p.id AND e.status = 'enrolled'
+                                 ORDER BY s.name) s), '[]') AS students
          FROM projects p
         WHERE p.status = 'approved' AND ($2 OR ${mentors('$1')})
           AND EXISTS (SELECT 1 FROM enquiries e
@@ -361,20 +362,21 @@ async function listMeetings(ctx: Context) {
     ctx.user.role === 'student'
       ? await ctx.db.query(
           `SELECT u.id, u.name,
-                  COALESCE((SELECT json_agg(json_build_object('id', p.id, 'title', p.title)
-                                            ORDER BY p.title)
-                              FROM projects p
-                             WHERE p.status = 'approved' AND ${mentors('u.id')}), '[]')
+                  COALESCE((SELECT json_agg(json_build_object('id', p.id, 'title', p.title))
+                              FROM (SELECT p.id, p.title FROM projects p
+                                     WHERE p.status = 'approved' AND ${mentors('u.id')}
+                                     ORDER BY p.title) p), '[]')
                     AS openings
              FROM users u WHERE u.role = 'faculty' ORDER BY u.name`,
         )
       : await ctx.db.query(
           `SELECT u.id, u.name,
-                  COALESCE((SELECT json_agg(json_build_object('id', p.id, 'title', p.title)
-                                            ORDER BY p.title)
-                              FROM enquiries e JOIN projects p ON p.id = e.project_id
-                             WHERE e.student_id = u.id AND p.status = 'approved'
-                               AND ($2 OR ${mentors('$1')})), '[]') AS openings
+                  COALESCE((SELECT json_agg(json_build_object('id', p.id, 'title', p.title))
+                              FROM (SELECT p.id, p.title
+                                      FROM enquiries e JOIN projects p ON p.id = e.project_id
+                                     WHERE e.student_id = u.id AND p.status = 'approved'
+                                       AND ($2 OR ${mentors('$1')})
+                                     ORDER BY p.title) p), '[]') AS openings
              FROM users u
             WHERE u.role = 'student' AND ($2 OR u.id IN (${MENTOR_STUDENTS}))
             ORDER BY u.name

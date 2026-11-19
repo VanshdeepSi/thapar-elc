@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import useApi from '../../../hooks/useApi'
-import { Loadable, PortalShell, TableWrap } from '../components/PortalShell'
+import { Loadable, PortalShell, Section, Stats, TableWrap } from '../components/PortalShell'
 import { SearchField, SelectFilter, countLabel, directoryQuery, useFilters } from './shared'
 
 interface FacultyRow {
@@ -38,32 +38,53 @@ export default function FacultyPage() {
         {faculty.length === 0 ? (
           <p className="portal-empty">No faculty.</p>
         ) : (
-          <TableWrap label="Faculty">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Designation</th>
-                  <th scope="col">Department</th>
-                  <th scope="col" className="is-number">
-                    Openings
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {faculty.map((member) => (
-                  <tr key={member.id}>
-                    <th scope="row">
-                      <Link to={`/portal/faculty/${member.id}`}>{member.name}</Link>
-                    </th>
-                    <td>{member.designation ?? '—'}</td>
-                    <td>{member.department ?? '—'}</td>
-                    <td className="is-number">{member.openings}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
+          <>
+            <Stats
+              items={[
+                { label: 'Faculty in view', value: faculty.length, tally: true },
+                {
+                  label: 'Departments',
+                  value: new Set(faculty.map((member) => member.department).filter(Boolean)).size,
+                  tally: true,
+                },
+                {
+                  label: 'With openings',
+                  value: faculty.filter((member) => member.openings > 0).length,
+                  tally: true,
+                },
+              ]}
+            />
+            <Section title="Faculty register">
+              <div className="people-ledger people-faculty-ledger">
+                <TableWrap label="Faculty">
+                  <table className="portal-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Designation</th>
+                        <th scope="col">Department</th>
+                        <th scope="col" className="is-number">
+                          Openings
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {faculty.map((member) => (
+                        <tr key={member.id}>
+                          <th scope="row">
+                            <Link to={`/portal/faculty/${member.id}`}>{member.name}</Link>
+                          </th>
+                          <td>{member.designation ?? '—'}</td>
+                          <td>{member.department ?? '—'}</td>
+                          <td className="is-number">{member.openings}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              </div>
+            </Section>
+          </>
         )}
       </Loadable>
     </PortalShell>

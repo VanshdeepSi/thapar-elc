@@ -8,6 +8,8 @@ import {
   Loadable,
   PortalShell,
   RequireRole,
+  Section,
+  Stats,
   StatusBadge,
   TableWrap,
   formatDate,
@@ -43,12 +45,25 @@ function CycleForm({ cycle, onSaved }: { cycle?: CycleRow; onSaved: (text: strin
       : blank,
   )
   const [error, setError] = useState('')
+  const [errorField, setErrorField] = useState<keyof Values | null>(null)
   const action = useAction()
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (values.name.trim().length < 3) return setError('Name must be at least 3 characters.')
-    if (!values.startDate || !values.endDate) return setError('Start and end dates are required.')
+    action.clear()
+    if (values.name.trim().length < 3) {
+      setErrorField('name')
+      return setError('Name must be at least 3 characters.')
+    }
+    if (!values.startDate || !values.endDate) {
+      setErrorField(!values.startDate ? 'startDate' : 'endDate')
+      return setError('Start and end dates are required.')
+    }
+    if (values.endDate < values.startDate) {
+      setErrorField('endDate')
+      return setError('End date must be on or after the start date.')
+    }
+    setErrorField(null)
     setError('')
     const saved = await action.run(() =>
       api(cycle ? `/api/admin/cycles/${cycle.id}` : '/api/admin/cycles', {
@@ -67,8 +82,19 @@ function CycleForm({ cycle, onSaved }: { cycle?: CycleRow; onSaved: (text: strin
         type={type}
         value={values[key]}
         maxLength={type === 'text' ? 120 : undefined}
-        onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))}
+        aria-invalid={errorField === key}
+        aria-describedby={errorField === key ? `${id}-error` : undefined}
+        onChange={(event) => {
+          setValues((current) => ({ ...current, [key]: event.target.value }))
+          setErrorField(null)
+          setError('')
+        }}
       />
+      {errorField === key && (
+        <p className="field-error" id={`${id}-error`}>
+          {error}
+        </p>
+      )}
     </div>
   )
 
@@ -83,12 +109,7 @@ function CycleForm({ cycle, onSaved }: { cycle?: CycleRow; onSaved: (text: strin
         {field('facultyProposalsDeadline', 'Proposal deadline')}
         {field('studentEnrolmentDeadline', 'Enrolment deadline')}
       </div>
-      {error && (
-        <p className="field-error" role="alert">
-          {error}
-        </p>
-      )}
-      <ActionMessage message={action.message} />
+      <ActionMessage message={error ? { tone: 'error', text: error } : action.message} />
       <button className="portal-button is-primary" type="submit" disabled={action.busy}>
         {cycle ? 'Save cycle' : 'Create cycle'}
       </button>
@@ -103,6 +124,7 @@ function Cycles() {
   const [editing, setEditing] = useState<CycleRow | 'new' | null>(null)
   const [saved, setSaved] = useState<{ tone: 'success'; text: string } | null>(null)
   const rows = cycles.data?.cycles ?? []
+  const active = rows.find((cycle) => cycle.isActive)
 
   function setActive(cycle: CycleRow, active: boolean) {
     setSaved(null)
@@ -119,6 +141,7 @@ function Cycles() {
     <PortalShell
       title="Cycles"
       meta={cycles.data && countLabel(rows.length, 'cycle', 'cycles')}
+      cycle={active ? { name: active.name, status: 'active' } : undefined}
       actions={
         <button
           type="button"
@@ -134,61 +157,126 @@ function Cycles() {
         {rows.length === 0 ? (
           <p className="portal-empty">No cycles.</p>
         ) : (
-          <TableWrap label="Cycles">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">Name</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Start</th>
-                  <th scope="col">End</th>
-                  <th scope="col">Proposal deadline</th>
-                  <th scope="col">Enrolment deadline</th>
-                  <th scope="col" className="is-number">
-                    Openings
-                  </th>
-                  <th scope="col">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
+          <>
+            <Stats
+              items={[
+                { label: 'Cycles', value: rows.length, tally: true },
+                { label: 'Active', value: active ? 1 : 0, tally: true, tone: 'ok' },
+                {
+                  label: 'Openings',
+                  value: rows.reduce((total, cycle) => total + cycle.proposalCount, 0),
+                },
+              ]}
+            />
+            <Section title="Cycle timeline">
+              <ol className="people-cycle-timeline">
                 {rows.map((cycle) => (
-                  <tr key={cycle.id}>
-                    <th scope="row">{cycle.name}</th>
-                    <td>
+                  <li key={cycle.id} data-active={cycle.isActive || undefined}>
+                    <div className="people-cycle-heading">
+                      <h3>{cycle.name}</h3>
                       <StatusBadge
-                        status={cycle.isActive ? 'approved' : 'closed'}
+                        status={cycle.isActive ? 'active' : 'closed'}
                         label={cycle.isActive ? 'Active' : 'Inactive'}
                       />
-                    </td>
-                    <td>{formatDate(cycle.startDate)}</td>
-                    <td>{formatDate(cycle.endDate)}</td>
-                    <td>{formatDate(cycle.facultyProposalsDeadline)}</td>
-                    <td>{formatDate(cycle.studentEnrolmentDeadline)}</td>
-                    <td className="is-number">{cycle.proposalCount}</td>
-                    <td className="is-actions">
-                      <button
-                        type="button"
-                        className="portal-button is-small"
-                        disabled={action.busy}
-                        aria-label={`${cycle.isActive ? 'Close' : 'Activate'} ${cycle.name}`}
-                        onClick={() => setActive(cycle, !cycle.isActive)}
-                      >
-                        {cycle.isActive ? 'Close' : 'Activate'}
-                      </button>
-                      <button
-                        type="button"
-                        className="portal-button is-small is-quiet"
-                        aria-label={`Edit ${cycle.name}`}
-                        onClick={() => setEditing(cycle)}
-                      >
-                        Edit
-                      </button>
-                    </td>
-                  </tr>
+                    </div>
+                    <dl className="people-cycle-dates">
+                      <div>
+                        <dt>Start</dt>
+                        <dd>
+                          <time dateTime={cycle.startDate}>{formatDate(cycle.startDate)}</time>
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>End</dt>
+                        <dd>
+                          <time dateTime={cycle.endDate}>{formatDate(cycle.endDate)}</time>
+                        </dd>
+                      </div>
+                      {cycle.facultyProposalsDeadline && (
+                        <div>
+                          <dt>Proposal deadline</dt>
+                          <dd>
+                            <time dateTime={cycle.facultyProposalsDeadline}>
+                              {formatDate(cycle.facultyProposalsDeadline)}
+                            </time>
+                          </dd>
+                        </div>
+                      )}
+                      {cycle.studentEnrolmentDeadline && (
+                        <div>
+                          <dt>Enrolment deadline</dt>
+                          <dd>
+                            <time dateTime={cycle.studentEnrolmentDeadline}>
+                              {formatDate(cycle.studentEnrolmentDeadline)}
+                            </time>
+                          </dd>
+                        </div>
+                      )}
+                    </dl>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-          </TableWrap>
+              </ol>
+            </Section>
+            <Section title="Cycle ledger">
+              <div className="people-ledger people-cycle-ledger">
+                <TableWrap label="Cycles">
+                  <table className="portal-table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Name</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Start</th>
+                        <th scope="col">End</th>
+                        <th scope="col">Proposal deadline</th>
+                        <th scope="col">Enrolment deadline</th>
+                        <th scope="col" className="is-number">
+                          Openings
+                        </th>
+                        <th scope="col">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {rows.map((cycle) => (
+                        <tr key={cycle.id}>
+                          <th scope="row">{cycle.name}</th>
+                          <td>
+                            <StatusBadge
+                              status={cycle.isActive ? 'approved' : 'closed'}
+                              label={cycle.isActive ? 'Active' : 'Inactive'}
+                            />
+                          </td>
+                          <td>{formatDate(cycle.startDate)}</td>
+                          <td>{formatDate(cycle.endDate)}</td>
+                          <td>{formatDate(cycle.facultyProposalsDeadline)}</td>
+                          <td>{formatDate(cycle.studentEnrolmentDeadline)}</td>
+                          <td className="is-number">{cycle.proposalCount}</td>
+                          <td className="is-actions">
+                            <button
+                              type="button"
+                              className="portal-button is-small"
+                              disabled={action.busy}
+                              aria-label={`${cycle.isActive ? 'Close' : 'Activate'} ${cycle.name}`}
+                              onClick={() => setActive(cycle, !cycle.isActive)}
+                            >
+                              {cycle.isActive ? 'Close' : 'Activate'}
+                            </button>
+                            <button
+                              type="button"
+                              className="portal-button is-small is-quiet"
+                              aria-label={`Edit ${cycle.name}`}
+                              onClick={() => setEditing(cycle)}
+                            >
+                              Edit
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </TableWrap>
+              </div>
+            </Section>
+          </>
         )}
       </Loadable>
       <Dialog

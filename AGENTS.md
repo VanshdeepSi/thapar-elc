@@ -18,11 +18,20 @@ there. `main` is the primary branch. Read [DESIGN.md](DESIGN.md) before UI work 
 
 ## Implementation conventions
 
-- The API in `backend/` is a Cloudflare Worker using Postgres through `pg`; SQL lives in the
+- The API in `backend/` is a Cloudflare Worker using Turso through `@libsql/client/web`, with
+  PostgreSQL through `pg` retained for local development; SQL lives in the
   route handlers and `database/schema.sql`. Declare each route's allowed roles in the route table
   in `backend/src/index.ts`, or for a portal module export `routes` from
   `backend/src/routes/portal/<module>.ts` (mounted and documented automatically), validate input with the helpers in `http.ts`, use `db.tx` with
   `FOR UPDATE` for anything that changes seats or offers, and never return raw error text.
+  Turso's write transaction replaces row locks. Verify new PostgreSQL constructs in
+  `backend/src/turso-sql.mjs` and run `node --test backend/tests/turso-sql.test.mjs` after SQL changes.
+  Keep Turso database tokens in ignored local files or Worker secrets. Remote browser tests need
+  a separate seeded database and matching Turso credentials exported for direct test fixtures.
+  `dev:e2e` explicitly disables Turso so ignored demo credentials cannot redirect a PostgreSQL
+  test run to the cloud database.
+  Keep `.dev.vars` and its environment variants in Vite's filesystem deny list: the workspace
+  root includes `backend/`, and ignored files are otherwise readable through the `/@fs` endpoint.
 - The app uses React 19, TypeScript, React Router and Vite, managed by npm workspaces. Run commands
   from the repository root and retain the single root `package-lock.json`.
 - Application code lives in `frontend/src/`. Keep page-specific code beside its page; put genuinely

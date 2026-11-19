@@ -1,11 +1,9 @@
 import { test, expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
-import pg from 'pg'
 import {
   ADMIN,
   API,
   CO_MENTOR,
-  DATABASE_URL,
   FACULTY,
   apiAs,
   approvedOpening,
@@ -14,6 +12,7 @@ import {
   expectResponsiveAndAccessible,
   newStudent,
   signIn,
+  sql,
   unique,
 } from './portal-helpers'
 
@@ -73,15 +72,12 @@ test('staff browse the student directory with search and department filters in t
   ).toBe(true)
   // A certificate fixture: issuing belongs to the pipeline module.
   const number = `ELC-TEST-${tag.toUpperCase()}`
-  const database = new pg.Client({ connectionString: DATABASE_URL })
-  await database.connect()
-  await database.query(
+  await sql(
     `INSERT INTO certificates (id, certificate_number, student_id, project_id, issue_date,
                                qr_code_hash)
      VALUES ($1, $2, $3, $4, CURRENT_DATE, $5)`,
     [`crt_${tag}`, number, enrolled.id, opening.id, `hash_${tag}`],
   )
-  await database.end()
 
   await signIn(page, FACULTY)
   await page.goto('/portal/students')

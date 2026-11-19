@@ -1,31 +1,31 @@
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
 import useApi from '../../../hooks/useApi'
 import { apiUrl } from '../../../utils/api'
-import {
-  Loadable,
-  PortalShell,
-  RequireRole,
-  StatusBadge,
-  TableWrap,
-  Tabs,
-  formatDate,
-  formatDateTime,
-  useTab,
-} from '../components/PortalShell'
-import { KIND_LABEL, type Opening } from './types'
+import { Loadable, PortalShell, RequireRole, Stats, Tabs, useTab } from '../components/PortalShell'
+import DecisionReceipt from './DecisionReceipt'
+import OpeningLedger, { type ReviewedOpening } from './OpeningLedger'
+import OpeningPreview from './OpeningPreview'
+import type { DecisionRecord } from './OpeningReview'
+import './openings.css'
 
 const FILTERS = ['submitted', 'changes_requested', 'approved', 'rejected', 'all'] as const
 
-type Reviewed = Opening & { applicants: number; offersPending: number; enrolled: number }
-
 function Queue() {
   const status = useTab(FILTERS, 'status')
-  const queue = useApi<{ counts: Record<string, number>; projects: Reviewed[] }>(
-    `/api/admin/projects${status === 'all' ? '' : `?status=${status}`}`,
+  const queue = useApi<{ counts: Record<string, number>; projects: ReviewedOpening[] }>(
+    '/api/admin/projects',
   )
+  const [preview, setPreview] = useState<string | null>(null)
+  const [receipt, setReceipt] = useState<{
+    record: DecisionRecord
+    title: string
+    id: string
+  } | null>(null)
   const counts = queue.data?.counts
   const count = (key: string) => counts?.[key] ?? 0
-  const openings = queue.data?.projects ?? []
+  const openings = (queue.data?.projects ?? []).filter(
+    (opening) => status === 'all' || opening.status === status,
+  )
   return (
     <PortalShell
       title="Review queue"
@@ -35,67 +35,69 @@ function Queue() {
         </a>
       }
     >
-      <Tabs
-        label="Review status"
-        parameter="status"
-        active={status}
-        tabs={[
-          { id: 'submitted', label: 'Awaiting review', count: counts && count('submitted') },
-          {
-            id: 'changes_requested',
-            label: 'Changes requested',
-            count: counts && count('changes_requested'),
-          },
-          { id: 'approved', label: 'Approved', count: counts && count('approved') },
-          { id: 'rejected', label: 'Rejected', count: counts && count('rejected') },
-          { id: 'all', label: 'All' },
-        ]}
-      />
-      <Loadable loading={queue.loading} error={queue.error} onRetry={queue.reload}>
-        {openings.length === 0 ? (
-          <p className="portal-empty">No openings.</p>
-        ) : (
-          <TableWrap label="Review queue">
-            <table className="portal-table">
-              <thead>
-                <tr>
-                  <th scope="col">No.</th>
-                  <th scope="col">Opening</th>
-                  <th scope="col">Kind</th>
-                  <th scope="col">Department</th>
-                  <th scope="col">Seats</th>
-                  <th scope="col">Deadline</th>
-                  <th scope="col">Submitted</th>
-                  <th scope="col">Status</th>
-                  <th scope="col">Applicants</th>
-                  <th scope="col">Enrolled</th>
-                </tr>
-              </thead>
-              <tbody>
-                {openings.map((opening) => (
-                  <tr key={opening.id}>
-                    <td>{opening.projectNumber ?? '—'}</td>
-                    <th scope="row">
-                      <Link to={`/portal/openings/${opening.id}`}>{opening.title}</Link>
-                      <small>{opening.leadMentorName}</small>
-                    </th>
-                    <td>{KIND_LABEL[opening.kind]}</td>
-                    <td>{opening.department || '—'}</td>
-                    <td className="is-number">{opening.seatsTotal}</td>
-                    <td>{formatDate(opening.applicationDeadline)}</td>
-                    <td>{opening.submittedAt ? formatDateTime(opening.submittedAt) : '—'}</td>
-                    <td>
-                      <StatusBadge status={opening.status} />
-                    </td>
-                    <td className="is-number">{opening.applicants}</td>
-                    <td className="is-number">{opening.enrolled}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
-        )}
-      </Loadable>
+      <div className="openings-workspace">
+        <Stats
+          items={[
+            {
+              label: 'Awaiting review',
+              value: counts ? count('submitted') : '—',
+              tally: true,
+              tone: 'wait',
+            },
+            {
+              label: 'Changes requested',
+              value: counts ? count('changes_requested') : '—',
+              tally: true,
+              tone: 'wait',
+            },
+            { label: 'Approved', value: counts ? count('approved') : '—', tally: true, tone: 'ok' },
+            {
+              label: 'Rejected',
+              value: counts ? count('rejected') : '—',
+              tally: true,
+              tone: 'stop',
+            },
+          ]}
+        />
+        <Tabs
+          label="Review status"
+          parameter="status"
+          active={status}
+          tabs={[
+            {
+              id: 'submitted',
+              label: 'Awaiting review',
+              count: counts && count('submitted'),
+              tone: 'wait',
+            },
+            {
+              id: 'changes_requested',
+              label: 'Changes requested',
+              count: counts && count('changes_requested'),
+              tone: 'wait',
+            },
+            { id: 'approved', label: 'Approved', count: counts && count('approved'), tone: 'ok' },
+            { id: 'rejected', label: 'Rejected', count: counts && count('rejected'), tone: 'stop' },
+            { id: 'all', label: 'All' },
+          ]}
+        />
+        {receipt && <DecisionReceipt {...receipt} />}
+        <Loadable loading={queue.loading} error={queue.error} onRetry={queue.reload}>
+          <OpeningLedger openings={openings} label="Review queue" onPreview={setPreview} />
+        </Loadable>
+      </div>
+      {preview && (
+        <OpeningPreview
+          key={preview}
+          id={preview}
+          onClose={() => setPreview(null)}
+          reload={queue.reload}
+          onRecorded={(record, title) => {
+            setReceipt({ record, title, id: preview })
+            setPreview(null)
+          }}
+        />
+      )}
     </PortalShell>
   )
 }

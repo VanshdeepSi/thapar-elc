@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, type Applicant } from '../../../utils/api'
 import {
-  Dialog,
+  Sheet,
+  ackFlash,
   Section,
   StatusBadge,
   TableWrap,
@@ -31,6 +32,13 @@ export default function OpeningApplicants({
   const pending = applicants.filter((applicant) => applicant.offer?.status === 'pending').length
   const canOffer = lead && pending < project.seatsOpen
   const post = (path: string, body?: unknown) => () => api(path, { method: 'POST', body })
+
+  async function confirm(button: HTMLButtonElement, work: () => Promise<unknown>, done?: string) {
+    const row = button.closest('tr')
+    if (await run(work, done)) {
+      if (row) ackFlash(row)
+    }
+  }
 
   return (
     <Section
@@ -107,7 +115,12 @@ export default function OpeningApplicants({
                           className="portal-button is-small"
                           disabled={busy}
                           aria-label={`Screen ${student.name}`}
-                          onClick={() => run(post(`${action}/status`, { status: 'screened' }))}
+                          onClick={(event) =>
+                            confirm(
+                              event.currentTarget,
+                              post(`${action}/status`, { status: 'screened' }),
+                            )
+                          }
                         >
                           Screen
                         </button>
@@ -118,8 +131,12 @@ export default function OpeningApplicants({
                           className="portal-button is-small is-primary"
                           disabled={busy}
                           aria-label={`Offer ${student.name}`}
-                          onClick={() =>
-                            run(post(`${action}/offer`), `Offer sent to ${student.name}.`)
+                          onClick={(event) =>
+                            confirm(
+                              event.currentTarget,
+                              post(`${action}/offer`),
+                              `Offer sent to ${student.name}.`,
+                            )
                           }
                         >
                           Offer
@@ -131,7 +148,12 @@ export default function OpeningApplicants({
                           className="portal-button is-small is-danger"
                           disabled={busy}
                           aria-label={`Decline ${student.name}`}
-                          onClick={() => run(post(`${action}/status`, { status: 'declined' }))}
+                          onClick={(event) =>
+                            confirm(
+                              event.currentTarget,
+                              post(`${action}/status`, { status: 'declined' }),
+                            )
+                          }
                         >
                           Decline
                         </button>
@@ -142,7 +164,12 @@ export default function OpeningApplicants({
                           className="portal-button is-small"
                           disabled={busy}
                           aria-label={`Reconsider ${student.name}`}
-                          onClick={() => run(post(`${action}/status`, { status: 'screened' }))}
+                          onClick={(event) =>
+                            confirm(
+                              event.currentTarget,
+                              post(`${action}/status`, { status: 'screened' }),
+                            )
+                          }
                         >
                           Reconsider
                         </button>
@@ -153,8 +180,9 @@ export default function OpeningApplicants({
                           className="portal-button is-small"
                           disabled={busy}
                           aria-label={`Withdraw offer to ${student.name}`}
-                          onClick={() =>
-                            run(
+                          onClick={(event) =>
+                            confirm(
+                              event.currentTarget,
                               post(`${base}/offers/${offer.id}/withdraw`),
                               `Offer to ${student.name} withdrawn.`,
                             )
@@ -171,7 +199,7 @@ export default function OpeningApplicants({
           </table>
         </TableWrap>
       )}
-      <Dialog
+      <Sheet
         title={answersOf ? `Answers from ${answersOf.student.name}` : 'Answers'}
         open={answersOf !== null}
         onClose={() => setAnswersOf(null)}
@@ -184,7 +212,7 @@ export default function OpeningApplicants({
             </div>
           ))}
         </dl>
-      </Dialog>
+      </Sheet>
     </Section>
   )
 }
