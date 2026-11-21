@@ -345,3 +345,15 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS idx_messages_channel ON messages (project_id, created_at);
+
+
+-- [applications] Student application profile & resume fields
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS applicant_name TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS applicant_phone TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS applicant_email TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS applicant_skills TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS github_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS linkedin_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS project_details TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS resume_filename TEXT NOT NULL DEFAULT '';
+ALTER TABLE enquiries ADD COLUMN IF NOT EXISTS resume_data TEXT NOT NULL DEFAULT '';

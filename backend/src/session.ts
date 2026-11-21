@@ -3,7 +3,7 @@ import { HttpError, newId } from './http.js'
 import type { Env, SessionUser } from './types.js'
 
 const COOKIE = 'elc_session'
-const SESSION_DAYS = 7
+const IDLE_TIMEOUT_MINUTES = 10
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
@@ -27,12 +27,26 @@ function cookie(request: Request, value: string, maxAge: number): string {
 export async function currentUser(db: Database, request: Request): Promise<SessionUser | null> {
   const token = readToken(request)
   if (!token) return null
-  return db.one<SessionUser>(
+  const tokenHash = await sha256Hex(token)
+
+  const user = await db.one<SessionUser>(
     `SELECT u.id, u.email, u.name, u.role, u.department
        FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = $1 AND s.expires_at > now()`,
-    [await sha256Hex(token)],
+      WHERE s.token_hash = $1 AND s.expires_at > datetime('now')`,
+    [tokenHash],
   )
+
+  if (!user) return null
+
+  // User active hai: session expiry ko dubara 10 minute aage badha do
+  await db.query(
+    `UPDATE sessions
+        SET expires_at = datetime('now', '+' || $2 || ' minutes')
+      WHERE token_hash = $1`,
+    [tokenHash, IDLE_TIMEOUT_MINUTES],
+  )
+
+  return user
 }
 
 /** Creates a session row and returns the Set-Cookie header value. */
@@ -43,13 +57,13 @@ export async function startSession(
 ): Promise<string> {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   const token = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  await db.query('DELETE FROM sessions WHERE expires_at <= now()')
+  await db.query(`DELETE FROM sessions WHERE expires_at <= datetime('now')`)
   await db.query(
     `INSERT INTO sessions (token_hash, user_id, expires_at)
-     VALUES ($1, $2, now() + make_interval(days => $3))`,
-    [await sha256Hex(token), userId, SESSION_DAYS],
+     VALUES ($1, $2, datetime('now', '+' || $3 || ' minutes'))`,
+    [await sha256Hex(token), userId, IDLE_TIMEOUT_MINUTES],
   )
-  return cookie(request, token, SESSION_DAYS * 86400)
+  return cookie(request, token, 7 * 86400)
 }
 
 /** Deletes the current session and returns a Set-Cookie header that clears the cookie. */
@@ -58,6 +72,8 @@ export async function endSession(db: Database, request: Request): Promise<string
   if (token) await db.query('DELETE FROM sessions WHERE token_hash = $1', [await sha256Hex(token)])
   return cookie(request, '', 0)
 }
+
+
 
 export function adminEmails(env: Env): string[] {
   return (env.ADMIN_EMAILS ?? '')

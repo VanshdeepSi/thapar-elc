@@ -31,6 +31,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return () => controller.abort()
   }, [])
 
+  // Jab user kisi aur tab se wapas aaye, backend se session status dubara verify karo
+  useEffect(() => {
+    if (!user) return
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        api<{ user: SessionUser | null }>('/api/auth/me')
+          .then((data) => {
+            if (!data.user) {
+              setSignedOut(true)
+              setCurrentUser(null)
+            }
+          })
+          .catch(() => undefined)
+      }
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
+  }, [user])
+
   const setUser = useCallback((next: SessionUser) => {
     setSignedOut(false)
     setCurrentUser(next)

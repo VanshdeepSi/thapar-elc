@@ -310,9 +310,18 @@ export async function projectDetail(ctx: Context) {
          FROM slots WHERE project_id = $1 ORDER BY start_time`,
       [project.id],
     ),
-    await ctx.db.query(
+       await ctx.db.query(
       `SELECT e.id, e.status, e.created_at AS "createdAt",
               e.screening_answers AS answers, e.slot_id AS "slotId",
+              e.applicant_name AS "applicantName",
+              e.applicant_phone AS "applicantPhone",
+              e.applicant_email AS "applicantEmail",
+              e.applicant_skills AS "applicantSkills",
+              e.github_url AS "githubUrl",
+              e.linkedin_url AS "linkedinUrl",
+              e.project_details AS "projectDetails",
+              e.resume_filename AS "resumeFilename",
+              e.resume_data AS "resumeData",
               json_build_object('id', s.id, 'name', s.name, 'email', s.email,
                                 'department', s.department, 'rollNumber', s.roll_number,
                                 'cgpa', s.cgpa::float8) AS student,
@@ -326,6 +335,7 @@ export async function projectDetail(ctx: Context) {
         ORDER BY e.created_at`,
       [project.id],
     ),
+
   ]
   return {
     project: { ...project, reviewedByName: reviewer?.name ?? null, access, coMentors: mentors },

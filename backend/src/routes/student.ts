@@ -1,5 +1,16 @@
-import { HttpError, newId, oneOf, readBody, stringList, type Context } from '../http.js'
+import {
+  HttpError,
+  newId,
+  oneOf,
+  readBody,
+  stringList,
+  text,
+  thaparEmail,
+  type Context,
+} from '../http.js'
 import { expireOffers } from './offers.js'
+
+const MAX_RESUME_BYTES = 3 * 1024 * 1024 // 3 MB
 
 // GET /api/student/applications
 export async function applications(ctx: Context) {
@@ -40,9 +51,37 @@ async function requireNotEnrolled(ctx: Context, cycleId: string): Promise<void> 
 
 // POST /api/student/projects/:id/apply
 export async function apply(ctx: Context) {
+  const projectId = ctx.params[0]
+  if (!projectId) throw new HttpError(400, 'Project ID is required.')
+
   const body = await readBody(ctx.request)
+
+  const applicantName = text(body, 'name', 'Full Name', { min: 2, max: 120 })
+  const applicantPhone = text(body, 'phone', 'Phone Number', { min: 10, max: 15 })
+  if (!/^\+?[0-9\s-]{10,15}$/.test(applicantPhone)) {
+    throw new HttpError(400, 'Enter a valid 10-digit phone number.')
+  }
+  const rawEmail = text(body, 'email', 'Thapar Email', { min: 5, max: 254 })
+  const applicantEmail = thaparEmail(rawEmail, 'Thapar Email')
+  const applicantSkills = text(body, 'skills', 'Skills', { min: 2, max: 500 })
+  const githubUrl = text(body, 'githubId', 'GitHub ID / URL', { min: 2, max: 200 })
+  const linkedinUrl = text(body, 'linkedinId', 'LinkedIn ID / URL', { min: 2, max: 200 })
+  const projectDetails = text(body, 'projects', 'Projects', { max: 2000 })
+
+  const resumeFilename = text(body, 'resumeFilename', 'Resume file name', { min: 5, max: 200 })
+  const resumeData = typeof body.resumeData === 'string' ? body.resumeData : ''
+  if (!resumeData.startsWith('data:application/pdf;base64,')) {
+    throw new HttpError(400, 'Resume must be uploaded in PDF format.')
+  }
+  const base64Part = resumeData.slice('data:application/pdf;base64,'.length)
+  const approxBytes = Math.ceil((base64Part.length * 3) / 4)
+  if (approxBytes > MAX_RESUME_BYTES) {
+    throw new HttpError(400, 'Resume PDF size must not exceed 3 MB.')
+  }
+
   const answers = stringList(body, 'answers', 'Answers', { maxItems: 8, maxLength: 1000 })
   const slotId = typeof body.slotId === 'string' && body.slotId ? body.slotId : null
+
   return ctx.db.tx(async () => {
     const project = await ctx.db.one<{
       cycleId: string
@@ -59,7 +98,7 @@ export async function apply(ctx: Context) {
                AND p.application_deadline < CURRENT_DATE) AS "deadlinePassed"
          FROM projects p JOIN cycles c ON c.id = p.cycle_id
         WHERE p.id = $1 AND p.status = 'approved'`,
-      [ctx.params[0]],
+      [projectId],
     )
     if (!project) throw new HttpError(404, 'Project not found.')
     if (!project.open) throw new HttpError(409, 'Applications for this cycle are closed.')
@@ -74,21 +113,34 @@ export async function apply(ctx: Context) {
         `UPDATE slots SET booked_count = booked_count + 1
           WHERE id = $1 AND project_id = $2 AND booked_count < capacity AND start_time > now()
           RETURNING id`,
-        [slotId, ctx.params[0]],
+        [slotId, projectId],
       )
       if (!booked.length) throw new HttpError(409, 'That interview slot is full or unavailable.')
     }
     const enquiry = await ctx.db.one<{ id: string }>(
-      `INSERT INTO enquiries (id, student_id, project_id, slot_id, screening_answers, status)
-       VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO enquiries (
+         id, student_id, project_id, slot_id, screening_answers, status,
+         applicant_name, applicant_phone, applicant_email, applicant_skills,
+         github_url, linkedin_url, project_details, resume_filename, resume_data
+       )
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
        ON CONFLICT (student_id, project_id) DO NOTHING RETURNING id`,
       [
         newId('enq'),
         ctx.user.id,
-        ctx.params[0],
+        projectId,
         slotId,
         JSON.stringify(answers),
         slotId ? 'slot_booked' : 'submitted',
+        applicantName,
+        applicantPhone,
+        applicantEmail,
+        applicantSkills,
+        githubUrl,
+        linkedinUrl,
+        projectDetails,
+        resumeFilename,
+        resumeData,
       ],
     )
     if (!enquiry) throw new HttpError(409, 'You have already applied to this project.')
@@ -98,16 +150,18 @@ export async function apply(ctx: Context) {
 
 // POST /api/student/offers/:id/respond
 export async function respondToOffer(ctx: Context) {
+  const offerId = ctx.params[0]
+  if (!offerId) throw new HttpError(400, 'Offer ID is required.')
+
   const body = await readBody(ctx.request)
   const decision = oneOf(body, 'decision', 'Decision', ['accept', 'decline'] as const)
   await expireOffers(ctx.db)
   return ctx.db.tx(async () => {
     const found = await ctx.db.one<{ projectId: string }>(
       `SELECT project_id AS "projectId" FROM offers WHERE id = $1 AND student_id = $2`,
-      [ctx.params[0], ctx.user.id],
+      [offerId, ctx.user.id],
     )
     if (!found) throw new HttpError(404, 'Offer not found.')
-    // Lock the project first (the same order as sendOffer) so seat changes are serialised.
     const project = await ctx.db.one<{ cycleId: string; seatsOpen: number }>(
       `SELECT cycle_id AS "cycleId", seats_open AS "seatsOpen" FROM projects
         WHERE id = $1 FOR UPDATE`,
@@ -115,7 +169,7 @@ export async function respondToOffer(ctx: Context) {
     )
     const offer = await ctx.db.one<{ status: string; live: boolean }>(
       `SELECT status, expires_at > now() AS live FROM offers WHERE id = $1 FOR UPDATE`,
-      [ctx.params[0]],
+      [offerId],
     )
     if (!project || !offer) throw new HttpError(404, 'Offer not found.')
     if (offer.status !== 'pending' || !offer.live)
@@ -124,7 +178,7 @@ export async function respondToOffer(ctx: Context) {
     if (decision === 'decline') {
       await ctx.db.query(
         `UPDATE offers SET status = 'declined', responded_at = now() WHERE id = $1`,
-        [ctx.params[0]],
+        [offerId],
       )
       await ctx.db.query(
         `UPDATE enquiries SET status = 'closed', updated_at = now()
@@ -138,13 +192,12 @@ export async function respondToOffer(ctx: Context) {
     if (project.seatsOpen < 1) throw new HttpError(409, 'Every seat on this project is filled.')
     await ctx.db.query(
       `UPDATE offers SET status = 'accepted', responded_at = now() WHERE id = $1`,
-      [ctx.params[0]],
+      [offerId],
     )
     await ctx.db.query(
       `UPDATE projects SET seats_open = seats_open - 1, updated_at = now() WHERE id = $1`,
       [found.projectId],
     )
-    // One project per student: enrol here, close every other application and offer.
     await ctx.db.query(
       `UPDATE enquiries SET updated_at = now(),
               status = CASE WHEN project_id = $2 THEN 'enrolled' ELSE 'closed' END
@@ -155,7 +208,7 @@ export async function respondToOffer(ctx: Context) {
     await ctx.db.query(
       `UPDATE offers SET status = 'declined', responded_at = now()
         WHERE student_id = $1 AND status = 'pending' AND id <> $2`,
-      [ctx.user.id, ctx.params[0]],
+      [ctx.user.id, offerId],
     )
     return { status: 'accepted' }
   })

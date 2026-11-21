@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { FormEvent } from 'react'
+import type { ChangeEvent, FormEvent } from 'react'
 import useApi from '../../../hooks/useApi'
 import { api, type Slot } from '../../../utils/api'
 import {
@@ -24,6 +24,8 @@ import {
   type Listing,
 } from './types'
 
+const MAX_RESUME_SIZE = 3 * 1024 * 1024 // 3 MB
+
 function ApplyForm({
   opening,
   slots,
@@ -35,23 +37,88 @@ function ApplyForm({
 }) {
   const action = useAction()
   const questions = opening.screeningQuestions ?? []
+
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
+  const [email, setEmail] = useState('')
+  const [skills, setSkills] = useState('')
+  const [githubId, setGithubId] = useState('')
+  const [linkedinId, setLinkedinId] = useState('')
+  const [projects, setProjects] = useState('')
+  const [resumeFile, setResumeFile] = useState<{ name: string; data: string } | null>(null)
+
   const [answers, setAnswers] = useState<string[]>(() => questions.map(() => ''))
   const [slotId, setSlotId] = useState('')
   const [error, setError] = useState('')
 
+  function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null
+    if (!file) {
+      setResumeFile(null)
+      return
+    }
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      setError('Resume must be a PDF file (.pdf).')
+      event.target.value = ''
+      setResumeFile(null)
+      return
+    }
+    if (file.size > MAX_RESUME_SIZE) {
+      setError('Resume size must be 3 MB or less.')
+      event.target.value = ''
+      setResumeFile(null)
+      return
+    }
+    setError('')
+    const reader = new FileReader()
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setResumeFile({ name: file.name, data: reader.result })
+      }
+    }
+    reader.readAsDataURL(file)
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+
+    if (!name.trim()) return setError('Full Name is required.')
+    if (!/^\+?[0-9\s-]{10,15}$/.test(phone.trim()))
+      return setError('Enter a valid 10-digit phone number.')
+    if (!email.trim().toLowerCase().endsWith('@thapar.edu'))
+      return setError('Please enter your official @thapar.edu email ID.')
+    if (!skills.trim()) return setError('Skills are required.')
+    if (!githubId.trim()) return setError('GitHub ID or profile link is required.')
+    if (!linkedinId.trim()) return setError('LinkedIn ID or profile link is required.')
+
     const missing = answers.findIndex((answer) => !answer.trim())
     if (missing >= 0) {
       setError(`Answer all ${questions.length} screening questions.`)
       document.getElementById(`apply-answer-${missing}`)?.focus()
       return
     }
+
+    if (!resumeFile) {
+      return setError('Please upload your Resume in PDF format (Max 3 MB).')
+    }
+
     setError('')
     const applied = await action.run(() =>
       api(`/api/student/projects/${opening.id}/apply`, {
         method: 'POST',
-        body: { answers, slotId: slotId || undefined },
+        body: {
+          name: name.trim(),
+          phone: phone.trim(),
+          email: email.trim().toLowerCase(),
+          skills: skills.trim(),
+          githubId: githubId.trim(),
+          linkedinId: linkedinId.trim(),
+          projects: projects.trim(),
+          resumeFilename: resumeFile.name,
+          resumeData: resumeFile.data,
+          answers,
+          slotId: slotId || undefined,
+        },
       }),
     )
     if (applied) onApplied()
@@ -62,17 +129,102 @@ function ApplyForm({
       {opening.screeningInstructions && (
         <p className="portal-prose">{opening.screeningInstructions}</p>
       )}
+
+      <div className="field">
+        <label htmlFor="apply-name">Full Name *</label>
+        <input
+          id="apply-name"
+          type="text"
+          required
+          placeholder="e.g. Sanwra Watts"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="apply-phone">Phone Number *</label>
+        <input
+          id="apply-phone"
+          type="tel"
+          required
+          placeholder="e.g. 9876543210"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="apply-email">Thapar Email ID *</label>
+        <input
+          id="apply-email"
+          type="email"
+          required
+          placeholder="yourname@thapar.edu"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="apply-skills">Skills *</label>
+        <input
+          id="apply-skills"
+          type="text"
+          required
+          placeholder="e.g. React, Node.js, Python, Embedded C"
+          value={skills}
+          onChange={(e) => setSkills(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="apply-github">GitHub ID / Profile URL *</label>
+        <input
+          id="apply-github"
+          type="text"
+          required
+          placeholder="e.g. github.com/username or username"
+          value={githubId}
+          onChange={(e) => setGithubId(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="apply-linkedin">LinkedIn ID / Profile URL *</label>
+        <input
+          id="apply-linkedin"
+          type="text"
+          required
+          placeholder="e.g. linkedin.com/in/username"
+          value={linkedinId}
+          onChange={(e) => setLinkedinId(e.target.value)}
+        />
+      </div>
+
+      <div className="field">
+        <label htmlFor="apply-projects">Projects (if any)</label>
+        <textarea
+          id="apply-projects"
+          rows={3}
+          maxLength={2000}
+          placeholder="Briefly describe any relevant projects or links (Optional)"
+          value={projects}
+          onChange={(e) => setProjects(e.target.value)}
+        />
+      </div>
+
       {questions.map((question, index) => (
         <div className="field" key={index}>
-          <label htmlFor={`apply-answer-${index}`}>{question}</label>
+          <label htmlFor={`apply-answer-${index}`}>{question} *</label>
           <textarea
             id={`apply-answer-${index}`}
             rows={3}
             maxLength={1000}
             required
-            value={answers[index]}
-            aria-invalid={Boolean(error) && !answers[index].trim()}
-            aria-describedby={error && !answers[index].trim() ? 'apply-error' : undefined}
+            value={answers[index] ?? ''}
+            aria-invalid={Boolean(error) && !(answers[index] ?? '').trim()}
+            aria-describedby={error && !(answers[index] ?? '').trim() ? 'apply-error' : undefined}
             onChange={(event) =>
               setAnswers(
                 answers.map((answer, position) =>
@@ -83,6 +235,7 @@ function ApplyForm({
           />
         </div>
       ))}
+
       {slots.length > 0 && (
         <div className="field">
           <label htmlFor="apply-slot">Interview slot</label>
@@ -101,6 +254,19 @@ function ApplyForm({
           </select>
         </div>
       )}
+
+      <div className="field">
+        <label htmlFor="apply-resume">Resume (PDF only, Max 3 MB) *</label>
+        <input
+          id="apply-resume"
+          type="file"
+          accept="application/pdf,.pdf"
+          required
+          onChange={handleFileChange}
+        />
+        {resumeFile && <small>Selected: {resumeFile.name}</small>}
+      </div>
+
       {error && (
         <p className="field-error" role="alert" id="apply-error">
           {error}

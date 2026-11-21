@@ -15,6 +15,18 @@ import {
 } from '../components/PortalShell'
 import { applicationLabel, type StaffDetail } from './types'
 
+type ApplicantWithProfile = Applicant & {
+  applicantName?: string
+  applicantPhone?: string
+  applicantEmail?: string
+  applicantSkills?: string
+  githubUrl?: string
+  linkedinUrl?: string
+  projectDetails?: string
+  resumeFilename?: string
+  resumeData?: string
+}
+
 const expiryFormat = new Intl.DateTimeFormat('en-IN', {
   dateStyle: 'medium',
   timeStyle: 'short',
@@ -46,8 +58,10 @@ export default function OpeningApplicants({
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [offerId, setOfferId] = useState<string | null>(null)
   const { project, applicants, slots } = detail
-  const [answersOf, setAnswersOf] = useState<Applicant | null>(null)
-  const reviewing = applicants.find((person) => person.id === reviewId)
+  const [answersOf, setAnswersOf] = useState<ApplicantWithProfile | null>(null)
+  const reviewing = applicants.find((person) => person.id === reviewId) as
+    | ApplicantWithProfile
+    | undefined
   const offering = applicants.find((person) => person.id === offerId)
   const interview = slots.find((slot) => slot.id === reviewing?.slotId)
   const mentor = project.access === 'lead' || project.access === 'co_mentor'
@@ -64,7 +78,7 @@ export default function OpeningApplicants({
     }
   }
 
-  function controls(applicant: Applicant, inSheet = false) {
+  function controls(applicant: ApplicantWithProfile, inSheet = false) {
     const { student, offer } = applicant
     const open = ['submitted', 'slot_booked', 'screened'].includes(applicant.status)
     const path = `${base}/applicants/${applicant.id}`
@@ -154,7 +168,7 @@ export default function OpeningApplicants({
     )
   }
 
-  function answers(person: Applicant) {
+  function answers(person: ApplicantWithProfile) {
     return (
       <dl className="openings-answers">
         {person.answers.map((answer, index) => (
@@ -189,15 +203,20 @@ export default function OpeningApplicants({
               </tr>
             </thead>
             <tbody>
-              {applicants.map((applicant) => {
+              {applicants.map((rawApplicant) => {
+                const applicant = rawApplicant as ApplicantWithProfile
                 const { student, offer } = applicant
                 const slot = slots.find((item) => item.id === applicant.slotId)
                 return (
                   <tr key={applicant.id}>
                     <th scope="row">
-                      {student.name}
+                      {applicant.applicantName || student.name}
                       <small>
-                        {[student.rollNumber, student.department, student.email]
+                        {[
+                          student.rollNumber,
+                          student.department,
+                          applicant.applicantEmail || student.email,
+                        ]
                           .filter(Boolean)
                           .join(' · ')}
                       </small>
@@ -259,7 +278,7 @@ export default function OpeningApplicants({
         {answersOf && answers(answersOf)}
       </Sheet>
       <Sheet
-        title={reviewing?.student.name ?? 'Review applicant'}
+        title={reviewing?.applicantName || reviewing?.student.name || 'Review applicant'}
         open={Boolean(reviewing)}
         onClose={() => setReviewId(null)}
       >
@@ -277,8 +296,54 @@ export default function OpeningApplicants({
                 </dd>
               </div>
               <div>
+                <dt>Full Name</dt>
+                <dd>{reviewing.applicantName || reviewing.student.name}</dd>
+              </div>
+              <div>
+                <dt>Phone Number</dt>
+                <dd>{reviewing.applicantPhone || '—'}</dd>
+              </div>
+              <div>
+                <dt>Thapar Email</dt>
+                <dd>{reviewing.applicantEmail || reviewing.student.email}</dd>
+              </div>
+              <div>
                 <dt>CGPA</dt>
                 <dd>{cgpaLabel(reviewing.student.cgpa)}</dd>
+              </div>
+              <div>
+                <dt>Skills</dt>
+                <dd>{reviewing.applicantSkills || '—'}</dd>
+              </div>
+              <div>
+                <dt>GitHub</dt>
+                <dd>{reviewing.githubUrl || '—'}</dd>
+              </div>
+              <div>
+                <dt>LinkedIn</dt>
+                <dd>{reviewing.linkedinUrl || '—'}</dd>
+              </div>
+              {reviewing.projectDetails && (
+                <div>
+                  <dt>Projects</dt>
+                  <dd style={{ whiteSpace: 'pre-wrap' }}>{reviewing.projectDetails}</dd>
+                </div>
+              )}
+              <div>
+                <dt>Resume (PDF)</dt>
+                <dd>
+                  {reviewing.resumeData ? (
+                    <a
+                      href={reviewing.resumeData}
+                      download={reviewing.resumeFilename || 'resume.pdf'}
+                      className="portal-button is-small is-primary"
+                    >
+                      Download Resume ({reviewing.resumeFilename || 'PDF'})
+                    </a>
+                  ) : (
+                    'No resume attached'
+                  )}
+                </dd>
               </div>
               <div>
                 <dt>Applied</dt>
