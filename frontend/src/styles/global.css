@@ -4139,3 +4139,28 @@ main[tabindex='-1']:focus {
     font-size: 16px !important;
   }
 }
+
+
+/* Our Team heading */
+.team-masthead-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.team-masthead-title h1 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 52px);
+}
+
+.team-masthead-logo {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.team-masthead-title + .masthead-intro {
+  text-align: center;
+}

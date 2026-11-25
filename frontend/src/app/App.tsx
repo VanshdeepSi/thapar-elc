@@ -18,6 +18,7 @@ const InfrastructurePage = lazy(() => import('../pages/infrastructure/Infrastruc
 const PublicationsPage = lazy(() => import('../pages/publications/PublicationsPage'))
 const NewsPage = lazy(() => import('../pages/news/NewsPage'))
 const ContactPage = lazy(() => import('../pages/contact/ContactPage'))
+const TeamPage = lazy(() => import('../pages/team/TeamPage'))
 const VerifyPage = lazy(() => import('../pages/verify/VerifyPage'))
 const PortalLayout = lazy(() => import('../pages/portal/components/PortalLayout'))
 const DashboardPage = lazy(() => import('../pages/portal/dashboard/DashboardPage'))
@@ -64,6 +65,7 @@ export default function App() {
         <Route path="publications" element={<PublicationsPage />} />
         <Route path="news" element={<NewsPage />} />
         <Route path="contact" element={<ContactPage />} />
+        <Route path="team" element={<TeamPage />} />
         <Route path="activities" element={<ActivitiesPage />} />
         <Route path="activities/:slug" element={<ActivityPage />} />
         {/* Accounts are created at first Google sign-in, so there is no separate registration. */}

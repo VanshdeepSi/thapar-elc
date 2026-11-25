@@ -37,6 +37,7 @@ function RouteEffects() {
           ...Object.fromEntries(sitePages.map((name) => [pagePath(name), name])),
           '/activities': 'Activities',
           '/signin': 'Sign in',
+          '/team': 'Our Team',
         } as Record<string, string>
       )[pathname] ??
       (pathname.startsWith('/verify') ? 'Verify a certificate' : undefined)
@@ -60,6 +61,7 @@ function RouteEffects() {
       '/contact':
         'Contact the Experiential Learning Centre at TIET Patiala about activities, projects, collaborations and workspace visits.',
       '/signin': 'Sign in to the ELC portal with your Thapar Google account.',
+      '/team': 'Meet the student team behind the Experiential Learning Centre at TIET Patiala.',
     }
     const person = faculty.find((member) => pathname === `/people/${member.id}`)
     const project = projects.find((item) => pathname === `/projects/${item.id}`)
@@ -265,6 +267,9 @@ export default function SiteLayout() {
                 </Link>
                 <Link to="/activities" className="footer-link">
                   Curriculum
+                </Link>
+                <Link to="/team" className="footer-link">
+                  Our Team
                 </Link>
                 <a
                   href="https://www.thapar.edu"
