@@ -15,18 +15,12 @@ export default function SectionMasthead({
   const isTeamPage = name === 'Our Team'
 
   return (
-    <header
-      className={`section-masthead ${isTeamPage ? 'team-section-masthead' : ''}`}
-    >
+    <header className={`section-masthead ${isTeamPage ? 'team-section-masthead' : ''}`}>
       <div className="masthead-layout">
         <div className="masthead-copy">
           {isTeamPage ? (
             <div className="team-masthead-title">
-              <img
-                src="/images/mlsc.png"
-                alt="MLSC logo"
-                className="team-masthead-logo"
-              />
+              <img src="/images/mlsc.png" alt="MLSC logo" className="team-masthead-logo" />
               <h1>{title}</h1>
             </div>
           ) : (
@@ -38,10 +32,7 @@ export default function SectionMasthead({
         </div>
 
         {!isTeamPage && (
-          <div
-            className={`masthead-drawing drawing-${name.toLowerCase()}`}
-            aria-hidden="true"
-          >
+          <div className={`masthead-drawing drawing-${name.toLowerCase()}`} aria-hidden="true">
             <svg viewBox="0 0 280 180" fill="none">
               <path className="drawing-guide" d="M20 90h240M140 15v150M25 25h230v130H25z" />
               {name === 'Infrastructure' ? (
@@ -50,7 +41,13 @@ export default function SectionMasthead({
                   {Array.from({ length: 4 }, (_, row) => (
                     <g key={row}>
                       {Array.from({ length: 2 }, (_, col) => (
-                        <rect key={col} x={124 + col * 21} y={53 + row * 20} width="12" height="9" />
+                        <rect
+                          key={col}
+                          x={124 + col * 21}
+                          y={53 + row * 20}
+                          width="12"
+                          height="9"
+                        />
                       ))}
                     </g>
                   ))}
@@ -59,14 +56,20 @@ export default function SectionMasthead({
                 </g>
               ) : name === 'Publications' ? (
                 <g className="drawing-orbit">
-                  <path d="m75 44 91-19 46 101-91 19zM68 58l91-19 46 101-91 19" className="drawing-guide" />
+                  <path
+                    d="m75 44 91-19 46 101-91 19zM68 58l91-19 46 101-91 19"
+                    className="drawing-guide"
+                  />
                   <path d="M87 35h104v114H87zM102 56h72M102 63h43M102 113h72M102 122h60M102 132h40" />
                   <rect x="102" y="78" width="28" height="23" />
                   <path d="m140 99 10-13 11 6 13-15" stroke="var(--red)" strokeWidth="1.5" />
                 </g>
               ) : name === 'News' ? (
                 <g className="drawing-orbit">
-                  <path d="M45 130h190M45 130V39M85 130V99M125 130V76M166 130V86M208 130V49" className="drawing-guide" />
+                  <path
+                    d="M45 130h190M45 130V39M85 130V99M125 130V76M166 130V86M208 130V49"
+                    className="drawing-guide"
+                  />
                   <path d="m45 117 40-18 40-23 41 10 42-37" strokeWidth="1.4" />
                   <circle cx={45} cy={117} r="4" className="drawing-node" />
                   <circle cx={85} cy={99} r="4" className="drawing-node" />
@@ -97,7 +100,10 @@ export default function SectionMasthead({
                   <circle cx="204" cy="60" r="4" className="drawing-node" />
                 </g>
               )}
-              <path className="drawing-ticks" d="M20 20v10m-5-5h10m230-5v10m-5-5h10M20 150v10m-5-5h10m230-5v10m-5-5h10" />
+              <path
+                className="drawing-ticks"
+                d="M20 20v10m-5-5h10m230-5v10m-5-5h10M20 150v10m-5-5h10m230-5v10m-5-5h10"
+              />
             </svg>
             <span>Ideas meet practice.</span>
           </div>

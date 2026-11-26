@@ -45,7 +45,9 @@
   user-select: none;
   pointer-events: none;
   font-variant-numeric: lining-nums tabular-nums;
-  font-feature-settings: "lnum" 1, "tnum" 1;
+  font-feature-settings:
+    'lnum' 1,
+    'tnum' 1;
 }
 .team-batch:nth-child(2) .team-batch-year {
   top: -55px;
@@ -75,20 +77,27 @@
   border: 1px solid #e6dfd6;
   border-radius: 17px;
   background: #fffaf1;
-  box-shadow: 0 14px 30px rgba(42, 35, 27, 0.09), 0 3px 8px rgba(42, 35, 27, 0.05);
+  box-shadow:
+    0 14px 30px rgba(42, 35, 27, 0.09),
+    0 3px 8px rgba(42, 35, 27, 0.05);
   transform: translateY(0) rotate(0deg);
-  transition: transform 220ms ease, box-shadow 220ms ease;
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
 }
 .team-member-card:hover {
   z-index: 1;
   transform: translateY(-5px);
-  box-shadow: 0 20px 38px rgba(42, 35, 27, 0.14),
-              0 5px 12px rgba(42, 35, 27, 0.07);
+  box-shadow:
+    0 20px 38px rgba(42, 35, 27, 0.14),
+    0 5px 12px rgba(42, 35, 27, 0.07);
 }
 .team-member-card:hover {
   z-index: 1;
   transform: translateY(-7px) rotate(0deg);
-  box-shadow: 0 20px 38px rgba(42, 35, 27, 0.14), 0 5px 12px rgba(42, 35, 27, 0.07);
+  box-shadow:
+    0 20px 38px rgba(42, 35, 27, 0.14),
+    0 5px 12px rgba(42, 35, 27, 0.07);
 }
 .team-card-topbar {
   min-height: 43px;

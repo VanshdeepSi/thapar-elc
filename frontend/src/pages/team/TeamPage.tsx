@@ -1,7 +1,6 @@
 import PageFrame from '../../components/layout/PageFrame'
 import './team.css'
 
-
 const teamBatches = [
   {
     year: '2028',
@@ -36,28 +35,30 @@ export default function TeamPage() {
             <div className="team-batch-heading">
               <span className="team-batch-kicker">Batch of</span>
               <h2 id={`batch-${batch.year}`} className="team-batch-year">
-              {batch.year.split('').map((digit, index) => (
-  <span
-    key={index}
-    className={digit === '8' ? 'team-year-eight' : ''}
-  >
-    {digit}
-  </span>
-))}
+                {batch.year.split('').map((digit, index) => (
+                  <span key={index} className={digit === '8' ? 'team-year-eight' : ''}>
+                    {digit}
+                  </span>
+                ))}
               </h2>
             </div>
 
             <div className={`team-card-grid team-card-grid-${batch.year}`}>
-              {batch.members.map((member, index) => (
+              {batch.members.map((member) => (
                 <article className="team-member-card" key={member.id}>
                   <div className="team-card-topbar">
-                    <span className="team-card-mark" aria-hidden="true">E</span>
+                    <span className="team-card-mark" aria-hidden="true">
+                      E
+                    </span>
                     <span>Experiential Learning Centre</span>
                     <span className="team-card-topbar-mark" aria-hidden="true" />
                   </div>
 
                   <div className="team-card-content">
-                    <div className="team-member-avatar" aria-label={`Placeholder for ${member.name}`}>
+                    <div
+                      className="team-member-avatar"
+                      aria-label={`Placeholder for ${member.name}`}
+                    >
                       {member.initials}
                     </div>
                     <div className="team-member-details">
@@ -69,7 +70,9 @@ export default function TeamPage() {
                   </div>
 
                   <div className="team-card-social" aria-label="LinkedIn profile to be added later">
-                    <span className="team-linkedin-mark" aria-hidden="true">in</span>
+                    <span className="team-linkedin-mark" aria-hidden="true">
+                      in
+                    </span>
                     <span>LinkedIn profile</span>
                   </div>
                 </article>
