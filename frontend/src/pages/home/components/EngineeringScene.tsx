@@ -953,7 +953,6 @@ function drawColoredCar(
 export default function EngineeringScene() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const rocketLaunchBtnRef = useRef<HTMLButtonElement | null>(null)
-  const towerInfoAreaRef = useRef<HTMLDivElement | null>(null)
   const heroCarInteractiveRef = useRef<HTMLDivElement | null>(null)
   const inspector = useRef<HTMLDivElement | null>(null)
   const carButton = useRef<HTMLButtonElement | null>(null)
@@ -1164,14 +1163,6 @@ export default function EngineeringScene() {
         const by = m.mobile ? towerTopY - Math.round(52 * m.s) - 22 : platformY - 32
         btn.style.transform = `translate3d(${bx}px, ${by}px, 0) translateY(-50%)`
       }
-
-      const towerArea = towerInfoAreaRef.current
-      if (towerArea) {
-        const areaHalf = Math.round(30 * m.s)
-        towerArea.style.transform = `translate3d(${towerX - areaHalf}px, ${towerTopY}px, 0)`
-        towerArea.style.width = m.mobile ? `${areaHalf * 2}px` : ''
-        towerArea.style.height = m.mobile ? `${floorY - towerTopY}px` : ''
-      }
     }
 
     const resizeObserver = new ResizeObserver(() => {
@@ -1374,15 +1365,6 @@ export default function EngineeringScene() {
           ? Math.max(ctaBottom + 24, towerTopY - Math.round(52 * m.s) - 22)
           : platformY - 30
         btn.style.transform = `translate3d(${bx}px, ${by}px, 0) translateY(-50%)`
-      }
-
-      // Update separate tower structural area
-      const towerArea = towerInfoAreaRef.current
-      if (towerArea) {
-        const areaHalf = Math.round(30 * m.s)
-        towerArea.style.transform = `translate3d(${towerX - areaHalf}px, ${towerTopY}px, 0)`
-        towerArea.style.width = m.mobile ? `${areaHalf * 2}px` : ''
-        towerArea.style.height = m.mobile ? `${floorY - towerTopY}px` : ''
       }
 
       drawTower(ctx, towerX, floorY, towerTopY, platformY, towerBeaconOn, m.s)
@@ -1646,11 +1628,6 @@ export default function EngineeringScene() {
         </span>
       </button>
 
-      {/* 2. Separate Tower Structure Tooltip Area (Hovering over tower legs shows project tooltip) */}
-      <div ref={towerInfoAreaRef} className="tower-info-area" tabIndex={-1} aria-hidden="true">
-        <span className="tower-tooltip font-sans">Flight systems. VFS 2025: 3rd worldwide.</span>
-      </div>
-
       {/* Focusable Interactive Car Area */}
       <div
         ref={heroCarInteractiveRef}
@@ -1690,19 +1667,10 @@ export default function EngineeringScene() {
             cancelClose()
             setInspecting(true)
           }}
-        >
-          <span className="visually-hidden">Explore THAR-EV</span>
-        </button>
-
-        <span className="car-tooltip font-sans">THAR-eV: diesel-to-electric conversion.</span>
+        />
       </div>
 
       {carPreviewCard}
-
-      {/* Wave Scene Caption */}
-      <div className="hero-scene-caption font-sans">
-        Three simple waves, one signal: complex systems built from basics.
-      </div>
 
       {/* Scene Pause / Play Control */}
       <div className="scene-bottomline">
@@ -1710,11 +1678,11 @@ export default function EngineeringScene() {
           className="scene-pause"
           type="button"
           disabled={reduced}
+          aria-label={reduced ? 'Motion reduced' : paused ? 'Play animation' : 'Pause animation'}
           aria-pressed={paused || reduced}
           onClick={() => setPaused(!paused)}
         >
-          <span aria-hidden="true">{paused || reduced ? '▷' : 'Ⅱ'}</span>{' '}
-          {reduced ? 'Motion reduced' : paused ? 'Play animation' : 'Pause animation'}
+          <span aria-hidden="true">{paused || reduced ? '▷' : 'Ⅱ'}</span>
         </button>
       </div>
 

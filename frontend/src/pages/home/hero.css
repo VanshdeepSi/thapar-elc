@@ -354,8 +354,9 @@
   min-height: 32px;
   display: flex;
   align-items: center;
-  gap: 8px;
-  font-size: 10px;
+  justify-content: center;
+  min-width: 32px;
+  font-size: 12px;
   cursor: pointer;
 }
 .scene-pause:disabled {
@@ -1416,48 +1417,6 @@
   transform: none !important;
 }
 
-/* Separate Tower Structural Hover Area */
-.tower-info-area {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 60px;
-  height: 150px;
-  cursor: default;
-  z-index: 10;
-  pointer-events: auto;
-}
-
-.tower-info-area:hover .tower-tooltip,
-.tower-info-area:focus-visible .tower-tooltip {
-  opacity: 1;
-}
-
-.tower-tooltip {
-  position: absolute;
-  bottom: -32px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #383e48;
-  background: #faf8f4;
-  border: 1px solid #e2ddd5;
-  padding: 4px 8px;
-  border-radius: 2px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-.rocket-tower-btn:hover .tower-tooltip,
-.rocket-tower-btn:focus-visible .tower-tooltip {
-  opacity: 1;
-}
-
 /* Focusable Interactive Car Area */
 .hero-car-interactive.car-inspector {
   position: absolute;
@@ -1477,52 +1436,6 @@
   outline: 2px solid #be1e2d;
   outline-offset: 2px;
   border-radius: 2px;
-}
-
-.car-tooltip {
-  position: absolute;
-  top: -32px;
-  left: 50%;
-  transform: translateX(-50%);
-  font-family: 'IBM Plex Sans', sans-serif;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #383e48;
-  background: #faf8f4;
-  border: 1px solid #e2ddd5;
-  padding: 4px 8px;
-  border-radius: 2px;
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-.hero-car-interactive:hover .car-tooltip,
-.hero-car-interactive:focus-visible .car-tooltip {
-  opacity: 1;
-}
-
-/* Hero Wave Scene Caption */
-.hero-scene-caption {
-  position: absolute;
-  bottom: 8px;
-  left: max(clamp(1.5rem, 3vw, 2rem), calc((100% - 1240px) / 2 + clamp(1.5rem, 3vw, 2rem)));
-  font-family:
-    'IBM Plex Sans',
-    system-ui,
-    -apple-system,
-    sans-serif;
-  font-size: 12px;
-  line-height: 1.4;
-  color: #555b66;
-  background-color: #faf8f4;
-  padding: 2px 6px;
-  border-radius: 2px;
-  pointer-events: none;
-  z-index: 105;
-  box-shadow: inset 0 0 0 1px #e2ddd5;
 }
 
 .hero-signature-scene .scene-bottomline {
@@ -1613,28 +1526,6 @@
   .tower-launch-hint {
     font-size: 11.5px;
     padding: 5px 10px;
-  }
-  .tower-tooltip {
-    left: auto;
-    right: 0;
-    transform: none;
-    max-width: min(220px, calc(100vw - 32px));
-    white-space: normal;
-  }
-  .car-tooltip {
-    left: 0;
-    transform: none;
-    max-width: min(176px, calc(100vw - 32px));
-    white-space: normal;
-  }
-  .hero-scene-caption {
-    left: 16px;
-    right: 16px;
-    bottom: 44px;
-    max-width: fit-content;
-    padding: 10px 14px !important;
-    font-size: 12px;
-    line-height: 1.35;
   }
   .hero-signature-scene .scene-bottomline {
     right: 12px !important;
