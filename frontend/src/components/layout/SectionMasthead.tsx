@@ -1,15 +1,4 @@
-
 import type { ReactNode } from 'react'
-
-const sectionNumbers: Record<string, string> = {
-  About: '02',
-  People: '03',
-  Infrastructure: '04',
-  Projects: '05',
-  Publications: '06',
-  News: '07',
-  Contact: '08',
-}
 
 /** A shared editorial opening, with a small engineering drawing rather than stock imagery. */
 export default function SectionMasthead({
@@ -29,16 +18,6 @@ export default function SectionMasthead({
     <header
       className={`section-masthead ${isTeamPage ? 'team-section-masthead' : ''}`}
     >
-      {!isTeamPage && (
-        <div className="section-register">
-          <p>
-            <span className="register-dot" aria-hidden="true" />
-            {name}
-          </p>
-          <span>ELC / {sectionNumbers[name] ?? 'FIELD NOTES'}</span>
-        </div>
-      )}
-
       <div className="masthead-layout">
         <div className="masthead-copy">
           {isTeamPage ? (
@@ -68,9 +47,9 @@ export default function SectionMasthead({
               {name === 'Infrastructure' ? (
                 <g className="drawing-orbit">
                   <path d="M57 42h166v96H57zM112 42v96M170 42v96M57 104h55M170 76h53" />
-                  {[0, 1, 2, 3].map((row) => (
+                  {Array.from({ length: 4 }, (_, row) => (
                     <g key={row}>
-                      {[0, 1].map((col) => (
+                      {Array.from({ length: 2 }, (_, col) => (
                         <rect key={col} x={124 + col * 21} y={53 + row * 20} width="12" height="9" />
                       ))}
                     </g>
@@ -89,9 +68,11 @@ export default function SectionMasthead({
                 <g className="drawing-orbit">
                   <path d="M45 130h190M45 130V39M85 130V99M125 130V76M166 130V86M208 130V49" className="drawing-guide" />
                   <path d="m45 117 40-18 40-23 41 10 42-37" strokeWidth="1.4" />
-                  {[[45, 117], [85, 99], [125, 76], [166, 86], [208, 49]].map(([x, y]) => (
-                    <circle key={x} cx={x} cy={y} r="4" className="drawing-node" />
-                  ))}
+                  <circle cx={45} cy={117} r="4" className="drawing-node" />
+                  <circle cx={85} cy={99} r="4" className="drawing-node" />
+                  <circle cx={125} cy={76} r="4" className="drawing-node" />
+                  <circle cx={166} cy={86} r="4" className="drawing-node" />
+                  <circle cx={208} cy={49} r="4" className="drawing-node" />
                 </g>
               ) : name === 'Contact' ? (
                 <g className="drawing-orbit">

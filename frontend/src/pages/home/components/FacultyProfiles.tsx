@@ -1,5 +1,6 @@
-import { useState, useMemo } from 'react'
-import { faculty, facultyDepartments } from '../../../data/faculty'
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { faculty } from '../../../data/faculty'
 
 export type SelectFaculty = (id: string, opener: HTMLButtonElement) => void
 
@@ -9,17 +10,7 @@ export default function FacultyProfiles({
   onSelect: SelectFaculty
   expanded?: boolean
 }) {
-  const [selectedDept, setSelectedDept] = useState<string>('')
-
   const leaders = useMemo(() => faculty.slice(0, 2), [])
-  const coordinators = useMemo(() => faculty.slice(2), [])
-
-  const filteredCoordinators = useMemo(() => {
-    return coordinators.filter((m) => {
-      const matchDept = !selectedDept || m.department === selectedDept
-      return matchDept
-    })
-  }, [coordinators, selectedDept])
 
   return (
     <section className="leadership-section-wrapper" aria-labelledby="leadership-heading">
@@ -29,7 +20,24 @@ export default function FacultyProfiles({
           FACULTY MENTORSHIP &amp; GOVERNANCE
         </div>
         <h2 id="leadership-heading" className="font-display">
-          Leadership and mentorship
+          <Link
+            to="/people"
+            style={{
+              color: 'inherit',
+              textDecoration: 'none',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '8px',
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.color = '#be1e2d')}
+            onMouseLeave={(e) => (e.currentTarget.style.color = 'inherit')}
+            title="View all faculty & department coordinators"
+          >
+            Leadership and mentorship
+            <span style={{ fontSize: '0.7em', color: '#be1e2d' }} aria-hidden="true">
+              ↗
+            </span>
+          </Link>
         </h2>
         <p className="font-body">
           Faculty expertise supports the work from its first idea to its practical application.
@@ -71,80 +79,6 @@ export default function FacultyProfiles({
             </div>
           </button>
         ))}
-      </div>
-
-      {/* COMPACT ROSTER OF 12 DEPARTMENT COORDINATORS */}
-      <div
-        className="coordinators-roster-block"
-        role="region"
-        aria-label="Department Coordinators Roster"
-      >
-        <div className="roster-header-bar">
-          <div className="roster-meta-col">
-            <span className="roster-kicker font-mono">12 DEPARTMENT COORDINATORS</span>
-            <h3 className="roster-heading font-display">
-              Cross-disciplinary academic coordinators
-            </h3>
-          </div>
-
-          {/* Department Filter Chips */}
-          <div
-            className="roster-filter-pills"
-            role="group"
-            aria-label="Filter coordinators by department"
-          >
-            <button
-              type="button"
-              className={`roster-pill-btn font-mono ${!selectedDept ? 'is-active' : ''}`}
-              onClick={() => setSelectedDept('')}
-              aria-pressed={!selectedDept}
-            >
-              All Departments
-            </button>
-            {facultyDepartments.map((dept) => (
-              <button
-                key={dept}
-                type="button"
-                className={`roster-pill-btn font-mono ${selectedDept === dept ? 'is-active' : ''}`}
-                onClick={() => setSelectedDept(dept)}
-                aria-pressed={selectedDept === dept}
-              >
-                {dept}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Compact Coordinator Cards Grid (Whole card is the clickable link) */}
-        <div className="coordinators-compact-grid">
-          {filteredCoordinators.map((member) => (
-            <button
-              key={member.id}
-              type="button"
-              className="coordinator-compact-card"
-              onClick={(e) => onSelect(member.id, e.currentTarget)}
-              aria-label={`View coordinator profile: ${member.name}, ${member.department}`}
-            >
-              <div className="coordinator-avatar-frame">
-                <img
-                  src={member.photo}
-                  alt={member.name}
-                  width="64"
-                  height="64"
-                  loading="lazy"
-                  decoding="async"
-                  style={{ objectPosition: member.photoPosition }}
-                  className="coordinator-avatar-img"
-                />
-              </div>
-              <div className="coordinator-text-body">
-                <h4 className="coordinator-name font-display">{member.name}</h4>
-                <p className="coordinator-dept font-body">{member.department}</p>
-                <span className="coordinator-role font-mono">{member.role}</span>
-              </div>
-            </button>
-          ))}
-        </div>
       </div>
     </section>
   )

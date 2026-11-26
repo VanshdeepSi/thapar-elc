@@ -1082,3 +1082,13 @@ body {
 .hero-signature-scene .car-project-card {
   pointer-events: auto;
 }
+
+/* Centre leadership: both cards share the navy tone; the second card mirrors the first so its
+   portrait sits on the left at the same height. direction flips the grid columns at every
+   breakpoint; the copy resets to left-to-right. */
+.identity-photo-left .identity-main {
+  direction: rtl;
+}
+.identity-photo-left .identity-copy {
+  direction: ltr;
+}

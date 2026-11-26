@@ -230,35 +230,6 @@ export const projects = [
     } satisfies CentrePhoto,
   },
   {
-    name: 'Materials-testing machines',
-    id: 'materials-testing-machines',
-    facultyIds: [],
-    challenge:
-      'Develop machines for experimental materials testing during a student summer internship.',
-    built:
-      'Assembled materials-testing equipment, shown with the student team in the original project photograph.',
-    evidence:
-      'Documented as Development of Materials Testing Machines, ELC Summer Internship 2024.',
-    field: 'Mechanical engineering',
-    category: 'Student summer internship',
-    period: '2024',
-    description:
-      'Students developed materials-testing machines during ELC’s 2024 summer internship, turning mechanical assemblies into equipment for experimental testing.',
-    photo: {
-      src: '/images/project-materials-testing.webp',
-      preview: '/images/project-materials-testing-preview.webp',
-      title: 'Materials-testing machines',
-      alt: 'Student internship team standing behind assembled materials-testing machines at ELC',
-      width: 1366,
-      height: 758,
-      kind: 'photo',
-      context: 'Student summer internship · 2024',
-      description:
-        'The ELC centre brief identifies this photograph as Development of Materials Testing Machines, ELC Summer Internship 2024. It shows the student team with the machines they assembled, connecting engineering design with the practical work of building test equipment.',
-      source: 'ELC centre brief, Development of Materials Testing Machines, Summer Internship 2024',
-    } satisfies CentrePhoto,
-  },
-  {
     name: 'Autonomous self-balancing robot',
     id: 'autonomous-self-balancing-robot',
     facultyIds: [],

@@ -635,40 +635,17 @@ export default function AboutPage() {
             </h2>
           </div>
           <div className="about-spread-prose-col font-body">
-            <p>
+                        <p>
               In January 2018, Thapar Institute established the Experiential Learning Centre in
-              direct partnership with <strong>Prof. Sanjeev Bedi</strong> (NSERC Design Chair at the
-              University of Waterloo, Canada) to pioneer a fundamental transformation in
-              undergraduate engineering education.
+              academic collaboration with the University of Waterloo, Canada, to pioneer a
+              fundamental transformation in undergraduate engineering education.
             </p>
+
             <p>
               Rather than following predetermined lab manuals with predictable outcomes, ELC was
               architected as an open-ended studio environment where students are handed authentic,
               unsolved design challenges. From their first semester, students test hypotheses at the
               workbench, measure physical loads, and iterate against real-world physics.
-            </p>
-          </div>
-        </div>
-
-        {/* Photographic Anchor + Clean Prof. Sanjeev Bedi Bookplate */}
-        <div className="about-panoramic-anchor">
-          <img
-            src="/images/hero-workbench.jpg"
-            alt="Students collaborating at central ELC networked workbenches"
-            className="about-panoramic-img"
-            width={1920}
-            height={730}
-            loading="eager"
-          />
-
-          <div className="about-spec-plate">
-            <span className="about-plate-tag font-mono">FOUNDATIONAL ARCHITECT</span>
-            <h3 className="about-plate-name font-display">Prof. Sanjeev Bedi</h3>
-            <p className="about-plate-role font-mono">
-              NSERC Design Chair • University of Waterloo, Canada
-            </p>
-            <p className="about-plate-caption font-serif-italic">
-              “60 roof-powered, networked workbenches designed for 240 concurrent builders.”
             </p>
           </div>
         </div>
