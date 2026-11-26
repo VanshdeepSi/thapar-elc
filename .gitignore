@@ -7,6 +7,9 @@ test-results/
 playwright-report/
 *.tsbuildinfo
 .vercel/
+# The site deploys to Cloudflare (Pages and Workers); Vercel project files are never committed.
+vercel.json
+.vercelignore
 .wrangler/
 .env
 .env.*

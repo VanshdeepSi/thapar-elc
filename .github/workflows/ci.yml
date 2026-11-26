@@ -1,13 +1,17 @@
 name: Continuous Integration
 
+# Every push to any branch and every pull request is checked, so feature branches show a status.
 on:
   push:
     branches:
-      - main
+      - '**'
   pull_request:
-    branches:
-      - main
   workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -52,6 +56,9 @@ jobs:
 
       - name: Build applications
         run: npm run build
+
+      - name: Test the Turso SQL adapter
+        run: node --test backend/tests/turso-sql.test.mjs
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
