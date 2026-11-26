@@ -73,8 +73,6 @@ export async function endSession(db: Database, request: Request): Promise<string
   return cookie(request, '', 0)
 }
 
-
-
 export function adminEmails(env: Env): string[] {
   return (env.ADMIN_EMAILS ?? '')
     .split(',')

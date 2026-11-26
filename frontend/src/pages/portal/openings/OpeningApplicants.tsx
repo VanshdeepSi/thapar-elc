@@ -60,8 +60,7 @@ export default function OpeningApplicants({
   const { project, applicants, slots } = detail
   const [answersOf, setAnswersOf] = useState<ApplicantWithProfile | null>(null)
   const reviewing = applicants.find((person) => person.id === reviewId) as
-    | ApplicantWithProfile
-    | undefined
+    ApplicantWithProfile | undefined
   const offering = applicants.find((person) => person.id === offerId)
   const interview = slots.find((slot) => slot.id === reviewing?.slotId)
   const mentor = project.access === 'lead' || project.access === 'co_mentor'

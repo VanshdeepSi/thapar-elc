@@ -310,7 +310,7 @@ export async function projectDetail(ctx: Context) {
          FROM slots WHERE project_id = $1 ORDER BY start_time`,
       [project.id],
     ),
-       await ctx.db.query(
+    await ctx.db.query(
       `SELECT e.id, e.status, e.created_at AS "createdAt",
               e.screening_answers AS answers, e.slot_id AS "slotId",
               e.applicant_name AS "applicantName",
@@ -335,7 +335,6 @@ export async function projectDetail(ctx: Context) {
         ORDER BY e.created_at`,
       [project.id],
     ),
-
   ]
   return {
     project: { ...project, reviewedByName: reviewer?.name ?? null, access, coMentors: mentors },

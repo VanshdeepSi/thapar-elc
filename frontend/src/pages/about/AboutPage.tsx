@@ -635,7 +635,7 @@ export default function AboutPage() {
             </h2>
           </div>
           <div className="about-spread-prose-col font-body">
-                        <p>
+            <p>
               In January 2018, Thapar Institute established the Experiential Learning Centre in
               academic collaboration with the University of Waterloo, Canada, to pioneer a
               fundamental transformation in undergraduate engineering education.

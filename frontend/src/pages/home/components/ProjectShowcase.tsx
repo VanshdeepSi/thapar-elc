@@ -65,7 +65,6 @@ const FEATURED_PROJECTS: ProjectItem[] = [
   },
 ]
 
-
 export default function ProjectShowcase({
   onFacultySelect,
   items,
