@@ -132,7 +132,7 @@
 }
 
 .telemetry-kicker {
-  font-size: 11px;
+  font-size: 14px;
   font-family: 'IBM Plex Mono', monospace;
   font-weight: 600;
   letter-spacing: 0.08em;
@@ -186,7 +186,7 @@
     gap: 8px;
   }
   .telemetry-kicker {
-    font-size: 10px;
+    font-size: 12px;
   }
   .telemetry-readout {
     font-size: 12.5px;
@@ -249,12 +249,6 @@
   .telemetry-mobile-stages .is-reached {
     color: #163354;
     font-weight: 700;
-  }
-}
-
-@media (max-width: 520px) {
-  .telemetry-kicker {
-    display: none;
   }
 }
 
@@ -495,7 +489,7 @@
   border-bottom: 1px solid #dedfd9;
 }
 
-.directory-search > input {
+.directory-search-field > input {
   width: 100%;
   min-height: 50px;
   padding: 13px 22px;
@@ -510,20 +504,13 @@
     box-shadow 160ms ease;
 }
 
-.directory-search > input::placeholder {
+.directory-search-field > input::placeholder {
   color: #737770;
 }
 
-.directory-search > input:focus {
+.directory-search-field > input:focus {
   outline: 2px solid var(--navy, #163354);
   outline-offset: 2px;
-}
-
-.department-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
 }
 
 .dept-pill-btn {
@@ -552,59 +539,103 @@
   border-color: var(--navy, #163354);
 }
 
-/* Hardware Stack Quick-Filter Bar */
-.hardware-lens-bar {
+/* Search Bar + Department Dropdown Row */
+.directory-search-row {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.directory-search-field {
+  flex: 0 1 80%;
+  min-width: 0;
+}
+
+.department-dropdown {
+  position: relative;
+  flex: 1 1 20%;
+  min-width: 0;
+}
+
+.department-dropdown-trigger {
+  width: 100%;
+  min-height: 50px;
   gap: 8px;
-  margin-top: 14px;
-  padding-top: 14px;
-  border-top: 1px solid #e8e7e1;
+  justify-content: space-between;
+  white-space: nowrap;
+  background: var(--navy, #163354);
+  color: #fff;
+  border-color: var(--navy, #163354);
 }
 
-.hardware-lens-label {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--red, #be1e2d);
-  margin-right: 6px;
+.department-dropdown-trigger:hover {
+  background: var(--navy, #163354);
+  color: #fff;
+  border-color: var(--navy, #163354);
 }
 
-.hardware-lens-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 5px 12px;
+.department-dropdown-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.department-dropdown-caret {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.department-dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 60;
+  min-width: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  background: #fff;
   border: 1px solid #dcdad3;
   border-radius: 4px;
-  background: #fff;
-  color: #2e3840;
+  box-shadow: 0 6px 18px rgba(22, 51, 84, 0.08);
+}
+
+.department-dropdown-option {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--navy, #163354);
   font-size: 12px;
+  text-align: left;
+  white-space: nowrap;
   cursor: pointer;
-  transition: all 140ms ease;
+  transition: background 140ms ease;
 }
 
-.hardware-lens-btn:hover {
+.department-dropdown-option:hover,
+.department-dropdown-option:focus-visible {
   background: #f0efe9;
-  border-color: #b0b8c0;
 }
 
-.hardware-lens-btn.is-active {
+.department-dropdown-option[aria-checked='true'] {
   background: #f0efe9;
-  border-color: var(--red, #be1e2d);
-  color: var(--red, #be1e2d);
-  font-weight: 600;
 }
 
-.lens-count {
-  font-size: 12px;
-  color: #606b72;
-}
-
-.hardware-lens-btn.is-active .lens-count {
-  color: var(--red, #be1e2d);
+@media (max-width: 600px) {
+  .directory-search-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .directory-search-field,
+  .department-dropdown {
+    flex: 0 0 auto;
+    width: 100%;
+  }
 }
 
 /* Active Chips & View Controls */
@@ -1409,40 +1440,6 @@
 @media (max-width: 768px) {
   .activities-page.activity-directory {
     padding: calc(var(--header-bottom, 68px) + 20px) 20px 56px !important;
-  }
-  .department-pills {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 4px;
-  }
-  .department-pills::-webkit-scrollbar {
-    display: none;
-  }
-  .dept-pill-btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    min-height: 40px;
-  }
-  .hardware-lens-bar {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 4px;
-  }
-  .hardware-lens-bar::-webkit-scrollbar {
-    display: none;
-  }
-  .hardware-lens-label {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  .hardware-lens-btn {
-    flex: 0 0 auto;
-    white-space: nowrap;
-    min-height: 40px;
   }
   .directory-filter-summary {
     flex-direction: column;

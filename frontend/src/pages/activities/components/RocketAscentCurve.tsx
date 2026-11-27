@@ -160,7 +160,6 @@ export default function RocketAscentCurve({
   const mainPathRef = useRef<SVGPathElement>(null)
   const mainTrailRef = useRef<SVGPathElement>(null)
   const mainRocketRef = useRef<SVGGElement>(null)
-  const readoutRef = useRef<HTMLSpanElement>(null)
   const stagePillRef = useRef<HTMLSpanElement>(null)
   const pctRef = useRef<HTMLSpanElement>(null)
   const nodeGroupRefs = useRef<Array<SVGGElement | null>>([])
@@ -298,12 +297,6 @@ export default function RocketAscentCurve({
       if (clampedP >= pAnchors[i] - 0.02) {
         activeStageIdx = i
       }
-    }
-    const stage = STAGES[activeStageIdx]
-    const semRoman = stage.label.replace('S-', '')
-
-    if (readoutRef.current) {
-      readoutRef.current.textContent = `SEM ${semRoman} · ${stage.cumulative} / 26`
     }
     if (stagePillRef.current) {
       stagePillRef.current.textContent = `STAGE 0${activeStageIdx + 1} / 05`
@@ -479,9 +472,6 @@ export default function RocketAscentCurve({
       {/* Left Column (220px): Kicker + Live Stage Readout */}
       <div className="telemetry-col-left">
         <span className="telemetry-kicker font-mono">CURRICULAR TRAJECTORY</span>
-        <span ref={readoutRef} className="telemetry-readout font-mono">
-          SEM I · 2 / 26
-        </span>
       </div>
 
       {/* Center Column (1fr): Single SVG Telemetry Graph */}
@@ -555,7 +545,7 @@ export default function RocketAscentCurve({
                 fontWeight="600"
                 fill="#163354"
               >
-                {s.label} · {s.cumulative}/26
+                SEM {s.sem}
               </text>
             )
           })}
@@ -670,7 +660,7 @@ export default function RocketAscentCurve({
                 mobileStageRefs.current[idx] = el
               }}
             >
-              {s.label} · {s.cumulative}/26
+              SEM {s.sem}
             </span>
           ))}
         </div>
