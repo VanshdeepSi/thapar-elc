@@ -317,7 +317,8 @@ test.describe('pipeline in the browser', () => {
     ).not.toHaveAttribute('data-ready')
     await expect(page.getByRole('columnheader', { name: 'Actions' })).toHaveCount(0)
 
-    await page.getByRole('button', { name: 'Ready to certify' }).click()
+    // Exact: the overview's "Show applications ready to certify" shortcut also matches by substring.
+    await page.getByRole('button', { name: 'Ready to certify', exact: true }).click()
     await expect(page).toHaveURL(/stage=ready/)
     await expect(readyRow).toBeVisible()
     await expect(page.getByRole('row', { name: new RegExp(waiting.student.name) })).toHaveCount(0)
