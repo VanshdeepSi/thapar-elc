@@ -10,7 +10,7 @@ const faculty = [...leaders, ...JSON.parse(readFileSync('src/data/faculty.json',
 test('faculty links are direct, filters survive reload and profile return', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/people')
-  await expect(page.locator('.identity-grid .identity-card')).toHaveCount(14)
+  await expect(page.locator('.identity-grid .identity-card')).toHaveCount(12)
   await page.getByRole('searchbox', { name: 'Search faculty' }).fill('Bikramjit')
   await page.getByLabel('Department', { exact: true }).selectOption('Mechanical Engineering')
   await page.reload()
@@ -30,7 +30,7 @@ test('faculty links are direct, filters survive reload and profile return', asyn
   await page.getByRole('searchbox', { name: 'Search faculty' }).fill('not-a-faculty-name')
   await expect(page.getByRole('heading', { name: 'No matching faculty.' })).toBeVisible()
   await page.getByRole('button', { name: 'Show everyone' }).click()
-  await expect(page.locator('.identity-grid .identity-card')).toHaveCount(14)
+  await expect(page.locator('.identity-grid .identity-card')).toHaveCount(12)
 })
 
 test('showcase switches, project filters combine and case studies retain browsing context', async ({
@@ -49,7 +49,7 @@ test('showcase switches, project filters combine and case studies retain browsin
     .getByRole('group', { name: 'Filter projects' })
     .getByRole('button', { name: /Internships/ })
     .click()
-  await expect(page.locator('.work-library .work-card')).toHaveCount(3)
+  await expect(page.locator('.work-library .work-card')).toHaveCount(2)
   await page.getByRole('searchbox', { name: 'Search projects' }).fill('robot')
   await expect(page.locator('.work-library .work-card')).toHaveCount(1)
   await page.reload()
@@ -59,7 +59,7 @@ test('showcase switches, project filters combine and case studies retain browsin
   await expect(page.getByRole('searchbox', { name: 'Search projects' })).toHaveValue('robot')
   await expect(page.locator('#project-autonomous-self-balancing-robot')).toBeInViewport()
   await page.getByRole('button', { name: 'Clear filters' }).click()
-  await expect(page.locator('.work-library .work-card')).toHaveCount(6)
+  await expect(page.locator('.work-library .work-card')).toHaveCount(5)
 })
 
 for (const route of [

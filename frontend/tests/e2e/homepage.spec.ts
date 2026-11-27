@@ -155,7 +155,7 @@ test('project previews open original artwork with source details and restore key
   await page.goto('/')
   const projects = page.locator('.projects-dossier-list')
   await projects.scrollIntoViewIfNeeded()
-  await expect(projects.locator('.project-photo-btn img')).toHaveCount(4)
+  await expect(projects.locator('.project-photo-btn img')).toHaveCount(3)
   await expect(projects.getByRole('heading', { name: 'Cyclone detection model' })).toHaveCount(0)
   await expect(
     projects.getByRole('heading', { name: 'Autonomous self-balancing robot' }),
@@ -183,7 +183,7 @@ test('project previews open original artwork with source details and restore key
     .analyze()
   expect(accessibility.violations.map((item) => item.id)).toEqual([])
   await page.keyboard.press('ArrowLeft')
-  await expect(viewer.getByRole('heading', { name: 'Materials-testing machines' })).toBeVisible()
+  await expect(viewer.getByRole('heading', { name: 'Outdoor autonomous vehicle' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(viewer.getByRole('heading', { name: 'THAR-EV' })).toBeVisible()
