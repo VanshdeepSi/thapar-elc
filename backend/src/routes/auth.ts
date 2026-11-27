@@ -1,24 +1,34 @@
 import { HttpError, readBody, text, thaparEmail, type Context } from '../http.js'
 import { endSession, signInUser, startSession, verifyGoogleIdToken } from '../session.js'
-import type { Env } from '../types.js'
 
-export function devLoginEnabled(env: Env): boolean {
-  return env.DEV_LOGIN === 'true' && env.ENVIRONMENT !== 'production'
+async function devLoginEnabled({ env, url, db }: Context): Promise<boolean> {
+  return (
+    env.DEV_LOGIN === 'true' &&
+    env.ENVIRONMENT === 'development' &&
+    ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+    // Older and unavailable databases cannot establish that development login is safe.
+    Boolean(await db.one('SELECT id FROM development_login WHERE id = 1').catch(() => null))
+  )
 }
 
 /** Tells the sign-in page which methods this deployment actually supports. */
-export function authConfig(ctx: Context) {
+export async function authConfig(ctx: Context) {
   return {
     googleClientId: ctx.env.GOOGLE_CLIENT_ID || null,
-    devLogin: devLoginEnabled(ctx.env),
+    devLogin: await devLoginEnabled(ctx),
   }
 }
 
-function signedIn(user: unknown, setCookie: string): Response {
-  return new Response(
-    JSON.stringify({ success: true, data: { user }, timestamp: new Date().toISOString() }),
-    { status: 200, headers: { 'Content-Type': 'application/json', 'Set-Cookie': setCookie } },
-  )
+function signedIn(ctx: Context, identity: Parameters<typeof signInUser>[2]): Promise<Response> {
+  return ctx.db.tx(async () => {
+    const user = await signInUser(ctx.db, ctx.env, identity)
+    await endSession(ctx.db, ctx.request)
+    const setCookie = await startSession(ctx.db, ctx.request, user.id)
+    return new Response(
+      JSON.stringify({ success: true, data: { user }, timestamp: new Date().toISOString() }),
+      { headers: { 'Content-Type': 'application/json', 'Set-Cookie': setCookie } },
+    )
+  })
 }
 
 export async function googleLogin(ctx: Context): Promise<Response> {
@@ -27,19 +37,17 @@ export async function googleLogin(ctx: Context): Promise<Response> {
   const body = await readBody(ctx.request)
   const credential = text(body, 'credential', 'Google credential', { min: 1, max: 4096 })
   const identity = await verifyGoogleIdToken(credential, clientId)
-  const user = await signInUser(ctx.db, ctx.env, identity)
-  return signedIn(user, await startSession(ctx.db, ctx.request, user.id))
+  return signedIn(ctx, identity)
 }
 
 export async function devLogin(ctx: Context): Promise<Response> {
-  if (!devLoginEnabled(ctx.env)) throw new HttpError(404, 'Not found.')
+  if (!(await devLoginEnabled(ctx))) throw new HttpError(404, 'Not found.')
   const body = await readBody(ctx.request)
   const email = thaparEmail(body.email)
-  const user = await signInUser(ctx.db, ctx.env, {
+  return signedIn(ctx, {
     email,
     name: text(body, 'name', 'Name', { max: 120 }),
   })
-  return signedIn(user, await startSession(ctx.db, ctx.request, user.id))
 }
 
 export async function logout(ctx: Context): Promise<Response> {

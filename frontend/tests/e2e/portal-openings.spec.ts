@@ -103,7 +103,7 @@ test('opening routes refuse the wrong role, other mentors and other origins', as
   })
   expect(crossSite.status()).toBe(403)
 
-  // A mentor who is not on an approved opening reads it, without applicants or the review.
+  // A professor sees only the openings they lead or co-mentor: another mentor cannot read one.
   const opening = await approvedOpening(1)
   const applicant = await newStudent('Hidden Applicant')
   const enquiryId = await apply(applicant, opening.id)
@@ -116,13 +116,25 @@ test('opening routes refuse the wrong role, other mentors and other origins', as
     ).ok(),
   ).toBe(true)
   const outsider = await apiAs(outsiderEmail)
-  const seen = await data<{
-    project: { access: string; reviewNote: string | null }
-    applicants: unknown[]
-    slots: unknown[]
-  }>(await outsider.get(`/api/faculty/projects/${opening.id}`))
-  expect(seen.project.access).toBe('viewer')
-  expect(seen.applicants).toEqual([])
+  expect((await outsider.get(`/api/faculty/projects/${opening.id}`)).status()).toBe(404)
+  const listed = async (who: APIRequestContext, query = '') =>
+    (await data<{ projects: { id: string }[] }>(await who.get(`/api/projects${query}`))).projects
+      .map((item) => item.id)
+      .includes(opening.id)
+  expect(await listed(outsider)).toBe(false)
+  expect(await listed(outsider, `?id=${opening.id}`)).toBe(false)
+  // The lead and a co-mentor still see it; students and admins see every approved opening.
+  expect(await listed(opening.faculty)).toBe(true)
+  expect(await listed(await apiAs(CO_MENTOR))).toBe(true)
+  expect(await listed(applicant.context)).toBe(true)
+  expect(await listed(opening.admin)).toBe(true)
+  // Nor does the lead's faculty profile when another professor opens it.
+  const leadId = (await data<{ user: { id: string } }>(await opening.faculty.get('/api/auth/me')))
+    .user.id
+  const profile = await data<{ openings: { id: string }[] }>(
+    await outsider.get(`/api/people/faculty/${leadId}`),
+  )
+  expect(profile.openings.map((item) => item.id)).not.toContain(opening.id)
   const base = `/api/faculty/projects/${opening.id}`
   expect(
     (await outsider.put(base, { data: { title: 'Taken over', seatsTotal: 1 } })).status(),

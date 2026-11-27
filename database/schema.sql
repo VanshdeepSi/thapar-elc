@@ -33,6 +33,11 @@ CREATE TABLE IF NOT EXISTS sessions (
 
 CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions (user_id);
 
+-- Empty in production. Only the development seed opts a database into passwordless local login.
+CREATE TABLE IF NOT EXISTS development_login (
+  id INTEGER PRIMARY KEY CHECK (id = 1)
+);
+
 -- 3. Internship cycles. At most one is active.
 CREATE TABLE IF NOT EXISTS cycles (
   id TEXT PRIMARY KEY,

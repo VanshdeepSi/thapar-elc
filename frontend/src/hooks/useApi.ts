@@ -19,10 +19,15 @@ export default function useApi<T>(path: string | null): ApiState<T> {
   const [version, setVersion] = useState(0)
 
   useEffect(() => {
-    if (!path) return
+    if (!path) {
+      setState({ data: null, error: null, path: null })
+      return
+    }
     const controller = new AbortController()
     api<T>(path, { signal: controller.signal })
-      .then((data) => setState({ data, error: null, path }))
+      .then((data) => {
+        if (!controller.signal.aborted) setState({ data, error: null, path })
+      })
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         setState({

@@ -1,11 +1,13 @@
-export function renderSwaggerUi(openapiUrl = '/openapi.json'): string {
-  return `<!DOCTYPE html>
+export function renderSwaggerUi(): Response {
+  const nonce = crypto.randomUUID()
+  const cdn = 'https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0'
+  const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ELC Portal API Documentation · Swagger UI</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" />
+  <link rel="stylesheet" href="${cdn}/swagger-ui.css" crossorigin="anonymous" integrity="sha384-z/AtSaOHGn5MJ5auAHXUypohywlIWLBZo1jeGmhdpVIbCnFhxAH92cwdV41oyINc" />
   <link rel="icon" type="image/png" href="/favicon.png" />
   <style>
     html {
@@ -70,12 +72,13 @@ export function renderSwaggerUi(openapiUrl = '/openapi.json'): string {
     </div>
   </div>
   <div id="swagger-ui"></div>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-standalone-preset.js"></script>
-  <script>
+  <script nonce="${nonce}" crossorigin="anonymous" integrity="sha384-fUpRgC19yPykTqzdrUbdAg8NTiu16NEKf9U12J+IJWCg8/1mEI8f2+PEIz60Wyd+" src="${cdn}/swagger-ui-bundle.js"></script>
+  <script nonce="${nonce}" crossorigin="anonymous" integrity="sha384-My2aDM4r2Mbm3ybHcubKm9O9U8FEjvF/O5nGvE9YK5dzqOTbWEKa79RPJ1krdMaF" src="${cdn}/swagger-ui-standalone-preset.js"></script>
+  <script nonce="${nonce}">
     window.onload = function() {
       window.ui = SwaggerUIBundle({
-        url: "${openapiUrl}",
+        url: "/openapi.json",
+        validatorUrl: null,
         dom_id: '#swagger-ui',
         deepLinking: true,
         presets: [
@@ -91,4 +94,10 @@ export function renderSwaggerUi(openapiUrl = '/openapi.json'): string {
   </script>
 </body>
 </html>`
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline' ${cdn}/swagger-ui.css; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+    },
+  })
 }

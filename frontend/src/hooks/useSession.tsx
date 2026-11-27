@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api, type SessionUser } from '../utils/api'
 
@@ -19,48 +19,105 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [user, setCurrentUser] = useState<SessionUser | null>(null)
   const [signedOut, setSignedOut] = useState(false)
 
-  useEffect(() => {
+  const pending = useRef<AbortController | null>(null)
+  const channel = useRef<BroadcastChannel | null>(null)
+
+  const verify = useCallback(async (hideWorkspace = false) => {
+    pending.current?.abort()
     const controller = new AbortController()
-    api<{ user: SessionUser | null }>('/api/auth/me', { signal: controller.signal })
-      .then((data) => setCurrentUser(data.user))
-      // An unreachable API simply means nobody is signed in; public pages still work.
-      .catch(() => undefined)
-      .finally(() => {
-        if (!controller.signal.aborted) setStatus('ready')
+    pending.current = controller
+    if (hideWorkspace) setStatus('loading')
+    try {
+      const { user } = await api<{ user: SessionUser | null }>('/api/auth/me', {
+        signal: controller.signal,
       })
-    return () => controller.abort()
+      if (!controller.signal.aborted) setCurrentUser(user)
+    } catch {
+      if (!controller.signal.aborted) setCurrentUser(null)
+    } finally {
+      if (!controller.signal.aborted) setStatus('ready')
+    }
   }, [])
 
-  // Jab user kisi aur tab se wapas aaye, backend se session status dubara verify karo
+  useEffect(() => {
+    void verify()
+    const changes =
+      typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('elc-auth')
+    channel.current = changes
+    if (changes) changes.onmessage = () => void verify(true)
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) void verify(true)
+    }
+    const visible = () => {
+      if (document.visibilityState === 'visible') void verify()
+    }
+    const refused = () => void verify(true)
+    window.addEventListener('pageshow', restored)
+    window.addEventListener('elc-session-refused', refused)
+    document.addEventListener('visibilitychange', visible)
+    return () => {
+      pending.current?.abort()
+      changes?.close()
+      channel.current = null
+      window.removeEventListener('pageshow', restored)
+      window.removeEventListener('elc-session-refused', refused)
+      document.removeEventListener('visibilitychange', visible)
+    }
+  }, [verify])
+
+  // The server ends a session after 10 idle minutes and extends it on any request made in its
+  // last 5. Typing and clicking never reach the server, so while someone is working in the page a
+  // light check-in every 4 minutes keeps the session alive; a tab left quiet past the idle window
+  // still clears its data. Unsaved long forms are also kept by `useFormDraft`.
   useEffect(() => {
     if (!user) return
-
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible') {
-        api<{ user: SessionUser | null }>('/api/auth/me')
-          .then((data) => {
-            if (!data.user) {
-              setSignedOut(true)
-              setCurrentUser(null)
-            }
-          })
-          .catch(() => undefined)
-      }
+    const idle = 10 * 60_000
+    const keepAlive = 4 * 60_000
+    let timeout: number
+    let lastContact = Date.now()
+    let checking = false
+    const contact = () => {
+      lastContact = Date.now()
+      window.clearTimeout(timeout)
+      timeout = window.setTimeout(() => void verify(true), idle + 1000)
     }
-
-    document.addEventListener('visibilitychange', handleVisibilityChange)
-    return () => document.removeEventListener('visibilitychange', handleVisibilityChange)
-  }, [user])
+    const working = () => {
+      if (checking || Date.now() - lastContact < keepAlive) return
+      checking = true
+      api<{ user: SessionUser | null }>('/api/auth/me')
+        .then(({ user: current }) => (current ? contact() : void verify(true)))
+        .catch(() => undefined)
+        .finally(() => {
+          checking = false
+        })
+    }
+    const activity = ['keydown', 'input', 'pointerdown', 'wheel', 'touchstart'] as const
+    contact()
+    window.addEventListener('elc-session-active', contact)
+    for (const type of activity)
+      window.addEventListener(type, working, { capture: true, passive: true })
+    return () => {
+      window.clearTimeout(timeout)
+      window.removeEventListener('elc-session-active', contact)
+      for (const type of activity) window.removeEventListener(type, working, { capture: true })
+    }
+  }, [user, verify])
 
   const setUser = useCallback((next: SessionUser) => {
+    pending.current?.abort()
+    setStatus('ready')
     setSignedOut(false)
     setCurrentUser(next)
+    channel.current?.postMessage('changed')
   }, [])
 
   const signOut = useCallback(async () => {
-    await api('/api/auth/logout', { method: 'POST' }).catch(() => undefined)
+    await api('/api/auth/logout', { method: 'POST' })
+    pending.current?.abort()
+    setStatus('ready')
     setSignedOut(true)
     setCurrentUser(null)
+    channel.current?.postMessage('changed')
   }, [])
 
   const value = useMemo(

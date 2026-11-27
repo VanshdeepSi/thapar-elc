@@ -5,6 +5,7 @@ import { Database } from '../../../backend/src/db'
 
 /** Shared helpers for the portal suites. Each suite creates the records it needs. */
 export const API = 'http://localhost:8787'
+export const PORTAL_ORIGIN = 'http://localhost:5173'
 export const DATABASE_URL = process.env.DATABASE_URL ?? 'postgres://elc:elc@127.0.0.1:54329/elc'
 
 /** Direct fixtures use the same database adapter as the API, including time-dependent records. */
@@ -31,13 +32,19 @@ export const unique = () => `${Date.now().toString(36)}${Math.random().toString(
 
 /** Signs the browser in through the development sign-in (never enabled in production). */
 export async function signIn(page: Page, email: string, name?: string) {
-  const response = await page.request.post('/api/auth/dev-login', { data: { email, name } })
+  const response = await page.request.post('/api/auth/dev-login', {
+    headers: { Origin: PORTAL_ORIGIN },
+    data: { email, name },
+  })
   expect(response.ok()).toBe(true)
 }
 
 /** A separate API session for another person acting in the same scenario. */
 export async function apiAs(email: string, name?: string): Promise<APIRequestContext> {
-  const context = await playwrightRequest.newContext({ baseURL: API })
+  const context = await playwrightRequest.newContext({
+    baseURL: API,
+    extraHTTPHeaders: { Origin: PORTAL_ORIGIN },
+  })
   const response = await context.post('/api/auth/dev-login', { data: { email, name } })
   expect(response.ok()).toBe(true)
   return context

@@ -1,5 +1,6 @@
 import {
   HttpError,
+  audit,
   date,
   integer,
   newId,
@@ -13,6 +14,7 @@ import {
 } from '../http.js'
 import type { ProjectStatus } from '../types.js'
 import { expireOffers } from './offers.js'
+import { resumePdf } from '../resume.js'
 
 export const OPENING_KINDS = ['project', 'fellowship', 'hackathon', 'event'] as const
 export type OpeningKind = (typeof OPENING_KINDS)[number]
@@ -61,6 +63,19 @@ export const PROJECT_FROM = `
   JOIN users lead ON lead.id = p.lead_mentor_id`
 
 type Access = 'lead' | 'co_mentor'
+
+/**
+ * Faculty see only the openings they lead or co-mentor; every other role is unrestricted here.
+ * Returns the SQL condition on `p` and the id to bind at `$<param>` ('' for no restriction).
+ */
+export function mentorScope(user: { id: string; role: string } | null, param: number) {
+  return {
+    sql: `($${param} = '' OR p.lead_mentor_id = $${param} OR EXISTS (
+            SELECT 1 FROM project_co_mentors scoped
+             WHERE scoped.project_id = p.id AND scoped.mentor_id = $${param}))`,
+    id: user?.role === 'faculty' ? user.id : '',
+  }
+}
 
 const PROJECT_WITH_ACCESS = `
   SELECT ${PROJECT_COLUMNS},
@@ -272,8 +287,8 @@ export async function createProject(ctx: Context) {
 }
 
 // GET /api/faculty/projects/:id
-// Lead and co-mentors get everything. An admin reads any submitted opening ('admin'); another
-// mentor reads an approved one without its applicants or review ('viewer').
+// Lead and co-mentors get everything; an admin reads any submitted opening ('admin'). Other
+// faculty get a 404: a professor sees only the openings they lead or co-mentor.
 export async function projectDetail(ctx: Context) {
   await expireOffers(ctx.db)
   const found = await ctx.db.one<ProjectRow & { isCoMentor: boolean }>(PROJECT_WITH_ACCESS, [
@@ -287,18 +302,10 @@ export async function projectDetail(ctx: Context) {
         ? 'co_mentor'
         : ctx.user.role === 'admin' && found && found.status !== 'draft'
           ? 'admin'
-          : found?.status === 'approved'
-            ? 'viewer'
-            : null
+          : null
   if (!found || !access) throw new HttpError(404, 'Project not found.')
   const { isCoMentor: _isCoMentor, ...project } = found
   const mentors = await coMentors(ctx, project.id)
-  if (access === 'viewer')
-    return {
-      project: { ...project, reviewNote: null, reviewedByName: null, access, coMentors: mentors },
-      slots: [],
-      applicants: [],
-    }
   const reviewer = await ctx.db.one<{ name: string }>(
     `SELECT u.name FROM projects p JOIN users u ON u.id = p.reviewed_by WHERE p.id = $1`,
     [project.id],
@@ -314,14 +321,7 @@ export async function projectDetail(ctx: Context) {
       `SELECT e.id, e.status, e.created_at AS "createdAt",
               e.screening_answers AS answers, e.slot_id AS "slotId",
               e.applicant_name AS "applicantName",
-              e.applicant_phone AS "applicantPhone",
               e.applicant_email AS "applicantEmail",
-              e.applicant_skills AS "applicantSkills",
-              e.github_url AS "githubUrl",
-              e.linkedin_url AS "linkedinUrl",
-              e.project_details AS "projectDetails",
-              e.resume_filename AS "resumeFilename",
-              e.resume_data AS "resumeData",
               json_build_object('id', s.id, 'name', s.name, 'email', s.email,
                                 'department', s.department, 'rollNumber', s.roll_number,
                                 'cgpa', s.cgpa::float8) AS student,
@@ -341,6 +341,49 @@ export async function projectDetail(ctx: Context) {
     slots,
     applicants,
   }
+}
+
+// The opening and application must match in the same query that selects the private fields.
+async function applicantRecord<T>(ctx: Context, columns: string): Promise<T> {
+  const [projectId, enquiryId] = ctx.params
+  const record = await ctx.db.one<T>(
+    `SELECT ${columns} FROM enquiries e JOIN projects p ON p.id = e.project_id
+      WHERE p.id = $1 AND e.id = $2
+        AND (p.lead_mentor_id = $3 OR EXISTS (
+          SELECT 1 FROM project_co_mentors m WHERE m.project_id = p.id AND m.mentor_id = $3)
+          OR ($4 AND p.status <> 'draft'))`,
+    [projectId, enquiryId, ctx.user.id, ctx.user.role === 'admin'],
+  )
+  if (!record) throw new HttpError(404, 'Application not found.')
+  return record
+}
+
+export function applicantProfile(ctx: Context) {
+  return applicantRecord(
+    ctx,
+    `e.applicant_phone AS "applicantPhone", e.applicant_skills AS "applicantSkills",
+    e.github_url AS "githubUrl", e.linkedin_url AS "linkedinUrl", e.project_details AS "projectDetails",
+    e.resume_filename AS "resumeFilename"`,
+  )
+}
+
+export async function downloadResume(ctx: Context): Promise<Response> {
+  const record = await applicantRecord<{ data: string; filename: string }>(
+    ctx,
+    'e.resume_data AS data, e.resume_filename AS filename',
+  )
+  const pdf = resumePdf(record.data)
+  if (!pdf) throw new HttpError(404, 'Resume not found.')
+  await audit(ctx, 'application.resume_download', 'enquiry', ctx.params[1], {
+    projectId: ctx.params[0],
+  })
+  const basename = record.filename.replace(/\.pdf$/i, '').replace(/[^a-zA-Z0-9 _-]/g, '_')
+  return new Response(pdf, {
+    headers: {
+      'Content-Type': 'application/pdf',
+      'Content-Disposition': `attachment; filename="${basename.slice(0, 120) || 'resume'}.pdf"`,
+    },
+  })
 }
 
 // PUT /api/faculty/projects/:id

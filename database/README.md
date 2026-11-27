@@ -60,6 +60,8 @@ npm run db:setup:local   # apply schema.sql and seed.sql (keeps existing rows)
 npm run db:reset:local   # drop everything, then schema.sql and seed.sql
 ```
 
+The schema creates an empty `development_login` table. Only the development seed inserts its opt-in row. Refresh the schema and seed on existing demo or test databases to enable local sign-in. Production uses schema setup alone.
+
 The seed creates fictional accounts for the development sign-in: `admin.elc@thapar.edu`,
 `faculty.one@thapar.edu`, `faculty.two@thapar.edu` and `student.one` to `student.four`.
 

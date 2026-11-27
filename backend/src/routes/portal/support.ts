@@ -15,6 +15,7 @@ import {
   type Context,
   type Route,
 } from '../../http.js'
+import { mentorScope } from '../faculty.js'
 
 // Routes for the "support" portal module: doubt desk, facility bookings and messages.
 // See docs/plans/portal-redesign.md.
@@ -27,10 +28,14 @@ const isAdmin = (ctx: Context) => ctx.user.role === 'admin'
 const DOUBT_CATEGORIES = ['hardware', 'software', 'process', 'other'] as const
 const DOUBT_STATUSES = ['open', 'resolved'] as const
 
+/** Students see other students' resolved doubts without who asked them ($4 is the role). */
 const DOUBT_SELECT = `
   SELECT d.id, d.category, d.title, d.body, d.status, d.resolution,
          d.resolved_at AS "resolvedAt", d.created_at AS "createdAt",
-         d.student_id AS "studentId", s.name AS "studentName",
+         CASE WHEN $4 = 'student' AND d.student_id <> $1 THEN NULL ELSE d.student_id END
+           AS "studentId",
+         CASE WHEN $4 = 'student' AND d.student_id <> $1 THEN NULL ELSE s.name END
+           AS "studentName",
          d.project_id AS "projectId", p.title AS "projectTitle",
          r.name AS "resolvedByName", d.student_id = $1 AS mine
     FROM doubts d
@@ -38,7 +43,8 @@ const DOUBT_SELECT = `
     LEFT JOIN projects p ON p.id = d.project_id
     LEFT JOIN users r ON r.id = d.resolved_by`
 
-// GET /api/doubts?status= — staff see every doubt; a student sees their own and resolved ones.
+// GET /api/doubts?status= — admins see every doubt; faculty see general doubts and those about
+// openings they lead or co-mentor; a student sees their own and other resolved ones (anonymous).
 async function listDoubts(ctx: Context) {
   const status = ctx.url.searchParams.get('status') ?? ''
   if (status && !DOUBT_STATUSES.some((item) => item === status))
@@ -47,9 +53,10 @@ async function listDoubts(ctx: Context) {
     `${DOUBT_SELECT}
       WHERE ($2 OR d.student_id = $1 OR d.status = 'resolved')
         AND ($3 = '' OR d.status = $3)
+        AND (d.project_id IS NULL OR ${mentorScope(ctx.user, 5).sql})
       ORDER BY d.created_at DESC, d.id
       LIMIT 500`,
-    [ctx.user.id, isStaff(ctx), status],
+    [ctx.user.id, isStaff(ctx), status, ctx.user.role, mentorScope(ctx.user, 5).id],
   )
 }
 
@@ -82,9 +89,12 @@ async function resolveDoubt(ctx: Context) {
   const body = await readBody(ctx.request)
   const resolution = text(body, 'resolution', 'Answer', { min: 5, max: 2000 })
   return ctx.db.tx(async () => {
+    // Faculty answer general doubts and those about their own openings.
     const doubt = await ctx.db.one<{ status: string }>(
-      `SELECT status FROM doubts WHERE id = $1 FOR UPDATE`,
-      [id],
+      `SELECT d.status FROM doubts d LEFT JOIN projects p ON p.id = d.project_id
+        WHERE d.id = $1 AND (d.project_id IS NULL OR ${mentorScope(ctx.user, 2).sql})
+        FOR UPDATE OF d`,
+      [id, mentorScope(ctx.user, 2).id],
     )
     if (!doubt) throw new HttpError(404, 'Doubt not found.')
     if (doubt.status !== 'open') throw new HttpError(409, 'This doubt is already resolved.')

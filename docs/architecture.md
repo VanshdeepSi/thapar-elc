@@ -81,10 +81,10 @@ The backend is organised as the original route files (`auth`, `faculty`, `admin`
 
 ## 4. Request path and security
 
-1. The browser calls the Worker with the `elc_session` cookie (`HttpOnly`, `SameSite=Lax`).
+1. The browser calls the Worker with the `__Host-elc_session` cookie on HTTPS (`Secure`, `HttpOnly`, `SameSite=Strict`). Local HTTP uses `elc_session`.
 2. `backend/src/index.ts` rejects state-changing requests from origins outside `PORTAL_ORIGIN`,
    matches the route, loads the user for the session and checks the route's allowed roles.
-3. Handlers validate input, then run parameterised SQL over one Postgres connection per request.
+3. Handlers validate input, then run parameterised SQL through the Turso or PostgreSQL adapter.
 4. Seat changes run in a transaction that locks the project row, so offers and acceptances for
    the same project cannot overfill it.
 

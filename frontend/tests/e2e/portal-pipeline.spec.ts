@@ -54,7 +54,7 @@ async function scenario(stage: 'enrolled' | 'delivered' | 'certified' = 'enrolle
     expect(saved.ok()).toBe(true)
   }
   if (stage === 'certified') {
-    const issued = await opening.faculty.post(`/api/pipeline/${student.enquiryId}/certify`)
+    const issued = await opening.admin.post(`/api/pipeline/${student.enquiryId}/certify`)
     expect(issued.ok()).toBe(true)
     certificate = await data<Certificate>(issued)
   }
@@ -72,7 +72,7 @@ async function message(response: { json(): Promise<unknown> }) {
 }
 
 test.describe('pipeline in the browser', () => {
-  test('a student files deliverables, the lead mentor certifies and the number verifies', async ({
+  test('a student files deliverables, an admin certifies and the number verifies', async ({
     page,
   }) => {
     const { opening, student } = await scenario()
@@ -104,7 +104,15 @@ test.describe('pipeline in the browser', () => {
     )
     await expect(own.getByRole('link', { name: `Repository, ${opening.title}` })).toBeVisible()
 
+    // Only an admin issues certificates; the lead mentor sees the row without the control.
     await signIn(page, FACULTY)
+    await page.goto('/portal/dashboard?stage=enrolled')
+    const mentorRow = page.getByRole('row', { name: new RegExp(student.name) })
+    await expect(mentorRow).toBeVisible()
+    await expect(mentorRow.getByRole('button', { name: `Certify ${student.name}` })).toHaveCount(0)
+
+    await page.context().clearCookies()
+    await signIn(page, ADMIN)
     await page.goto('/portal/dashboard?stage=enrolled')
     await expect(page.getByRole('button', { name: 'Enrolled', pressed: true })).toBeVisible()
     const applicant = page.getByRole('row', { name: new RegExp(student.name) })
@@ -287,11 +295,20 @@ test.describe('pipeline in the browser', () => {
     await expect(page.getByLabel('Certificate number')).toHaveValue(certificate!.number)
   })
 
-  test('staff filter rows ready to certify and work from the record sheet', async ({ page }) => {
+  test('an admin filters rows ready to certify and works from the record sheet', async ({
+    page,
+  }) => {
     const ready = await scenario('delivered')
     const waiting = await scenario('enrolled')
 
+    // Faculty do not issue certificates, so they have no ready filter, even by URL.
     await signIn(page, FACULTY)
+    await page.goto('/portal/dashboard?stage=ready')
+    await expect(page.getByRole('button', { name: 'Ready to certify' })).toHaveCount(0)
+    await expect(page.getByRole('row', { name: new RegExp(waiting.student.name) })).toBeVisible()
+
+    await page.context().clearCookies()
+    await signIn(page, ADMIN)
     await page.goto('/portal/dashboard')
     const readyRow = page.getByRole('row', { name: new RegExp(ready.student.name) })
     await expect(readyRow).toHaveAttribute('data-ready', 'true')
@@ -390,8 +407,9 @@ test.describe('pipeline API', () => {
     for (const field of ['email', 'cgpa', 'rollNumber', 'phone', 'hostel'])
       expect(own[0].applicant).not.toHaveProperty(field)
 
+    // Faculty see their openings' rows but only an admin can certify.
     const lead = await pipelineRows(opening.faculty)
-    expect(lead.find((row) => row.id === student.enquiryId)?.canCertify).toBe(true)
+    expect(lead.find((row) => row.id === student.enquiryId)?.canCertify).toBe(false)
     expect(lead.some((row) => row.id === other.student.enquiryId)).toBe(true)
 
     const co = await pipelineRows(coMentor)
@@ -461,15 +479,13 @@ test.describe('pipeline API', () => {
 
     // Locked once certified.
     expect((await student.context.put(path, { data: LINKS })).ok()).toBe(true)
-    expect((await opening.faculty.post(`/api/pipeline/${student.enquiryId}/certify`)).ok()).toBe(
-      true,
-    )
+    expect((await opening.admin.post(`/api/pipeline/${student.enquiryId}/certify`)).ok()).toBe(true)
     const locked = await student.context.put(path, { data: LINKS })
     expect(locked.status()).toBe(409)
     expect(await message(locked)).toBe('Deliverables are locked after certification.')
   })
 
-  test('certification needs the lead mentor or an admin, enrolment and both documents', async () => {
+  test('certification needs an admin, enrolment and both documents', async () => {
     const { opening, student } = await scenario()
     const path = `/api/pipeline/${student.enquiryId}/certify`
     const coMentor = await apiAs(CO_MENTOR)
@@ -477,11 +493,9 @@ test.describe('pipeline API', () => {
 
     expect((await anonymous.post(path)).status()).toBe(401)
     expect((await student.context.post(path)).status()).toBe(403)
-    const notLead = await coMentor.post(path)
-    expect(notLead.status()).toBe(403)
-    expect(await message(notLead)).toBe(
-      'Only the lead mentor or an admin can certify this student.',
-    )
+    // Neither a co-mentor nor the lead mentor may issue a certificate.
+    expect((await coMentor.post(path)).status()).toBe(403)
+    expect((await opening.faculty.post(path)).status()).toBe(403)
     expect((await opening.admin.post('/api/pipeline/enq_missing/certify')).status()).toBe(404)
 
     // Applied but not enrolled.
@@ -491,17 +505,17 @@ test.describe('pipeline API', () => {
         data: { ...applicationProfile(applicant), answers: ['I want to build things.'] },
       }),
     )
-    const early = await opening.faculty.post(`/api/pipeline/${applied.id}/certify`)
+    const early = await opening.admin.post(`/api/pipeline/${applied.id}/certify`)
     expect(early.status()).toBe(409)
     expect(await message(early)).toBe('Only an enrolled student can be certified.')
 
-    const empty = await opening.faculty.post(path)
+    const empty = await opening.admin.post(path)
     expect(empty.status()).toBe(409)
     expect(await message(empty)).toBe('A poster and a report are needed before certification.')
     await student.context.put(`/api/pipeline/${student.enquiryId}/deliverables`, {
       data: { posterUrl: LINKS.posterUrl },
     })
-    expect((await opening.faculty.post(path)).status()).toBe(409)
+    expect((await opening.admin.post(path)).status()).toBe(409)
     expect((await pipelineRows(student.context))[0].certificate).toBeNull()
 
     await student.context.put(`/api/pipeline/${student.enquiryId}/deliverables`, { data: LINKS })
@@ -512,11 +526,9 @@ test.describe('pipeline API', () => {
     expect(certificate.number.slice(4, 8)).toBe(String(new Date().getUTCFullYear()))
     expect(certificate.status).toBe('confirmed')
 
-    for (const context of [opening.admin, opening.faculty]) {
-      const again = await context.post(path)
-      expect(again.status()).toBe(409)
-      expect(await message(again)).toBe('This student is already certified.')
-    }
+    const again = await opening.admin.post(path)
+    expect(again.status()).toBe(409)
+    expect(await message(again)).toBe('This student is already certified.')
     expect((await pipelineRows(student.context))[0].certificate).toMatchObject({
       id: certificate.id,
       number: certificate.number,
@@ -601,7 +613,7 @@ test.describe('pipeline API', () => {
 
     // Certifying again reissues under a new number; the revoked number never verifies again.
     const reissued = await data<Certificate>(
-      await opening.faculty.post(`/api/pipeline/${student.enquiryId}/certify`),
+      await opening.admin.post(`/api/pipeline/${student.enquiryId}/certify`),
     )
     expect(reissued.number).toMatch(NUMBER)
     expect(reissued.number).not.toBe(certificate!.number)

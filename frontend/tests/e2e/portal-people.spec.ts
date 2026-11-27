@@ -79,9 +79,20 @@ test('staff browse the student directory with search and department filters in t
     [`crt_${tag}`, number, enrolled.id, opening.id, `hash_${tag}`],
   )
 
+  // A professor sees only students connected to their own openings or teams.
   await signIn(page, FACULTY)
-  await page.goto('/portal/students')
+  await page.goto(`/portal/students?q=${tag}`)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Students')
+  await expect(page.getByRole('table').getByRole('row')).toHaveCount(2)
+  await expect(
+    page.getByRole('row', { name: new RegExp(`Directory Enrolled ${tag}`) }),
+  ).toBeVisible()
+  await expect(page.getByRole('row', { name: new RegExp(`Directory Other ${tag}`) })).toHaveCount(0)
+
+  // An admin browses the whole directory.
+  await page.context().clearCookies()
+  await signIn(page, ADMIN)
+  await page.goto('/portal/students')
   await page.getByLabel('Search').fill(tag)
   await expect(page).toHaveURL(new RegExp(`[?&]q=${tag}`))
   const table = page.getByRole('table')
@@ -115,6 +126,8 @@ test('staff browse the student directory with search and department filters in t
   await page.getByLabel('Search').fill(`nobody-${tag}`)
   await expect(page.getByText('No students.')).toBeVisible()
 
+  await page.context().clearCookies()
+  await signIn(page, FACULTY)
   await page.goto('/portal/students')
   await page.getByLabel('Search').fill(`Directory Enrolled ${tag}`)
   await page.getByRole('link', { name: `Directory Enrolled ${tag}` }).click()
@@ -224,7 +237,8 @@ test('the API protects student records', async () => {
   // Another student can neither read nor write the record.
   expect((await intruder.context.get(path)).status()).toBe(403)
   expect((await put(intruder.context, PROFILE)).status()).toBe(403)
-  // Staff read it; only the student edits it.
+  // A professor with no link to the student cannot read it; nobody but the student edits it.
+  expect((await faculty.get(path)).status()).toBe(404)
   expect((await put(faculty, PROFILE)).status()).toBe(403)
   expect((await put(admin, PROFILE)).status()).toBe(403)
 
@@ -263,7 +277,7 @@ test('the API protects student records', async () => {
   // Fields no profile needs never leave the database.
   expect(Object.keys(own.student)).not.toEqual(expect.arrayContaining(['phone']))
   expect(Object.keys(own.student)).not.toEqual(expect.arrayContaining(['hostel']))
-  const seen = await data<{ student: { cgpa: number } }>(await faculty.get(path))
+  const seen = await data<{ student: { cgpa: number } }>(await admin.get(path))
   expect(seen.student.cgpa).toBe(7.25)
 
   expect((await faculty.get('/api/people/students/usr_missing')).status()).toBe(404)

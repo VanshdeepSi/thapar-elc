@@ -10,8 +10,7 @@ import {
   type Context,
 } from '../http.js'
 import { expireOffers } from './offers.js'
-
-const MAX_RESUME_BYTES = 3 * 1024 * 1024 // 3 MB
+import { APPLICATION_BODY_BYTES, resumePdf } from '../resume.js'
 
 // GET /api/student/applications
 export async function applications(ctx: Context) {
@@ -66,14 +65,7 @@ function readApplicationProfile(body: Body) {
 
   const resumeFilename = text(body, 'resumeFilename', 'Resume file name', { min: 5, max: 200 })
   const resumeData = typeof body.resumeData === 'string' ? body.resumeData : ''
-  if (!resumeData.startsWith('data:application/pdf;base64,')) {
-    throw new HttpError(400, 'Resume must be uploaded in PDF format.')
-  }
-  const base64Part = resumeData.slice('data:application/pdf;base64,'.length)
-  const approxBytes = Math.ceil((base64Part.length * 3) / 4)
-  if (approxBytes > MAX_RESUME_BYTES) {
-    throw new HttpError(400, 'Resume PDF size must not exceed 3 MB.')
-  }
+  if (!resumePdf(resumeData)) throw new HttpError(400, 'Resume must be a PDF of 3 MB or less.')
   return {
     applicantName,
     applicantPhone,
@@ -92,7 +84,7 @@ export async function apply(ctx: Context) {
   const projectId = ctx.params[0]
   if (!projectId) throw new HttpError(400, 'Project ID is required.')
 
-  const body = await readBody(ctx.request)
+  const body = await readBody(ctx.request, APPLICATION_BODY_BYTES)
 
   const answers = stringList(body, 'answers', 'Answers', { maxItems: 8, maxLength: 1000 })
   const slotId = typeof body.slotId === 'string' && body.slotId ? body.slotId : null
@@ -234,8 +226,9 @@ export async function respondToOffer(ctx: Context) {
     )
     await ctx.db.query(
       `UPDATE offers SET status = 'declined', responded_at = now()
-        WHERE student_id = $1 AND status = 'pending' AND id <> $2`,
-      [ctx.user.id, offerId],
+        WHERE student_id = $1 AND status = 'pending' AND id <> $2
+          AND project_id IN (SELECT id FROM projects WHERE cycle_id = $3)`,
+      [ctx.user.id, offerId, project.cycleId],
     )
     return { status: 'accepted' }
   })

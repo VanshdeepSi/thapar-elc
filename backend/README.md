@@ -1,6 +1,6 @@
 # ELC Portal Backend (Cloudflare Worker & Node.js)
 
-Backend API service for the **Experiential Learning Centre (ELC) Summer Internship Portal**, designed in accordance with the ELC Portal Development Handbook. A TypeScript Cloudflare Worker backed by Postgres (Neon in production).
+Backend API service for the **Experiential Learning Centre (ELC) Summer Internship Portal**, designed in accordance with the ELC Portal Development Handbook. A TypeScript Cloudflare Worker backed by Turso in production, with PostgreSQL support for local development.
 
 ---
 
@@ -71,7 +71,7 @@ npm run dev:backend     # http://localhost:8787
 ```
 
 `wrangler dev --env dev` uses the `dev` environment in `wrangler.json`: the local database, the
-`http://localhost:5173` origin and `DEV_LOGIN=true`, which enables `POST /api/auth/dev-login`.
+`http://localhost:5173` origin and `DEV_LOGIN=true`. The development sign-in also checks the request hostname is loopback and the development database has its seed marker.
 
 ## Configuration
 
@@ -81,9 +81,9 @@ npm run dev:backend     # http://localhost:8787
 | `GOOGLE_CLIENT_ID` | `wrangler.json` `vars` | Google OAuth web client ID used to verify sign-in tokens       |
 | `ADMIN_EMAILS`     | `wrangler.json` `vars` | Comma-separated `@thapar.edu` addresses that are always admins |
 | `PORTAL_ORIGIN`    | `wrangler.json` `vars` | Comma-separated site origins allowed to call the API           |
-| `DEV_LOGIN`        | `dev` environment only | Enables the development sign-in; ignored in production         |
+| `DEV_LOGIN`        | `dev` environment only | Enables sign-in on loopback for a seeded development database  |
 
-Without `DATABASE_URL` the API answers 503 for data routes and `/health` reports
+Without either a Turso or PostgreSQL database configured, the API answers 503 for data routes and `/health` reports
 `not_configured`. Without `GOOGLE_CLIENT_ID` Google sign-in answers 503.
 
 ---
