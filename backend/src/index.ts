@@ -1,19 +1,9 @@
 import { Database } from './db.js'
-import {
-  ADMIN,
-  HttpError,
-  MENTOR,
-  STUDENT,
-  readBody,
-  route,
-  type Context,
-  type Route,
-} from './http.js'
+import { ADMIN, HttpError, MENTOR, STUDENT, route, type Context, type Route } from './http.js'
 import { buildOpenApi } from './openapi.js'
 import * as admin from './routes/admin.js'
 import * as auth from './routes/auth.js'
 import { verifyCertificate } from './routes/certificates.js'
-import { handleContact } from './routes/contact.js'
 import * as faculty from './routes/faculty.js'
 import { health } from './routes/health.js'
 import { publicProjects } from './routes/projects.js'
@@ -173,11 +163,6 @@ async function handle(request: Request, env: Env, db: Database): Promise<Respons
       return renderSwaggerUi()
   }
 
-  if (pathname === '/api/contact' && method === 'POST') {
-    const result = handleContact(await readBody(request))
-    return json(result.response, result.statusCode)
-  }
-
   const candidates = routes.filter((item) => item.pattern.test(pathname))
   const matched = candidates.find((item) => item.method === method)
   if (!matched)
@@ -205,6 +190,13 @@ async function handle(request: Request, env: Env, db: Database): Promise<Respons
     if (!user) return fail(401, 'Sign in with your @thapar.edu account to continue.')
     if (!matched.roles.includes(user.role))
       return fail(403, 'Your account does not have access to this part of the portal.')
+    // Every signed-in write is budgeted per account, so one account cannot flood messages,
+    // doubts, applications or bookings. Reads are not limited.
+    if (env.ENVIRONMENT === 'production' && method !== 'GET' && method !== 'HEAD') {
+      if (!env.WRITE_LIMIT) return fail(503, 'This service is temporarily unavailable.')
+      const { success } = await env.WRITE_LIMIT.limit({ key: `write:${user.id}` })
+      if (!success) return fail(429, 'Too many requests. Try again in a minute.')
+    }
   }
 
   const params = (matched.pattern.exec(pathname) ?? []).slice(1)

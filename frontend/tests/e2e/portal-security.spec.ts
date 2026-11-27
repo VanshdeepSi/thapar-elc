@@ -36,6 +36,7 @@ test('verified Google accounts stay bound to their subject and HTTPS host cookie
     GOOGLE_CLIENT_ID: 'portal-test',
     PUBLIC_REQUEST_LIMIT: { limit: async () => ({ success: true }) },
     SIGNIN_LIMIT: { limit: async () => ({ success: true }) },
+    WRITE_LIMIT: { limit: async () => ({ success: true }) },
   }
   const encode = (part: object) => Buffer.from(JSON.stringify(part)).toString('base64url')
   const login = (subject: string) => {
@@ -80,7 +81,14 @@ test('verified Google accounts stay bound to their subject and HTTPS host cookie
       }),
       env,
     )
-    expect((await me.json()).data.user.email).toBe(email)
+    const signedInUser = (await me.json()).data.user
+    expect(signedInUser.email).toBe(email)
+    // The sign-in is on the audit trail.
+    const trail = await sql(
+      `SELECT details FROM audit_logs WHERE action = 'auth.sign_in' AND entity_id = $1`,
+      [signedInUser.id],
+    )
+    expect(trail.length).toBeGreaterThan(0)
     const mismatch = await login(unique())
     expect(mismatch.status).toBe(403)
     expect(mismatch.headers.has('Set-Cookie')).toBe(false)
@@ -102,6 +110,23 @@ test('verified Google accounts stay bound to their subject and HTTPS host cookie
       expect(limited.status).toBe(429)
       expect(limited.headers.get('Retry-After')).toBe('60')
     }
+    // Signed-in writes have a per-account budget; reads stay unlimited.
+    const session = (await login(sub)).headers.get('Set-Cookie')!.split(';')[0]
+    const exhausted = { ...env, WRITE_LIMIT: { limit: async () => ({ success: false }) } }
+    const write = await worker.fetch(
+      new Request(host + '/api/doubts', {
+        method: 'POST',
+        headers: { Origin: origin, Cookie: session, 'Content-Type': 'application/json' },
+        body: JSON.stringify({}),
+      }),
+      exhausted,
+    )
+    expect(write.status).toBe(429)
+    const read = await worker.fetch(
+      new Request(host + '/api/doubts', { headers: { Cookie: session } }),
+      exhausted,
+    )
+    expect(read.status).toBe(200)
     for (const environment of ['production', 'development', '']) {
       const config = await worker.fetch(new Request(host + '/api/auth/config'), {
         ...env,
@@ -263,16 +288,21 @@ test('one resume downloads on demand only for reviewers of that application', as
 })
 
 test('ordinary requests enforce the byte limit even without a Content-Length header', async () => {
-  const makeContact = (message: string) => {
-    const request = new Request('http://localhost/api/contact', {
+  // Sign-in reads its body before anything else, so it exercises the streaming limit directly.
+  const env = { PORTAL_ORIGIN: 'http://localhost', GOOGLE_CLIENT_ID: 'portal-test' }
+  const signIn = (credential: string) => {
+    const request = new Request('http://localhost/api/auth/google', {
       method: 'POST',
-      body: new Blob([JSON.stringify({ name: 'Fixture', email: 'person@example.edu', message })]),
+      headers: { Origin: 'http://localhost' },
+      body: new Blob([JSON.stringify({ credential })]),
     })
     expect(request.headers.has('Content-Length')).toBe(false)
-    return worker.fetch(request)
+    return worker.fetch(request, env)
   }
-  expect((await makeContact('Test message')).status).toBe(201)
-  expect((await makeContact('é'.repeat(34_000))).status).toBe(413)
+  // A small body is read and validated (an empty credential is refused as invalid input)...
+  expect((await signIn('')).status).toBe(400)
+  // ...while an oversized one is refused while streaming, before it is parsed.
+  expect((await signIn('é'.repeat(34_000))).status).toBe(413)
 })
 
 test('successful sign-out clears other tabs and failed sign-out can be retried', async ({

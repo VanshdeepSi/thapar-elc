@@ -24,7 +24,6 @@ backend/
 │       ├── offers.ts         # 24-hour offer expiry
 │       ├── projects.ts       # Public directory of approved projects
 │       ├── certificates.ts   # Public certificate verification
-│       ├── contact.ts        # Contact form validation
 │       └── health.ts         # Service and database health
 ├── package.json
 ├── tsconfig.json

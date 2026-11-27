@@ -1,4 +1,4 @@
-import { HttpError, readBody, text, thaparEmail, type Context } from '../http.js'
+import { HttpError, audit, readBody, text, thaparEmail, type Context } from '../http.js'
 import { endSession, signInUser, startSession, verifyGoogleIdToken } from '../session.js'
 
 async function devLoginEnabled({ env, url, db }: Context): Promise<boolean> {
@@ -24,6 +24,11 @@ function signedIn(ctx: Context, identity: Parameters<typeof signInUser>[2]): Pro
     const user = await signInUser(ctx.db, ctx.env, identity)
     await endSession(ctx.db, ctx.request)
     const setCookie = await startSession(ctx.db, ctx.request, user.id)
+    // Every sign-in is on the audit trail, so admin and staff access can be reviewed later.
+    await audit({ ...ctx, user }, 'auth.sign_in', 'user', user.id, {
+      method: identity.sub ? 'google' : 'development',
+      role: user.role,
+    })
     return new Response(
       JSON.stringify({ success: true, data: { user }, timestamp: new Date().toISOString() }),
       { headers: { 'Content-Type': 'application/json', 'Set-Cookie': setCookie } },

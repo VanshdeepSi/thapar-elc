@@ -131,7 +131,7 @@ Production sign-in needs three things that are not in the repository:
 
 Until these are set the sign-in page says that sign-in is not switched on. The session cookie is same-site, so sign-in works on `elc.mlsctiet.com` (API on `elc-backend.mlsctiet.com`) but not on the `pages.dev` preview hosts. Local passwordless sign-in requires a loopback host, `ENVIRONMENT=development`, `DEV_LOGIN=true` and a database opted in by the development seed. Run the schema and seed against a development database to enable it after upgrading. The production schema leaves that opt-in empty.
 
-The Worker sends `private, no-store` on API responses and accepts sign-in and cookie-authenticated writes only from an explicit `PORTAL_ORIGIN`. Production uses Cloudflare rate-limit bindings per client IP at a Cloudflare location: Google sign-in allows 600 requests per minute (campus networks share a few addresses) and public certificate checks allow 60.
+The Worker sends `private, no-store` on API responses and accepts sign-in and cookie-authenticated writes only from an explicit `PORTAL_ORIGIN`. Production uses Cloudflare rate-limit bindings: per client IP at a Cloudflare location, Google sign-in allows 600 requests per minute (campus networks share a few addresses) and public certificate checks allow 60; each signed-in account may make 120 writes per minute. Every sign-in is recorded in the audit log.
 
 An application can include a PDF résumé up to 3 MiB. Staff fetch private applicant contact details when opening a review. Each résumé download checks the opening and application together and records the reviewer in the audit log. Deliverables are HTTPS links. Email notifications are not implemented.
 

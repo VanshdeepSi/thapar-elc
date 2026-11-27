@@ -20,6 +20,10 @@ export interface Env {
   SIGNIN_LIMIT?: {
     limit(input: { key: string }): Promise<{ success: boolean }>
   }
+  /** Signed-in writes: a per-account budget. */
+  WRITE_LIMIT?: {
+    limit(input: { key: string }): Promise<{ success: boolean }>
+  }
 }
 
 export type UserRole = 'student' | 'faculty' | 'admin'
@@ -48,12 +52,4 @@ export interface HealthStatus {
   environment: string
   database: 'connected' | 'unreachable' | 'not_configured'
   docsUrl: string
-}
-
-export interface ContactSubmission {
-  name: string
-  email: string
-  subject: string
-  message: string
-  department?: string
 }

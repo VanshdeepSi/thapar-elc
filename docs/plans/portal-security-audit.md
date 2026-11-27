@@ -33,3 +33,18 @@ The regression suite is in [portal-security.spec.ts](../../frontend/tests/e2e/po
 | Dependency advisories           | Full and runtime-only npm audits each reported zero known advisories at verification time.                                                                                                                                                                                                              |
 | Hosting                         | The Worker dry-run recognized the rate-limit binding. A local Pages preview returned private no-store headers on the portal, sign-in and certificate routes. The built frontend redirected an anonymous visitor to sign-in under the content security policy. Swagger rendered using the pinned assets. |
 | Formatting                      | Files touched for security passed Prettier. The repository-wide check still flags four files that also fail at HEAD: `frontend/src/components/layout/SectionMasthead.tsx`, `frontend/src/pages/team/team.css`, `frontend/src/pages/team/TeamPage.tsx` and `frontend/src/styles/global.css`.             |
+
+## Second pass
+
+27 November 2026, after the per-professor access rules. Controls added:
+
+| Area            | Control                                                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Abuse           | Signed-in writes have a per-account budget of 120 per minute in production (`WRITE_LIMIT`); reads are not limited.                  |
+| Attack surface  | The unused anonymous `POST /api/contact` stub (it stored and sent nothing) was removed.                                             |
+| Audit           | Every successful sign-in writes `auth.sign_in` with the method and role.                                                            |
+| Deployment      | The Worker and Pages deploy workflows run only after Continuous Integration passes on `main`, and deploy the commit that CI tested. |
+| Supply chain    | Third-party GitHub Actions are pinned to commit hashes; Dependabot opens weekly grouped updates for npm packages and Actions.       |
+| Browser headers | The site CSP adds `upgrade-insecure-requests`; the permissions policy also denies payment, USB, serial, Bluetooth and HID access.   |
+
+Already in place and verified: formula-safe CSV exports, API responses with `no-store`, `nosniff`, `frame-ancestors 'none'` and a sandboxed CSP, and admin actions on the audit trail.

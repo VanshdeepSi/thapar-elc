@@ -14,6 +14,11 @@
       "name": "SIGNIN_LIMIT",
       "namespace_id": "1002",
       "simple": { "limit": 600, "period": 60 }
+    },
+    {
+      "name": "WRITE_LIMIT",
+      "namespace_id": "1003",
+      "simple": { "limit": 120, "period": 60 }
     }
   ],
   "vars": {
