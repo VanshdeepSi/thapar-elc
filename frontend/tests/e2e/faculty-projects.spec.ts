@@ -6,6 +6,9 @@ test('project stories connect to credited professors and back to the project', a
   await page.goto('/')
   const project = page.locator('#project-thar-ev')
   const story = project.locator('.project-story-disclosure')
+  // The specification is collapsed by default; opening it reveals the credited professors.
+  await expect(story).not.toHaveAttribute('open')
+  await story.locator('summary').click()
   await expect(story).toHaveAttribute('open', '')
   await expect(
     story.getByText(/first fully functional version completed in March 2023/),

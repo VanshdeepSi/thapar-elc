@@ -51,7 +51,7 @@ function RouteEffects() {
       '/people':
         'Meet ELC leadership and faculty coordinators. Browse disciplines, expertise and documented project mentorship.',
       '/projects':
-        'Explore six documented ELC projects, from THAR-EV to robotics, materials testing and healthcare engineering.',
+        'Explore five documented ELC projects, from THAR-EV to robotics, materials testing and healthcare engineering.',
       '/infrastructure':
         'Explore ELC makerspaces for mechanical engineering, electronics and robotics, and the work they support.',
       '/publications':
@@ -167,6 +167,36 @@ export default function SiteLayout() {
   const glassHighlight = <span className="dock-active-surface" aria-hidden="true" />
   return (
     <>
+      <style>{`
+        /* Active nav link: Translucent frosted blue glass */
+        .site-header .dock-pages a[aria-current="page"],
+        .site-header .dock-mobile-activities[aria-current="page"] {
+          color: #1d4ed8 !important;
+        }
+        .site-header .dock-pages a[aria-current="page"] .dock-active-surface,
+        .site-header .dock-mobile-activities[aria-current="page"] .dock-active-surface {
+          background: rgba(37, 99, 235, 0.14) !important;
+          border: 1px solid rgba(37, 99, 235, 0.28) !important;
+          backdrop-filter: blur(12px) saturate(160%) !important;
+          -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+          box-shadow: 0 2px 10px rgba(37, 99, 235, 0.1) !important;
+        }
+
+        /* Sign in / Portal button: Translucent frosted crimson-red glass */
+        .site-header nav > .button-link {
+          background: rgba(185, 28, 28, 0.14) !important;
+          color: #b91c1c !important;
+          border: 1px solid rgba(185, 28, 28, 0.3) !important;
+          backdrop-filter: blur(12px) saturate(160%) !important;
+          -webkit-backdrop-filter: blur(12px) saturate(160%) !important;
+          box-shadow: 0 2px 10px rgba(185, 28, 28, 0.1) !important;
+          transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease !important;
+        }
+        .site-header nav > .button-link:hover {
+          background: rgba(185, 28, 28, 0.22) !important;
+          border-color: rgba(185, 28, 28, 0.45) !important;
+        }
+      `}</style>
       <RouteEffects />
       <a className="skip-link" href={pathname === '/' ? '#about' : '#page-content'}>
         Skip to content
@@ -253,7 +283,7 @@ export default function SiteLayout() {
               </div>
               <address className="footer-address">
                 Experiential Learning Centre, Block B, Thapar Institute of Engineering &amp;
-                Technology, Bhadson Road, Patiala, Punjab 147004, India. Established 2018.
+                Technology, Bhadson Road, Patiala, Punjab 147004, India.
               </address>
             </div>
 
@@ -281,8 +311,8 @@ export default function SiteLayout() {
                 </a>
               </nav>
               <p className="footer-copyright font-mono">
-                © 2018–{new Date().getFullYear()} Experiential Learning Centre · TIET Patiala. All
-                rights reserved.
+                © {new Date().getFullYear()} Experiential Learning Centre · TIET Patiala. All rights
+                reserved.
               </p>
             </div>
           </div>

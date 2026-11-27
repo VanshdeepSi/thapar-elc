@@ -1,4 +1,4 @@
-import { useRef, useState, useMemo } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { gallery } from '../../../data/content'
 import PhotoViewer from '../../../components/media/PhotoViewer'
@@ -69,30 +69,6 @@ export default function PhotoGallery() {
   const [activeStudio, setActiveStudio] = useState<string>('mechanical')
   const opener = useRef<HTMLButtonElement | null>(null)
 
-  // Compute live IST status (Mon–Sat 09:00 to 18:00 IST)
-  const istStatus = useMemo(() => {
-    try {
-      const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Kolkata' }))
-      const day = now.getDay() // 0 = Sun, 1-6 = Mon-Sat
-      const hour = now.getHours()
-      const minute = now.getMinutes()
-      const timeNum = hour + minute / 60
-
-      if (day >= 1 && day <= 6) {
-        if (timeNum >= 9.0 && timeNum < 18.0) {
-          return { isOpen: true, text: 'Open now · Closes 18:00 IST' }
-        } else if (timeNum < 9.0) {
-          return { isOpen: false, text: 'Opens today at 09:00 IST' }
-        } else {
-          return { isOpen: false, text: 'Opens tomorrow at 09:00 IST' }
-        }
-      }
-      return { isOpen: false, text: 'Opens Monday at 09:00 IST' }
-    } catch {
-      return { isOpen: true, text: 'Mon–Sat: 09:00 – 18:00 IST' }
-    }
-  }, [])
-
   const currentStudio = STUDIOS.find((s) => s.id === activeStudio) || STUDIOS[0]
 
   return (
@@ -161,7 +137,7 @@ export default function PhotoGallery() {
           })}
         </div>
 
-        {/* THREE STUDIO TABS UNDER MOSAIC (Equipment & Live IST Open Status) */}
+        {/* THREE STUDIO TABS UNDER MOSAIC */}
         <div
           className="inside-studios-panel"
           role="region"
@@ -217,13 +193,6 @@ export default function PhotoGallery() {
               <div className="studio-title-group">
                 <span className="studio-kicker font-mono">{currentStudio.kicker}</span>
                 <h3 className="studio-name font-display">{currentStudio.name}</h3>
-              </div>
-              <div
-                className={`studio-status-chip font-mono ${istStatus.isOpen ? 'is-open' : 'is-closed'}`}
-                aria-label={`Current status: ${istStatus.text}`}
-              >
-                <span className="status-indicator-dot" aria-hidden="true" />
-                <span>{istStatus.text}</span>
               </div>
             </div>
 
