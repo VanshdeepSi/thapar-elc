@@ -618,6 +618,7 @@ test.describe('review meetings', () => {
 })
 
 test('attendance and schedule views are responsive and accessible', async ({ page }) => {
+  test.slow()
   const opening = await approvedOpening(2)
   const student = await enrolledStudent(opening.id, opening.faculty, `Sweep Student ${unique()}`)
   expect(

@@ -1098,6 +1098,13 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .activity-drawer-overlay,
+  .activity-drawer-panel {
+    animation: none;
+  }
+}
+
 .activity-drawer-header {
   padding: 20px 28px;
   border-bottom: 1px solid #dedfd9;

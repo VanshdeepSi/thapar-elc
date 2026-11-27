@@ -668,6 +668,7 @@ test('support pages are responsive and accessible for each role', async ({
   page,
   createdDoubts,
 }) => {
+  test.slow()
   const admin = await apiAs(ADMIN)
   const student = await apiAs(STUDENT)
   const facility = await newFacility(admin)

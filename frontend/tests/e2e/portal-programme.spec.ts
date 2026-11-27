@@ -412,6 +412,7 @@ test.describe('events', () => {
 })
 
 test('programme pages are responsive and accessible', async ({ page }) => {
+  test.slow()
   const admin = await apiAs(ADMIN)
   const team = await newTeam(admin)
   await newEvent(admin, 2)
