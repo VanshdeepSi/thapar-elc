@@ -59,3 +59,7 @@ The implementation now expands the People and Projects structures shown in the w
 Card hover combines a pointer-following reflection with subtle 3D tilt; image scale and directional arrows provide additional feedback. Scroll reveals and showcase transitions respect reduced-motion settings. Original photos and posters remain unaltered. Detail-page copy links exclude directory filters, while return links retain them.
 
 The professional styling pass retains subtle pointer lighting while reducing tilt to ±1.2°. Portraits and project photographs sit in straight frames; faculty cards show full departments and academic titles, and project cards expose category and date without decorative photo overlays.
+
+### Staff portal on phones
+
+The admin review queue uses counted status tabs above a two-column list with a preview action. The applicant list pairs each name and status with a review sheet. Faculty can save a draft from a sticky action bar and jump from the summary to incomplete fields. Schedule opens with links to Meetings and Timetable and a day agenda with an optional weekly grid.

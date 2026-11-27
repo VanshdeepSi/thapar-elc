@@ -1,21 +1,68 @@
 name: Continuous Integration
 
+# Every push to any branch is checked, so feature branches show a status. Pull requests are
+# checked only when they come from a fork; a same-repository branch already ran on its push.
 on:
   push:
     branches:
-      - main
+      - '**'
   pull_request:
-    branches:
-      - main
   workflow_dispatch:
+
+# A newer push to the same branch or pull request cancels the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
+  security:
+    name: Security
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          # The secret scan reads every commit, not only the newest tree.
+          fetch-depth: 0
+
+      - name: Scan the history for committed secrets (gitleaks)
+        run: >-
+          docker run --rm -v "$PWD:/repo"
+          zricethezav/gitleaks:v8.30.1@sha256:b109bc5f8f76a38196a3e413704fc5b9e3c32360bce4e4b603bd6f45b3721dbb
+          git /repo --redact --no-banner --exit-code 1
+
+      # npm audit reads only the lockfile, so this job installs nothing.
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.node-version'
+
+      - name: Check dependency advisories
+        run: npm audit --audit-level=high
+
   validate:
     name: Lint, Typecheck, Build & Test
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    # The portal browser tests run the API against a real Postgres database.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: elc
+          POSTGRES_PASSWORD: elc
+          POSTGRES_DB: elc
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U elc -d elc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -37,6 +84,9 @@ jobs:
 
       - name: Build applications
         run: npm run build
+
+      - name: Test the Turso SQL adapter
+        run: node --test backend/tests/turso-sql.test.mjs
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium

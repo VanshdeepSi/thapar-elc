@@ -1,0 +1,315 @@
+.team-directory {
+  display: grid;
+  gap: clamp(42px, 5vw, 64px);
+  padding: 0 0 72px;
+  margin-top: 12px;
+}
+
+.team-batch {
+  min-width: 0;
+}
+
+.team-card-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 16px;
+}
+
+.team-card-grid-2028 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.team-card-grid-2028 .team-member-card:first-child {
+  grid-column: 3;
+}
+
+.team-card-grid-2028 .team-member-card:nth-child(2) {
+  grid-column: 4;
+}
+
+.team-card-grid-2029 {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.team-member-card {
+  position: relative;
+  isolation: isolate;
+  min-width: 0;
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid #e8dfd4;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 8px 22px rgba(48, 39, 30, 0.07);
+  transform: translateY(0);
+  margin-inline: -4px;
+  transform-style: preserve-3d;
+  will-change: transform;
+
+  transition:
+    transform 120ms ease,
+    box-shadow 250ms ease,
+    border-color 250ms ease;
+}
+
+.team-member-card::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -100%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 290deg,
+    rgba(59, 130, 246, 0.12) 315deg,
+    rgba(37, 99, 235, 0.95) 345deg,
+    rgba(147, 197, 253, 0.9) 355deg,
+    transparent 360deg
+  );
+  opacity: 0;
+  animation: team-border-spin 3.5s linear infinite;
+  transition: opacity 250ms ease;
+}
+
+.team-member-card::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 2px;
+  border-radius: 15px;
+  background: #ffffff;
+}
+
+.team-member-card:hover {
+  transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg))
+    translateY(-6px);
+  border-color: transparent;
+  box-shadow:
+    0 16px 32px rgba(48, 39, 30, 0.12),
+    0 0 12px rgba(37, 99, 235, 0.2);
+}
+
+.team-member-card:hover::before {
+  opacity: 1;
+}
+
+@keyframes team-border-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.team-member-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 11px;
+  background: linear-gradient(145deg, #eee4d8, #e2d2c2);
+}
+
+.team-member-photo img {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+}
+
+.team-photo-placeholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #a17c68;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3vw, 46px);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.team-member-info {
+  padding: 15px 9px 12px;
+}
+
+.team-member-info h3 {
+  margin: 0 0 5px;
+  /* Two full lines at line-height 1.3, so one- and two-line names keep cards level. */
+  min-height: 2.6em;
+  color: #292721;
+  font-size: clamp(14px, 1.15vw, 18px);
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.team-member-role {
+  margin: 0 0 9px;
+  color: #918477;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  line-height: 1.5;
+}
+
+.team-member-linkedin {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #2867a5;
+  font-size: 11px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 180ms ease;
+}
+
+.team-member-linkedin:hover {
+  color: #174879;
+}
+
+.team-linkedin-mark {
+  display: inline-grid;
+  width: 16px;
+  height: 16px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.team-linkedin-arrow {
+  font-size: 13px;
+}
+
+/* Tablet: three equal-width cards per row */
+@media (max-width: 1100px) {
+  .team-card-grid-2028,
+  .team-card-grid-2029 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  .team-card-grid-2028 .team-member-card:first-child {
+    grid-column: 1;
+  }
+
+  .team-card-grid-2028 .team-member-card:nth-child(2) {
+    grid-column: 3;
+  }
+}
+
+/* Mobile: two equal-width cards per row */
+@media (max-width: 700px) {
+  .team-card-grid-2028,
+  .team-card-grid-2029 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+  }
+
+  .team-card-grid-2028 .team-member-card:first-child,
+  .team-card-grid-2028 .team-member-card:nth-child(2) {
+    grid-column: auto;
+  }
+
+  .team-directory {
+    gap: 38px;
+  }
+
+  .team-member-info {
+    padding: 9px 9px 5px;
+  }
+}
+
+/* Small mobile screens */
+@media (max-width: 420px) {
+  .team-card-grid-2028,
+  .team-card-grid-2029 {
+    gap: 11px;
+  }
+
+  .team-member-card {
+    padding: 5px;
+    border-radius: 12px;
+  }
+
+  .team-member-info h3 {
+    font-size: 13px;
+  }
+
+  .team-member-role {
+    font-size: 8px;
+  }
+
+  .team-member-linkedin {
+    font-size: 10px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  .team-member-card,
+  .team-member-card::before,
+  .team-member-linkedin {
+    animation: none;
+    transition: none;
+  }
+
+  .team-member-card:hover {
+    transform: none;
+  }
+}
+
+/* Our Team masthead */
+.team-section-masthead {
+  width: 100%;
+  text-align: center;
+  margin-top: -20px !important;
+  margin-bottom: 24px !important;
+  padding-top: 0 !important;
+}
+
+.team-section-masthead .masthead-layout {
+  display: block;
+  width: 100%;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+
+.team-section-masthead .masthead-copy {
+  width: 100%;
+  max-width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.team-section-masthead .team-masthead-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  width: 100%;
+  margin-inline: auto;
+}
+
+.team-section-masthead .team-masthead-title h1 {
+  margin: 0 !important;
+  font-size: clamp(28px, 3.4vw, 44px) !important;
+  line-height: 1.1 !important;
+  text-align: center;
+}
+
+.team-section-masthead .team-masthead-logo {
+  flex: 0 0 auto;
+}
+
+.team-section-masthead .masthead-intro {
+  width: 100%;
+  margin: 12px auto 0 !important;
+  text-align: center;
+  font-size: 15px !important;
+}

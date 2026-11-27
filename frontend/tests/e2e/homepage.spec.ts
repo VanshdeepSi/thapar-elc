@@ -33,12 +33,14 @@ test('navigation leads to the introduction and existing portal destinations', as
       .getByRole('navigation', { name: 'Main navigation' })
       .getByRole('link', { name: 'Sign in', exact: true }),
   ).toHaveAttribute('href', '/signin')
-  const actions = page.getByRole('group', { name: 'Portal Navigation Actions' })
-  expect(
-    await actions
-      .getByRole('link')
-      .evaluateAll((links) => links.map((link) => link.getAttribute('href'))),
-  ).toEqual(['/activities', '/people', 'https://elc-portal.pages.dev/verify'])
+  await expect(page.getByRole('link', { name: 'Verify credential ledger' })).toHaveAttribute(
+    'href',
+    'https://elc-portal.pages.dev/verify',
+  )
+  await expect(page.getByRole('link', { name: 'Explore all activities' })).toHaveAttribute(
+    'href',
+    '/activities',
+  )
 })
 
 test('mobile and tablet layouts fit the screen with directly accessible navigation', async ({
@@ -153,13 +155,20 @@ test('project previews open original artwork with source details and restore key
   })
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  const projects = page.locator('.projects-dossier-list')
+  const projects = page.getByRole('region', { name: 'Projects developed at ELC' })
   await projects.scrollIntoViewIfNeeded()
-  await expect(projects.locator('.project-photo-btn img')).toHaveCount(4)
-  await expect(projects.getByRole('heading', { name: 'Cyclone detection model' })).toHaveCount(0)
-  await expect(
-    projects.getByRole('heading', { name: 'Autonomous self-balancing robot' }),
-  ).toHaveCount(0)
+  const featured = projects.getByRole('tablist', { name: 'Featured Projects' })
+  expect(await featured.getByRole('tab').allTextContents()).toEqual([
+    '01THAR-EV(2018–2023)',
+    '02Outdoor AV(2019–2023)',
+    '03JEE-1 Ventilator(2020–2021)',
+  ])
+  await featured.getByRole('tab', { name: /JEE-1 Ventilator/ }).click()
+  await expect(featured.getByRole('tab', { name: /JEE-1 Ventilator/ })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  )
+  await expect(projects.locator('.project-photo-btn img')).toHaveCount(1)
   await expect(projects.getByText('Faculty-led research', { exact: true })).toBeVisible()
 
   const photograph = page.getByRole('button', { name: 'View photo of Jee-1 Mechanical Ventilator' })
@@ -183,7 +192,7 @@ test('project previews open original artwork with source details and restore key
     .analyze()
   expect(accessibility.violations.map((item) => item.id)).toEqual([])
   await page.keyboard.press('ArrowLeft')
-  await expect(viewer.getByRole('heading', { name: 'Materials-testing machines' })).toBeVisible()
+  await expect(viewer.getByRole('heading', { name: 'Outdoor autonomous vehicle' })).toBeVisible()
   await page.keyboard.press('ArrowRight')
   await page.keyboard.press('ArrowRight')
   await expect(viewer.getByRole('heading', { name: 'THAR-EV' })).toBeVisible()

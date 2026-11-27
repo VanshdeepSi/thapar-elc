@@ -15,9 +15,24 @@ export default defineConfig({
       args: ['--no-sandbox'],
     },
   },
-  webServer: {
-    command: 'npm run dev -- --port 5173 --strictPort',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
-  },
+  projects: [
+    { name: 'site', testIgnore: /portal-cycles\.spec\.ts/ },
+    // Switching the active cycle would break the portal suites if it ran beside them.
+    { name: 'cycle-switch', testMatch: /portal-cycles\.spec\.ts/, dependencies: ['site'] },
+  ],
+  // The portal suites need the API. `dev:e2e` rebuilds the local database from the seed, so a
+  // Postgres server must be running first (npm run db:start).
+  webServer: [
+    {
+      command: 'npm run dev:e2e --workspace @elc/backend',
+      cwd: '..',
+      url: 'http://localhost:8787/health',
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'npm run dev -- --port 5173 --strictPort',
+      url: 'http://localhost:5173',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
 })

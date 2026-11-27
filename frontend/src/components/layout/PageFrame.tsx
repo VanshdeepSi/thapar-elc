@@ -21,12 +21,14 @@ export default function PageFrame({
     >
       <SectionMasthead name={name} title={title} intro={intro} />
       {children}
-      <div className="centre-page-end">
-        <span>Learn by making.</span>
-        <Link to="/activities">
-          Explore the activities <span aria-hidden="true">↗</span>
-        </Link>
-      </div>
+      {name !== 'Our Team' && (
+        <div className="centre-page-end">
+          <span>Learn by making.</span>
+          <Link to="/activities">
+            Explore the activities <span aria-hidden="true">↗</span>
+          </Link>
+        </div>
+      )}
     </main>
   )
 }

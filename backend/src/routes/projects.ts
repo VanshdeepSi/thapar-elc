@@ -1,67 +1,62 @@
-import type { ApiResponse, ProjectSummary } from '../types.js'
+import { HttpError, type Context } from '../http.js'
+import { currentUser } from '../session.js'
+import { OPENING_KINDS, activeCycle, type OpeningKind } from './faculty.js'
 
-export const SAMPLE_PROJECTS: ProjectSummary[] = [
-  {
-    id: 'proj_thar_ev',
-    projectNumber: 'ELC-2026-01',
-    title: 'THAR-eV: Full-Scale All-Terrain Electric Vehicle',
-    department: 'Mechanical Engineering',
-    leadMentor: 'Dr. R. K. Duvedi',
-    coMentors: ['Dr. Anil Arora', 'Dr. Vivek Panwar'],
-    seatsTotal: 10,
-    seatsOpen: 3,
-    status: 'approved',
-  },
-  {
-    id: 'proj_autonomous_vehicle',
-    projectNumber: 'ELC-2026-02',
-    title: 'Outdoor Autonomous Vehicle & Localization System',
-    department: 'Electrical and Instrumentation Engineering',
-    leadMentor: 'Dr. Bikramjit Sharma',
-    coMentors: ['Dr. Sandeep Mandia'],
-    seatsTotal: 10,
-    seatsOpen: 0,
-    status: 'approved',
-  },
-  {
-    id: 'proj_self_balancing_robot',
-    projectNumber: 'ELC-2026-03',
-    title: 'Two-Wheeled Autonomous Self-Balancing Robot with PID Control',
-    department: 'Mechatronics & Robotics',
-    leadMentor: 'Dr. Vivek Panwar',
-    coMentors: ['Dr. Shakti Singh'],
-    seatsTotal: 8,
-    seatsOpen: 2,
-    status: 'approved',
-  },
-  {
-    id: 'proj_cyclone_detection',
-    projectNumber: 'ELC-2026-04',
-    title: 'Multi-Spectral Satellite Imagery AI Cyclone Severity Prediction',
-    department: 'Computer Science and Engineering',
-    leadMentor: 'Dr. Sharad Saxena',
-    coMentors: ['Dr. Himanshu Chawla'],
-    seatsTotal: 10,
-    seatsOpen: 5,
-    status: 'approved',
-  },
-]
-
-export function handleGetProjects(url: URL): ApiResponse<ProjectSummary[]> {
-  const department = url.searchParams.get('department')
-  const openOnly = url.searchParams.get('openOnly') === 'true'
-
-  let filtered = [...SAMPLE_PROJECTS]
-  if (department) {
-    filtered = filtered.filter((p) => p.department.toLowerCase().includes(department.toLowerCase()))
-  }
-  if (openOnly) {
-    filtered = filtered.filter((p) => p.seatsOpen > 0)
-  }
-
+// GET /api/projects?department=&kind=&openOnly=true — the public directory of approved openings
+// in the active cycle. No private data: only mentor names, never applicants or contact details.
+// GET /api/projects?id= — one approved opening with its screening questions; signed-in callers
+// also get the interview slots that can still be booked.
+export async function publicProjects(ctx: Context) {
+  const cycle = await activeCycle(ctx)
+  const department = (ctx.url.searchParams.get('department') ?? '').trim()
+  const kind = ctx.url.searchParams.get('kind') ?? ''
+  if (kind && !OPENING_KINDS.includes(kind as OpeningKind))
+    throw new HttpError(400, 'Unknown kind filter.')
+  const openOnly = ctx.url.searchParams.get('openOnly') === 'true'
+  const id = ctx.url.searchParams.get('id') ?? ''
+  const projects =
+    cycle || id
+      ? await ctx.db.query<{ id: string }>(
+          `SELECT p.id, p.project_number AS "projectNumber", p.title, p.kind, p.reward,
+                  p.application_deadline AS "applicationDeadline", p.description, p.department,
+                  p.prerequisites, p.seats_total AS "seatsTotal", p.seats_open AS "seatsOpen",
+                  p.stipend_funded AS "stipendFunded", c.name AS "cycleName",
+                  lead.id AS "leadMentorId", lead.name AS "leadMentor",
+                  ARRAY(SELECT u.name FROM project_co_mentors m JOIN users u ON u.id = m.mentor_id
+                         WHERE m.project_id = p.id ORDER BY u.name) AS "coMentors",
+                  (c.is_active AND p.seats_open > 0
+                   AND (c.student_enrolment_deadline IS NULL
+                        OR c.student_enrolment_deadline >= CURRENT_DATE)
+                   AND (p.application_deadline IS NULL
+                        OR p.application_deadline >= CURRENT_DATE)) AS "applicationsOpen"
+                  ${id ? `, p.screening_instructions AS "screeningInstructions", p.screening_questions AS "screeningQuestions"` : ''}
+             FROM projects p
+             JOIN users lead ON lead.id = p.lead_mentor_id
+             JOIN cycles c ON c.id = p.cycle_id
+            WHERE p.status = 'approved'
+              AND CASE WHEN $5 <> '' THEN p.id = $5 ELSE p.cycle_id = $1 END
+              AND ($2 = '' OR lower(p.department) = lower($2))
+              AND (NOT $3 OR p.seats_open > 0)
+              AND ($4 = '' OR p.kind = $4)
+            ORDER BY p.project_number`,
+          [cycle?.id ?? null, department, openOnly, kind, id],
+        )
+      : []
+  const slots =
+    id && projects.length && (await currentUser(ctx.db, ctx.request))
+      ? await ctx.db.query(
+          `SELECT id, mode, location_or_url AS "locationOrUrl", start_time AS "startTime",
+                  duration_minutes AS "durationMinutes", capacity, booked_count AS "bookedCount"
+             FROM slots
+            WHERE project_id = $1 AND start_time > now() AND booked_count < capacity
+            ORDER BY start_time`,
+          [id],
+        )
+      : undefined
   return {
-    success: true,
-    data: filtered,
-    timestamp: new Date().toISOString(),
+    cycle: cycle && { name: cycle.name, startDate: cycle.startDate, endDate: cycle.endDate },
+    projects,
+    total: projects.length,
+    ...(slots ? { slots } : {}),
   }
 }

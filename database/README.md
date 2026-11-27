@@ -1,113 +1,84 @@
-# ELC Portal Database Architecture (Local & Deployed)
+# ELC portal database
 
-This directory manages the relational database schemas, migrations, and seed datasets for the **ELC Summer Internship Portal** across both **Local Development** and **Deployed Cloudflare D1 Production**.
+Shared portal schema, development seed and setup scripts for Turso and PostgreSQL.
+See [docs/database.md](../docs/database.md) for the table reference.
 
----
+## Turso
 
-## 1. Local Database Environment
+`elc` is the production database in the Mumbai region. `elc-demo` holds fictional development
+records for the local demo. Production has the schema only; no demo accounts are seeded there.
 
-The local database runs on Cloudflare D1's local SQLite storage layer emulated through Wrangler. No external database servers or Docker containers are required.
+The Worker selects Turso when `TURSO_DATABASE_URL` is present. Use a database-specific token in
+`TURSO_AUTH_TOKEN`; the account management API key is only for provisioning. Local Worker
+credentials belong in ignored `backend/.dev.vars`, with permissions limited to the owner:
 
-### Setup and Migration Commands (Local)
-
-1. **Apply Schema to Local Database:**
-
-   ```sh
-   npx wrangler d1 execute elc-portal-db --local --file=database/schema.sql
-   ```
-
-2. **Seed Local Database with Test Records:**
-
-   ```sh
-   npx wrangler d1 execute elc-portal-db --local --file=database/seed.sql
-   ```
-
-3. **Inspect Local Database Records:**
-   ```sh
-   npx wrangler d1 execute elc-portal-db --local --command="SELECT id, project_number, title, seats_open FROM projects"
-   ```
-
-Local database files are stored automatically by Wrangler in `.wrangler/state/v3/d1/` and are ignored by git.
-
----
-
-## 2. Deployed Cloudflare D1 Production Environment
-
-In production, the backend Cloudflare Worker binds directly to Cloudflare D1 (a globally distributed, serverless SQL database built on SQLite with automatic replication and snapshots).
-
-### Setup and Deployment Commands (Deployed / Production)
-
-1. **Create the Cloudflare D1 Database (One-time):**
-
-   ```sh
-   npx wrangler d1 create elc-portal-db
-   ```
-
-   _Copy the output `database_id` into `backend/wrangler.json` under `d1_databases[0].database_id`._
-
-2. **Apply Schema Migrations to Production:**
-
-   ```sh
-   npx wrangler d1 execute elc-portal-db --remote --file=database/schema.sql
-   ```
-
-3. **Seed Initial Cycles and Faculty Accounts to Production:**
-
-   ```sh
-   npx wrangler d1 execute elc-portal-db --remote --file=database/seed.sql
-   ```
-
-4. **Query Production Database:**
-
-   ```sh
-   npx wrangler d1 execute elc-portal-db --remote --command="SELECT count(*) as total_projects FROM projects"
-   ```
-
-5. **Create Automated Backup / Snapshot:**
-   ```sh
-   npx wrangler d1 export elc-portal-db --remote --output=database/backup-$(date +%Y%m%d).sql
-   ```
-
----
-
-## 3. Database Schema Overview
-
-```
-                      +-------------------+
-                      |       users       |
-                      +-------------------+
-                                | 1
-                                |
-             +------------------+------------------+
-             | lead_mentor                         | student
-             v *                                   v *
-      +--------------+      1        *     +---------------+
-      |   projects   |<--------------------|   enquiries   |
-      +--------------+                     +---------------+
-             | 1                                   |
-             |                                     v
-             | *                               +---------------+
-             +---------> slots <---------------|    offers     |
-             |                                 +---------------+
-             v *                                   |
-      +--------------+                             v
-      | submissions  |<--------------------+ certificates
-      +--------------+
+```dotenv
+TURSO_DATABASE_URL=libsql://your-database.turso.io
+TURSO_AUTH_TOKEN=your-database-token
 ```
 
-### Table Dictionary
+Vite blocks these credential files through its filesystem deny list, including `/@fs` requests.
+Keep this rule when updating the workspace or development server configuration.
 
-| Table                | Purpose                                    | Retention / Constraints               |
-| :------------------- | :----------------------------------------- | :------------------------------------ |
-| `users`              | Students, Faculty, Administrators          | Email constrained to `@thapar.edu`    |
-| `cycles`             | Summer internship timelines                | 1 active cycle at any given time      |
-| `projects`           | Faculty proposals and seat counters        | Maximum 10 seats per project          |
-| `project_co_mentors` | Co-mentors credited on projects            | Junction table                        |
-| `screening_forms`    | Project-specific screening criteria        | JSON form schema                      |
-| `slots`              | Screening & interview windows              | Online/offline, capacity limits       |
-| `enquiries`          | Student project applications               | 1 application per student per project |
-| `offers`             | Official offer sent by lead mentor         | **Expires strictly after 24 hours**   |
-| `submissions`        | Team deliverables (PPT, video, poster)     | Required before certification         |
-| `certificates`       | Issued credentials with unique QR hash     | Public verification endpoint          |
-| `admin_exceptions`   | Per-student or per-faculty limit overrides | Full administrative attribution       |
-| `audit_logs`         | Immutable audit trail                      | Append-only security logging          |
+The provisioned production credentials are stored locally in ignored `backend/.env.turso`.
+To apply the production schema again from the repository root:
+
+```sh
+set -a
+. backend/.env.turso
+set +a
+npm run db:setup:turso
+```
+
+Schema setup is idempotent and uses the existing `schema.sql` and `schema.d/` files. It maps
+PostgreSQL column types to SQLite and checks columns before additive migrations. No remote reset
+is provided. Seed records require the explicit `--seed --development` flags and a separate demo
+or test database; never use those flags against production.
+
+For the deployed Worker, set its database token with
+`npx wrangler secret put TURSO_AUTH_TOKEN --config backend/wrangler.json`, then deploy through
+the normal hosting workflow. Local credentials do not configure or deploy the hosted Worker.
+
+Turso write transactions serialise writers before seat, offer and booking checks. The SQL
+adapter preserves API boolean and JSON types and implements the portal's PostgreSQL-specific
+expressions. Run its compatibility checks after SQL changes:
+
+```sh
+node --test backend/tests/turso-sql.test.mjs
+```
+
+Browser tests can reuse a Worker connected to an isolated Turso test database. Export the same
+`TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for Playwright so direct fixtures use that database.
+For cloud latency, run `npm run test:e2e -- --timeout 90000`. Keep normal assertion timeouts;
+do not reuse production for tests. Default `CI=1` tests continue to start and seed PostgreSQL.
+
+## Local
+
+```sh
+npm run db:start         # start Postgres 17 in docker or podman on 127.0.0.1:54329
+npm run db:setup:local   # apply schema.sql and seed.sql (keeps existing rows)
+npm run db:reset:local   # drop everything, then schema.sql and seed.sql
+```
+
+The seed creates fictional accounts for the development sign-in: `admin.elc@thapar.edu`,
+`faculty.one@thapar.edu`, `faculty.two@thapar.edu` and `student.one` to `student.four`.
+
+To inspect the local database:
+
+```sh
+podman exec -it elc-postgres psql -U elc -d elc   # or docker exec
+```
+
+Set `DATABASE_URL` to use a different Postgres server with the same scripts.
+
+## Alternative: PostgreSQL (Neon)
+
+1. Create a Neon project and copy its **pooled** connection string.
+2. Apply the schema: `DATABASE_URL='postgres://...' npm run db:setup:remote`. It is idempotent
+   and never applies the seed.
+3. Give the Worker the same string: `cd backend && npx wrangler secret put DATABASE_URL`.
+4. Query it with `psql "$DATABASE_URL"`.
+
+Schema changes: edit `schema.sql` so a fresh database is correct, and for a database that already
+holds data add an explicit `ALTER TABLE` and run it with `psql`; `CREATE TABLE IF NOT EXISTS`
+does not alter existing tables.

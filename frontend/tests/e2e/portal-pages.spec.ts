@@ -34,19 +34,17 @@ test('activities support search, combined filters and clearing an empty result',
   await expect(
     page.getByRole('heading', { name: 'Robotic arm and Arduino programming', exact: true }),
   ).toBeVisible()
+  const department = page.getByRole('button', { name: /^Department: / })
+  await department.click()
   await page
-    .getByRole('group', { name: 'Filter by department' })
-    .getByRole('button', { name: 'Computer Science', exact: true })
+    .getByRole('menu', { name: 'Filter by department' })
+    .getByRole('menuitemradio', { name: 'Computer Science', exact: true })
     .click()
   await page.getByLabel('Filter by semester', { exact: true }).selectOption('2')
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await page.reload()
   await expect(page.getByLabel('Search activities')).toHaveValue('robotic')
-  await expect(
-    page
-      .getByRole('group', { name: 'Filter by department' })
-      .getByRole('button', { name: 'Computer Science', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(department).toHaveAccessibleName('Department: Computer Science')
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await page.getByLabel('Search activities').fill('nothing-matches-this')
   await expect(
@@ -80,58 +78,18 @@ test('activity details work on direct entry and retain catalogue filters', async
   await expect(page.getByRole('heading', { name: 'This page isn’t available' })).toBeVisible()
 })
 
-test('registration validates input, exposes passwords on request and creates no fake account', async ({
-  page,
-}) => {
-  const submissions: string[] = []
-  page.on('request', (request) => {
-    if (request.method() === 'POST') submissions.push(request.url())
-  })
+// Sign-in is Google-only for @thapar.edu accounts, so the old password forms no longer exist.
+// The signed-in behaviour is covered in portal.spec.ts.
+test('account pages collect no passwords and store nothing in the browser', async ({ page }) => {
   await page.goto('/register')
-  await page.getByRole('button', { name: 'Create account', exact: true }).click()
-  await expect(page.getByLabel('Full name', { exact: true })).toBeFocused()
-  await expect(page.getByText('Enter your full name.')).toBeVisible()
-  await page.getByLabel('Full name', { exact: true }).fill('ELC Student')
-  await page.getByLabel('Email address', { exact: true }).fill('invalid-email')
-  await page.getByLabel('Password', { exact: true }).fill('short')
-  await page.getByLabel('Confirm password', { exact: true }).fill('different')
-  await page.getByRole('button', { name: 'Create account', exact: true }).click()
-  await expect(page.getByText('Enter a valid email address.')).toBeVisible()
-  await expect(page.getByText('Your passwords do not match.')).toBeVisible()
-  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('aria-invalid', 'true')
-  await page.getByRole('button', { name: 'Show password', exact: true }).click()
-  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'text')
-  await page.getByRole('button', { name: 'Hide password', exact: true }).click()
-  await expect(page.getByLabel('Password', { exact: true })).toHaveAttribute('type', 'password')
-  await page.getByLabel('Email address', { exact: true }).fill('student@example.com')
-  await page.getByLabel('Password', { exact: true }).fill('Engineering123')
-  await page.getByLabel('Confirm password', { exact: true }).fill('Engineering123')
-  await page.getByRole('button', { name: 'Create account', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('Registration opens soon')
-  await expect(page).toHaveURL(/\/register$/)
-  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('')
-  expect(submissions).toEqual([])
-  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
-  await page.getByRole('link', { name: 'Explore activities in the meantime' }).click()
-  await expect(page).toHaveURL(/\/activities$/)
-})
-
-test('sign in validates required inputs and explains frontend-only account availability', async ({
-  page,
-}) => {
-  await page.goto('/signin')
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByLabel('Email address', { exact: true })).toBeFocused()
-  await expect(page.getByText('Enter your email address.')).toBeVisible()
-  await expect(page.getByText('Enter your password.')).toBeVisible()
-  await page.getByLabel('Email address', { exact: true }).fill('student@example.com')
-  await page.getByLabel('Password', { exact: true }).fill('Engineering123')
-  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('Account sign-in is coming soon')
   await expect(page).toHaveURL(/\/signin$/)
-  await expect(page.getByLabel('Password', { exact: true })).toHaveValue('')
-  await page.goto('/signin?tab=signup')
-  await expect(page).toHaveURL(/\/register$/)
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Sign in')
+  await expect(page.getByText('there is no separate password or registration')).toBeVisible()
+  await expect(page.locator('input[type="password"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Create account' })).toHaveCount(0)
+  expect(await page.evaluate(() => [localStorage.length, sessionStorage.length])).toEqual([0, 0])
+  await page.goto('/sign-in')
+  await expect(page).toHaveURL(/\/signin$/)
 })
 
 test('new pages fit small screens and pass accessibility checks with the shared page shell', async ({

@@ -1,0 +1,511 @@
+/* Dashboard-only geometry. Shared paper, readouts, controls and motion come from the kit. */
+.portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+  .dashboard-view {
+    font-variant-numeric: tabular-nums;
+  }
+  .dashboard-readouts-loading dt i {
+    display: block;
+    width: 96px;
+    max-width: 100%;
+    height: 18px;
+    border-block: 5px solid var(--p-surface);
+    background: var(--p-line);
+  }
+  .dashboard-readouts-loading dd > i {
+    display: block;
+    width: 72px;
+    height: 42px;
+    border-block: 6px solid var(--p-surface);
+    background: var(--p-line-strong);
+  }
+  .dashboard-readouts-loading small i {
+    display: block;
+    width: 96px;
+    height: 20px;
+    border-block: 6px solid var(--p-surface);
+    background: var(--p-line-strong);
+  }
+  .dashboard-flow-loading,
+  .dashboard-view .portal-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 32px;
+    margin: 0 0 28px;
+    padding: 8px;
+    border: 1px solid var(--p-navy);
+    border-radius: 4px;
+    background: var(--p-navy);
+  }
+  .dashboard-flow-loading i {
+    min-height: 148px;
+    border: 1px solid var(--p-line-strong);
+    border-bottom-width: 3px;
+    background: var(--p-navy-deep);
+  }
+  .dashboard-view .portal-flow-station {
+    min-width: 0;
+  }
+  .dashboard-view .portal-flow-station button {
+    grid-template-columns: auto 1fr;
+    min-height: 148px;
+    gap: 12px;
+    border-color: transparent;
+    background: var(--p-navy);
+    color: var(--p-field);
+  }
+  .dashboard-view .portal-flow-station button:is(:hover, [aria-pressed='true']) {
+    background: var(--p-navy-deep);
+  }
+  .dashboard-view .portal-flow-station button[aria-pressed='true'] {
+    border-bottom-color: var(--p-field);
+  }
+  .dashboard-view .portal-flow-station button:focus-visible {
+    outline-color: var(--p-field);
+  }
+  .dashboard-view .portal-flow-index {
+    color: var(--p-on-navy);
+  }
+  .dashboard-view .portal-flow button > span:last-child {
+    grid-column: 1 / -1;
+    padding-left: 26px;
+  }
+  .dashboard-view .portal-flow .portal-readout {
+    font: 500 48px/1.1 var(--font-note);
+    letter-spacing: -0.05em;
+  }
+  /* On navy the stage numerals carry the status colour key. */
+  .dashboard-view .portal-flow-station[data-tone='ok'] .portal-readout {
+    color: var(--p-ok-on-navy);
+  }
+  .dashboard-view .portal-flow-station[data-tone='wait'] .portal-readout {
+    color: var(--p-wait-on-navy);
+  }
+  .dashboard-view .portal-flow-station[data-tone='ok'] button:not([aria-pressed='true']) {
+    border-bottom-color: var(--p-ok-on-navy);
+  }
+  .dashboard-view .portal-flow-station[data-tone='wait'] button:not([aria-pressed='true']) {
+    border-bottom-color: var(--p-wait-on-navy);
+  }
+  .dashboard-view .portal-flow-station[data-tone='ok'] .portal-tone-dot {
+    background: var(--p-ok-on-navy);
+  }
+  .dashboard-view .portal-flow-station[data-tone='wait'] .portal-tone-dot {
+    background: var(--p-wait-on-navy);
+  }
+  .dashboard-view .portal-flow-connector {
+    top: 70px;
+  }
+  .dashboard-view .portal-flow-connector path {
+    stroke: var(--p-on-navy);
+  }
+  .dashboard-view .portal-table {
+    table-layout: fixed;
+    min-width: 1040px;
+  }
+  .dashboard-view .portal-table :is(th, td) {
+    overflow-wrap: anywhere;
+  }
+  .dashboard-view .portal-table tbody > tr > :first-child {
+    border-right: 1px solid var(--p-line);
+    background: var(--p-surface);
+  }
+  .dashboard-view .portal-table tbody > tr:is(:hover, :focus-within) > :first-child {
+    background: var(--p-row-hover);
+  }
+  .dashboard-view .portal-table tbody > tr[data-ack] > :first-child {
+    background: var(--p-ok-soft);
+  }
+  .dashboard-view .portal-table .is-actions {
+    white-space: normal;
+  }
+  .dashboard-view .portal-table .is-actions > * {
+    margin: 0 4px 6px 0;
+  }
+  .dashboard-view .portal-table small .portal-badge {
+    margin-top: 4px;
+  }
+  /* Pipeline columns are named, because Mentor is omitted when every row shares one. */
+  .dashboard-view[data-view='pipeline'] .portal-table {
+    min-width: 960px;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table .is-opening {
+    width: 26%;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table .is-person {
+    width: 16%;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table .is-stage {
+    width: 25%;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table .is-deliverables {
+    width: 14%;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table .is-outcome {
+    width: 156px;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table :is(th, td) {
+    padding-block: 10px;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table tbody > tr {
+    cursor: pointer;
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table tbody > tr[data-ready] > * {
+    background: var(--p-wait-soft);
+  }
+  .dashboard-view[data-view='pipeline'] .portal-table tbody > tr[data-ready] > :first-child {
+    box-shadow: inset 3px 0 0 var(--p-wait);
+  }
+  /* Wide screens: the page scrolls and the header sticks below the dock, so rows never clip. */
+  @media (min-width: 1240px) {
+    .dashboard-view[data-view='pipeline'] .portal-table-wrap {
+      overflow: visible;
+      max-height: none;
+    }
+    .dashboard-view[data-view='pipeline'] .portal-table-wrap .portal-table thead th {
+      position: sticky;
+      top: 0;
+    }
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(1) {
+    width: 14%;
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(2) {
+    width: 15%;
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(3) {
+    width: 21%;
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(4) {
+    width: 7%;
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(5) {
+    width: 10%;
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(6) {
+    width: 14%;
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(7) {
+    width: 13%;
+  }
+  .dashboard-view[data-view='attendance'] .portal-table th:nth-child(8) {
+    width: 6%;
+  }
+  .dashboard-view .portal-table-wrap[aria-label='Timetable'] th:nth-child(1) {
+    width: 15%;
+  }
+  .dashboard-view .portal-table-wrap[aria-label='Timetable'] th:nth-child(2) {
+    width: 15%;
+  }
+  .dashboard-view .portal-table-wrap[aria-label='Timetable'] th:nth-child(3) {
+    width: 24%;
+  }
+  .dashboard-view .portal-table-wrap[aria-label='Meetings'] th:first-child {
+    width: 18%;
+  }
+  .dashboard-view[data-view='cohort'] .portal-table th:first-child {
+    width: 52px;
+  }
+  .dashboard-view[data-view='cohort'] .portal-table th:nth-child(2) {
+    width: 18%;
+  }
+  .dashboard-view[data-view='cohort'] .portal-table th:nth-child(4) {
+    width: 28%;
+  }
+  .dashboard-view[data-view='cohort'] .portal-table th:nth-child(6) {
+    width: 20%;
+  }
+  .dashboard-view .portal-toolbar > .portal-segmented {
+    align-self: end;
+    margin-bottom: 1px;
+  }
+  .dashboard-form .portal-facts {
+    margin-bottom: 0;
+    padding: 16px;
+    border: 1px solid var(--p-line);
+    background: var(--p-bg);
+  }
+  .dashboard-form > .portal-actions {
+    padding-top: 16px;
+    border-top: 1px solid var(--p-line);
+  }
+  .dashboard-form .dashboard-form-time {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .dashboard-week-wrap {
+    margin-bottom: 24px;
+    overflow: auto;
+    border: 1px solid var(--p-line);
+    border-top: 2px solid var(--p-navy);
+    background: var(--p-surface);
+    scrollbar-color: var(--p-line-strong) var(--p-surface);
+    scroll-padding-left: var(--p-ledger-scroll-padding, 80px);
+  }
+  .dashboard-week {
+    display: grid;
+    min-width: 1178px;
+    width: 100%;
+    isolation: isolate;
+  }
+  .dashboard-week-corner,
+  .dashboard-week-time {
+    position: sticky;
+    left: var(--p-ledger-left, 0);
+    z-index: 3;
+    grid-column: 1;
+    padding: 4px 12px;
+    border-right: 1px solid var(--p-line);
+    background: var(--p-surface);
+    color: var(--p-muted);
+    font: 12px/20px var(--font-note);
+  }
+  .dashboard-week-corner {
+    grid-row: 1;
+    padding-block: 12px;
+    border-bottom: 1px solid var(--p-line-strong);
+    font-size: 11px;
+    text-transform: uppercase;
+  }
+  .dashboard-week-day {
+    display: grid;
+    grid-template-rows: subgrid;
+    min-width: 0;
+    border-right: 1px solid var(--p-line);
+  }
+  .dashboard-week-day:last-child {
+    border-right: 0;
+  }
+  .dashboard-week-day h3 {
+    grid-row: 1;
+    padding: 12px 8px;
+    border-bottom: 1px solid var(--p-line-strong);
+    color: var(--p-navy);
+    font: 500 14px/20px var(--font-body);
+  }
+  .dashboard-week-rule {
+    border-top: 1px solid var(--p-line);
+    pointer-events: none;
+  }
+  .dashboard-week-empty {
+    grid-row: 2;
+    grid-column: 1;
+    padding: 6px 8px;
+    color: var(--p-muted);
+  }
+  .dashboard-week-block {
+    z-index: 1;
+    align-self: start;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
+    margin: 0 6px 4px;
+    padding: 10px;
+    border: 1px solid var(--p-line-strong);
+    border-left: 3px solid var(--p-navy);
+    background: var(--p-navy-soft);
+    overflow-wrap: anywhere;
+  }
+  .dashboard-week-block h4 {
+    margin: 6px 0;
+    color: var(--p-navy);
+    font: 600 14px/20px var(--font-body);
+  }
+  .dashboard-week-block > span {
+    display: block;
+    color: var(--p-muted);
+    font-size: 14px;
+    line-height: 20px;
+  }
+  .dashboard-week-block .dashboard-week-range {
+    white-space: nowrap;
+    color: var(--p-navy);
+    font: 14px/20px var(--font-note);
+  }
+}
+
+@media (max-width: 820px) {
+  .portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+    .dashboard-view .portal-flow {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 24px;
+    }
+    .dashboard-flow-loading {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px 24px;
+    }
+    .dashboard-readouts-loading dd > i {
+      height: 33.6px;
+    }
+    .dashboard-view .portal-flow-station {
+      padding: 0;
+    }
+    .dashboard-view .portal-flow button {
+      grid-template-columns: auto 1fr;
+      justify-content: flex-start;
+      gap: 8px;
+      min-height: 124px;
+      padding: 12px;
+    }
+    .dashboard-view .portal-flow button > span:last-child {
+      grid-column: 1 / -1;
+      padding-left: 24px;
+    }
+    .dashboard-view .portal-flow .portal-readout {
+      font-size: 40px;
+    }
+    .dashboard-flow-loading i {
+      min-height: 124px;
+    }
+    .dashboard-view .portal-flow-connector {
+      top: 58px;
+    }
+    .dashboard-view .portal-flow-station:nth-child(3) .portal-flow-connector {
+      display: none;
+    }
+    .dashboard-view .portal-table-wrap[data-numbered] .portal-table > thead > tr > :first-child,
+    .dashboard-view .portal-table > thead > tr > :first-child,
+    .dashboard-view .portal-table-wrap[data-numbered] .portal-table > tbody > tr > :first-child,
+    .dashboard-view .portal-table > tbody > tr > :first-child {
+      position: sticky;
+      left: var(--p-ledger-left, 0);
+      z-index: 11;
+    }
+    .dashboard-view .portal-table-wrap[data-numbered] .portal-table > tbody > tr > :first-child,
+    .dashboard-view .portal-table > tbody > tr > :first-child {
+      z-index: 2;
+    }
+    .dashboard-view .portal-table-wrap {
+      scroll-padding-left: var(--p-ledger-scroll-padding, 180px);
+    }
+    .dashboard-view[data-view='pipeline'] .portal-table-wrap {
+      max-height: none;
+    }
+    .dashboard-view[data-view='pipeline'] .portal-table-wrap[data-numbered] .portal-table {
+      width: 1040px;
+    }
+    .dashboard-view[data-view='pipeline']
+      .portal-table-wrap[data-numbered]
+      .portal-table
+      .is-opening {
+      width: 188px;
+    }
+    .dashboard-view[data-view='cohort'] .portal-table > :is(thead, tbody) > tr > :nth-child(2) {
+      position: sticky;
+      left: var(--p-ledger-second-left, 52px);
+      z-index: 2;
+      width: 158px;
+      background: var(--p-surface);
+      border-right: 1px solid var(--p-line);
+    }
+    .dashboard-view[data-view='cohort'] .portal-table > thead > tr > :nth-child(2) {
+      z-index: 11;
+    }
+    .dashboard-view[data-view='cohort']
+      .portal-table
+      tbody
+      > tr:is(:hover, :focus-within)
+      > :nth-child(2) {
+      background: var(--p-row-hover);
+    }
+  }
+}
+
+@media (max-width: 480px) {
+  .portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+    .dashboard-form .dashboard-form-time {
+      grid-template-columns: 1fr;
+    }
+  }
+}
+
+/* Pipeline pieces shared by every role. */
+.portal-app {
+  .pipeline-stage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+  }
+  .pipeline-stage > small {
+    margin: 0;
+  }
+  .pipeline-certificate {
+    display: block;
+  }
+  .pipeline-details {
+    display: inline-block;
+    min-height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--p-muted);
+    font: 400 12px/24px var(--font-note);
+    letter-spacing: 0.04em;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .pipeline-details:hover {
+    color: var(--p-navy);
+  }
+  .pipeline-details:focus-visible {
+    outline: 2px solid var(--p-navy);
+    outline-offset: 2px;
+  }
+  .is-actions > .pipeline-details,
+  .is-actions > .pipeline-certificate + .pipeline-details,
+  .is-actions > .pipeline-none + .pipeline-details {
+    display: block;
+    margin-top: 4px;
+  }
+  .pipeline-record {
+    display: grid;
+    gap: 24px;
+    padding-block: 24px;
+  }
+  .pipeline-record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+}
+
+.dashboard-phone-agenda,
+.dashboard-schedule-jumps {
+  display: none;
+}
+@media (max-width: 820px) {
+  .portal-app:is([data-portal-role='admin'], [data-portal-role='faculty']) {
+    .dashboard-schedule-jumps {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    #schedule-timetable,
+    #schedule-meetings {
+      scroll-margin-top: 80px;
+    }
+    .dashboard-phone-agenda {
+      display: block;
+    }
+    .dashboard-staff-week:not([data-visible]),
+    #schedule-timetable .portal-table-wrap {
+      display: none;
+    }
+    .dashboard-agenda-day {
+      padding: 16px;
+      border-bottom: 1px solid var(--p-line);
+    }
+    .dashboard-agenda-day ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .dashboard-agenda-day li {
+      display: grid;
+      justify-items: start;
+      gap: 4px;
+      padding-top: 10px;
+    }
+  }
+}

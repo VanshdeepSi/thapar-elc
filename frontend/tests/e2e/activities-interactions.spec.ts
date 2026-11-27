@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
-test('department pills, semester filters and previews preserve the browsing context', async ({
+test('department menu, semester filters and previews preserve the browsing context', async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
@@ -9,15 +9,22 @@ test('department pills, semester filters and previews preserve the browsing cont
   await expect(page.locator('.activity-spec-row')).toHaveCount(26)
   await expect(page.locator('.semester-split-section')).toHaveCount(5)
   await page.getByLabel('Search activities').fill('robot')
-  const computerScience = page
-    .getByRole('group', { name: 'Filter by department' })
-    .getByRole('button', { name: 'Computer Science', exact: true })
-  await computerScience.click()
-  await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
+  const department = page.getByRole('button', { name: /^Department: / })
+  await department.click()
+  const menu = page.getByRole('menu', { name: 'Filter by department' })
+  await menu.getByRole('menuitemradio', { name: 'Computer Science', exact: true }).click()
+  await expect(menu).toHaveCount(0)
+  await expect(department).toHaveAccessibleName('Department: Computer Science')
   await page.getByLabel('Filter by semester', { exact: true }).selectOption('2')
   await page.reload()
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
-  await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
+  await expect(department).toHaveAccessibleName('Department: Computer Science')
+  await department.click()
+  await expect(
+    menu.getByRole('menuitemradio', { name: 'Computer Science', exact: true }),
+  ).toHaveAttribute('aria-checked', 'true')
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
   const opener = page.getByRole('button', {
     name: 'Preview Robotic arm and Arduino programming',
     exact: true,
@@ -42,7 +49,7 @@ test('department pills, semester filters and previews preserve the browsing cont
   await expect.poll(() => page.evaluate(() => document.body.style.overflow)).toBe('')
   await page.getByRole('link', { name: 'All activities', exact: true }).click()
   await expect(page.getByLabel('Search activities')).toHaveValue('robot')
-  await expect(computerScience).toHaveAttribute('aria-pressed', 'true')
+  await expect(department).toHaveAccessibleName('Department: Computer Science')
   await expect(page.getByLabel('Filter by semester', { exact: true })).toHaveValue('2')
   await page.getByRole('button', { name: 'Clear all', exact: true }).click()
   await expect(page.getByRole('status')).toHaveText('26 activities shown')

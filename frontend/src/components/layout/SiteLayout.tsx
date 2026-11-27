@@ -6,6 +6,7 @@ import HeaderBrand from './HeaderBrand'
 import { faculty } from '../../data/faculty'
 import { projects } from '../../data/content'
 import PageBoundary, { PageLoading } from './PageBoundary'
+import { useSession } from '../../hooks/useSession'
 
 export const sitePages = [
   'Home',
@@ -35,10 +36,11 @@ function RouteEffects() {
         {
           ...Object.fromEntries(sitePages.map((name) => [pagePath(name), name])),
           '/activities': 'Activities',
-          '/register': 'Register',
           '/signin': 'Sign in',
+          '/team': 'Our Team',
         } as Record<string, string>
-      )[pathname]
+      )[pathname] ??
+      (pathname.startsWith('/verify') ? 'Verify a certificate' : undefined)
     document.title = page ? `${page} | ELC, TIET` : 'Page not found | ELC, TIET'
     const descriptions: Record<string, string> = {
       '/': 'Discover hands-on engineering at the Experiential Learning Centre, TIET Patiala. Explore student projects, studios and faculty mentorship.',
@@ -49,7 +51,7 @@ function RouteEffects() {
       '/people':
         'Meet ELC leadership and faculty coordinators. Browse disciplines, expertise and documented project mentorship.',
       '/projects':
-        'Explore six documented ELC projects, from THAR-EV to robotics, materials testing and healthcare engineering.',
+        'Explore five documented ELC projects, from THAR-EV to robotics, materials testing and healthcare engineering.',
       '/infrastructure':
         'Explore ELC makerspaces for mechanical engineering, electronics and robotics, and the work they support.',
       '/publications':
@@ -58,8 +60,8 @@ function RouteEffects() {
         'Explore documented ELC student projects and engineering milestones in the 2021–2025 archive.',
       '/contact':
         'Contact the Experiential Learning Centre at TIET Patiala about activities, projects, collaborations and workspace visits.',
-      '/signin': 'ELC account access and public learning activities.',
-      '/register': 'ELC account availability and public learning activities.',
+      '/signin': 'Sign in to the ELC portal with your Thapar Google account.',
+      '/team': 'Meet the student team behind the Experiential Learning Centre at TIET Patiala.',
     }
     const person = faculty.find((member) => pathname === `/people/${member.id}`)
     const project = projects.find((item) => pathname === `/projects/${item.id}`)
@@ -76,7 +78,7 @@ function RouteEffects() {
     const robots = document.querySelector('meta[name="robots"]')
     robots?.setAttribute(
       'content',
-      page && !['/signin', '/register'].includes(pathname) ? 'index,follow' : 'noindex,follow',
+      page && pathname !== '/signin' ? 'index,follow' : 'noindex,follow',
     )
     // A lazy route may commit after the navigation effect. Wait for its actual content.
     const placePage = () => {
@@ -115,6 +117,7 @@ function RouteEffects() {
 
 export default function SiteLayout() {
   const { pathname } = useLocation()
+  const { user } = useSession()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuButton = useRef<HTMLButtonElement>(null)
   const header = useRef<HTMLElement>(null)
@@ -161,7 +164,7 @@ export default function SiteLayout() {
     }
   }, [menuOpen])
   const { scrollYProgress } = useScroll()
-  const glassHighlight = <span className="dock-active-surface" aria-hidden="true" />
+  const activeMark = <span className="dock-active-surface" aria-hidden="true" />
   return (
     <>
       <RouteEffects />
@@ -187,7 +190,7 @@ export default function SiteLayout() {
                 >
                   {({ isActive }) => (
                     <>
-                      {isActive && glassHighlight}
+                      {isActive && activeMark}
                       {name}
                       {name === 'Activities' && (
                         <span className="dock-status-dot" aria-hidden="true" />
@@ -198,7 +201,7 @@ export default function SiteLayout() {
               ))}
             </div>
             <NavLink to="/activities" className="dock-mobile-activities">
-              {({ isActive }) => <>{isActive && glassHighlight}Activities</>}
+              {({ isActive }) => <>{isActive && activeMark}Activities</>}
             </NavLink>
             <button
               ref={menuButton}
@@ -211,8 +214,8 @@ export default function SiteLayout() {
               {menuOpen ? 'Close' : 'Menu'}
               <span aria-hidden="true">{menuOpen ? '−' : '+'}</span>
             </button>
-            <NavLink className="button-link" to="/signin">
-              Sign in
+            <NavLink className="button-link" to={user ? '/portal' : '/signin'}>
+              {user ? 'Portal' : 'Sign in'}
             </NavLink>
           </nav>
         </div>
@@ -250,7 +253,7 @@ export default function SiteLayout() {
               </div>
               <address className="footer-address">
                 Experiential Learning Centre, Block B, Thapar Institute of Engineering &amp;
-                Technology, Bhadson Road, Patiala, Punjab 147004, India. Established 2018.
+                Technology, Bhadson Road, Patiala, Punjab 147004, India.
               </address>
             </div>
 
@@ -265,6 +268,9 @@ export default function SiteLayout() {
                 <Link to="/activities" className="footer-link">
                   Curriculum
                 </Link>
+                <Link to="/team" className="footer-link">
+                  Our Team
+                </Link>
                 <a
                   href="https://www.thapar.edu"
                   className="footer-link"
@@ -275,8 +281,8 @@ export default function SiteLayout() {
                 </a>
               </nav>
               <p className="footer-copyright font-mono">
-                © 2018–{new Date().getFullYear()} Experiential Learning Centre · TIET Patiala. All
-                rights reserved.
+                © {new Date().getFullYear()} Experiential Learning Centre · TIET Patiala. All rights
+                reserved.
               </p>
             </div>
           </div>

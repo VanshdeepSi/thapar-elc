@@ -20,11 +20,14 @@
     "preview": "npm run preview --workspace @elc/frontend --",
     "typecheck": "npm run typecheck --workspace @elc/frontend -- && npm run typecheck --workspace @elc/backend --",
     "test:e2e": "npm run test:e2e --workspace @elc/frontend --",
-    "db:setup:local": "bash database/local-setup.sh",
+    "db:setup:local": "node database/setup.mjs --seed",
     "db:setup:remote": "bash database/deploy-setup.sh",
+    "db:setup:turso": "node database/setup-turso.mjs",
     "clean": "node -e \"const fs=require('node:fs'); ['dist', 'out', 'frontend/dist', 'frontend/test-results', 'frontend/tsconfig.tsbuildinfo', 'backend/dist'].forEach(p => fs.rmSync(p, {recursive: true, force: true}))\"",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "db:start": "bash database/local-setup.sh",
+    "db:reset:local": "node database/setup.mjs --reset --seed"
   },
   "devDependencies": {
     "prettier": "^3.9.10",

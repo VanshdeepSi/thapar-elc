@@ -36,7 +36,7 @@
   font-size: clamp(44px, 5.2vw, 74px);
   font-weight: 600;
   line-height: 1.07;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   margin: 24px 0 0;
 }
 .folio-heading h1 > span {
@@ -75,7 +75,7 @@
 .folio-section-heading h2 {
   font-size: clamp(25px, 3vw, 38px);
   line-height: 1.16;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   font-weight: 550;
   margin-bottom: 0;
 }
@@ -181,7 +181,7 @@
   font-size: clamp(20px, 1.7vw, 24px);
   line-height: 1.18;
   font-weight: 550;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.015em;
   margin-bottom: 10px;
 }
 .identity-department {
@@ -400,7 +400,7 @@
 .folio-next strong {
   font-size: clamp(26px, 3.5vw, 48px);
   line-height: 1.15;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   font-weight: 500;
 }
 .folio-next-arrow {
@@ -524,7 +524,7 @@
   font-size: clamp(38px, 4.1vw, 60px);
   line-height: 1.05;
   font-weight: 500;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   margin-bottom: 22px;
 }
 .focus-copy > p:not(.folio-label) {
@@ -687,7 +687,7 @@
 .work-copy h3 {
   font-weight: 550;
   font-size: 28px;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   line-height: 1.15;
   margin-bottom: 16px;
 }
@@ -773,7 +773,7 @@
 .profile-hero-copy h1 {
   font-size: clamp(44px, 5vw, 72px);
   line-height: 1.05;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.025em;
   font-weight: 550;
   margin-bottom: 25px;
 }
@@ -822,7 +822,7 @@
 }
 .profile-conversation h2 {
   font-size: 40px;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
 }
 .profile-conversation > p:not(.folio-label) {
   font-size: 16px;
@@ -836,7 +836,7 @@
 .case-heading h1 {
   font-size: clamp(45px, 6.5vw, 86px);
   line-height: 1.05;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.025em;
   font-weight: 550;
   margin-bottom: 26px;
 }
@@ -922,7 +922,7 @@
   font-size: 36px;
   font-weight: 500;
   line-height: 1.15;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   margin-bottom: 22px;
 }
 .case-story-section > p:not(.folio-label) {

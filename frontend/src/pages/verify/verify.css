@@ -1,0 +1,95 @@
+/* Public certificate check. Uses the public site's tokens; every selector is verify-prefixed. */
+.verify-panel {
+  max-width: 760px;
+}
+.verify-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px;
+}
+.verify-form .field {
+  flex: 1 1 260px;
+}
+.verify-form input {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.verify-submit {
+  /* Lines the button up with the input, below the label. */
+  min-height: 48px;
+  margin-top: 31px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.verify-result {
+  margin: 32px 0 0;
+  padding: 24px 28px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--navy);
+  border-radius: 4px;
+  background: #fff;
+}
+.verify-result[data-state='valid'] {
+  border-left-color: #1c6a43;
+}
+.verify-result[data-state='invalid'] {
+  border-left-color: var(--red);
+}
+.verify-result h2 {
+  margin: 0 0 18px;
+  color: var(--navy);
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.verify-result[data-state='invalid'] h2 {
+  color: #96151f;
+}
+.verify-result dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: 18px 28px;
+  margin: 0;
+}
+.verify-result dt {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.verify-result dd {
+  margin: 4px 0 0;
+  color: #111827;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.verify-result dd small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+.verify-retry {
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 8px 18px;
+  border: 1px solid var(--navy);
+  border-radius: 4px;
+  background: #fff;
+  color: var(--navy);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+@media (max-width: 520px) {
+  .verify-submit {
+    width: 100%;
+    margin-top: 0;
+  }
+  .verify-result {
+    padding: 18px 16px;
+  }
+}

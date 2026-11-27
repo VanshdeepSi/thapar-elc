@@ -1,6 +1,10 @@
 # ELC portal
 
-React, TypeScript and Vite frontend for the Experiential Learning Centre at TIET, Patiala.
+React, TypeScript and Vite frontend, Cloudflare Worker API and Turso database for the
+Experiential Learning Centre at TIET, Patiala.
+
+The API also supports PostgreSQL for container-based local development.
+See [database/README.md](database/README.md) for Turso setup and local demo configuration.
 
 Canonical repository: [MicrosoftStudentChapter/elc](https://github.com/MicrosoftStudentChapter/elc).
 Use [DESIGN.md](DESIGN.md) for UI conventions, [AGENTS.md](AGENTS.md) for development and testing
@@ -8,7 +12,10 @@ instructions, and [PLANNER.md](PLANNER.md) for planning and maintaining changes.
 
 ```sh
 npm ci
-npm run dev
+npm run db:start          # local Postgres container (docker or podman)
+npm run db:reset:local    # schema + development records
+npm run dev:backend       # API on http://localhost:8787
+npm run dev               # site on http://localhost:5173
 npm run build
 npm run format:check
 npm run test:e2e
@@ -34,7 +41,9 @@ frontend/
       publications/      Project poster collection
       news/              Milestone archive
       contact/           Enquiries and campus details
-      auth/              Account forms
+      auth/              Google sign-in page
+      portal/            Signed-in application: shell and kit in components/, one folder per module
+      verify/            Public certificate check
       not-found/         Missing-route page
     components/
       layout/            Shared dock, footer, page frames and error boundary
@@ -56,12 +65,15 @@ backend/                 Cloudflare Worker & Node API service
   src/                   API route handlers, OpenAPI 3.1 generator, Swagger UI server
   package.json           Backend dependencies and commands
   tsconfig.json          TypeScript compiler configuration
-  wrangler.json          Cloudflare Worker configuration & D1 database bindings
+  wrangler.json          Cloudflare Worker configuration (production vars and the `dev` environment)
 database/                Relational database schemas and migration scripts
-  schema.sql             Cloudflare D1 / SQLite table definitions & indices
-  seed.sql               Test & staging seed records
-  local-setup.sh         Local D1 migration runner
-  deploy-setup.sh        Remote production D1 migration runner
+  schema.sql             PostgreSQL table definitions & indices (idempotent)
+  schema.d/              Additive schema owned by one portal module each
+  seed.sql               Development and test records only
+  seeds/                 Development records per portal module
+  setup.mjs              Applies the schema (and optionally the seed) to DATABASE_URL
+  local-setup.sh         Starts the local Postgres container
+  deploy-setup.sh        Applies the schema to the production database
   README.md              Local and deployed database guide
 docs/                    Engineering guides, architecture, API and wireframes
 .github/workflows/       CI/CD automation workflows (CI, Pages deploy, Worker deploy)
@@ -70,7 +82,6 @@ scripts/                 Asset maintenance scripts and compatibility shims
 .nvmrc                   Node.js version alias (22)
 package.json             Workspace commands and repository formatting
 package-lock.json        Single dependency lockfile
-vercel.json              Vercel hosting configuration
 wrangler.json            Cloudflare Pages configuration
 ```
 
@@ -95,13 +106,30 @@ The floating glass dock puts Activities immediately after Home on desktop, and k
 - **Publications**: original project poster reader, methodology and team credits. The page clearly distinguishes student records from a research bibliography.
 - **News**: documented 2021–2025 milestone archive, with shareable year filters and links to the corresponding case studies.
 - **Contact**: enquiry topic selection prefills the subject of real leadership email links; faculty profile links and campus directions remain available.
-- **Account pages**: styled consistently, with accessible field validation and explicit account-availability messaging.
+- **Sign in**: Google sign-in restricted to `@thapar.edu` accounts. `/register` redirects to `/signin`; there are no passwords.
+- **Portal** (`/portal`, signed-in): a separate application with its own dock; it never shows the public header or footer and shows data only. Sections:
+  - **Dashboard**: stage pipeline (application → deliverables → certificate), attendance and lab hours, weekly timetable and review meetings, and the cohort registry (staff).
+  - **Openings**: mentors post projects, fellowships, hackathons and events; admins approve, return or reject them; students apply; mentors screen applicants, run interview slots and send 24-hour offers.
+  - **People**: student directory and profiles (staff), faculty directory and profiles, roles (admin).
+  - **Programme**: year-round teams with applications and seats; events with registration and rosters.
+  - **Support**: doubt desk, facility bookings, a community channel and a message thread per opening.
+  - **Records**: certificates, cycles and the audit log (admin). Certificates are checked publicly at `/verify/<number>`.
 
 ## Delivery and operational limits
 
-Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Both Vercel and Cloudflare Pages serve `frontend/dist` with client-side SPA routing (`vercel.json` rewrites and `frontend/public/_redirects`); no runtime environment variables are required.
+Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Cloudflare Pages serves `frontend/dist` with client-side SPA routing through `frontend/public/_redirects`; the frontend needs no runtime environment variables (`VITE_API_URL` overrides the API origin at build time).
 
-Account access is **not connected to a backend**. Forms never transmit or persist credentials, simulate a session or claim successful account creation. A production authentication provider and its configuration are required before enabling account access. Public content works without signing in.
+### Portal accounts
+
+Sign-in uses Google Identity Services. The Worker verifies the ID token against Google's keys and requires both the Workspace domain (`hd`) and the address to be `thapar.edu`. The session is a random token in an `HttpOnly`, `SameSite=Lax` cookie; only its hash is stored. Roles are never inferred from an email address: addresses in `ADMIN_EMAILS` are admins, centre administrators grant faculty access through the admin accounts API (`POST /api/admin/users` for a new account or `PUT /api/admin/users/{id}` for an existing one), and every other Thapar account is a student. Every faculty and admin endpoint checks the role on the server.
+
+Production sign-in needs three things that are not in the repository:
+
+1. A Turso database. Set `TURSO_DATABASE_URL` in `backend/wrangler.json`, store a database-specific token with `npx wrangler secret put TURSO_AUTH_TOKEN` in `backend/`, and apply the schema with `npm run db:setup:turso` using those two environment variables. The Worker never uses the account management API key. PostgreSQL remains supported through `DATABASE_URL` when Turso is not configured.
+2. A Google OAuth web client ID with `https://elc.mlsctiet.com` as an authorised JavaScript origin, set as `GOOGLE_CLIENT_ID` in `backend/wrangler.json`.
+3. The administrators' addresses, comma-separated, as `ADMIN_EMAILS` in `backend/wrangler.json`.
+
+Until these are set the sign-in page says that sign-in is not switched on. The session cookie is same-site, so sign-in works on `elc.mlsctiet.com` (API on `elc-backend.mlsctiet.com`) but not on the `pages.dev` preview hosts. A development sign-in exists only when `DEV_LOGIN=true` outside production; it is used for local work and tests. Email notifications and file uploads are not built: deliverables and resumes are stored as links.
 
 Metadata is client-rendered; server rendering or prerendering would be needed for route-specific previews in crawlers that do not run JavaScript. Dates, capacity, affiliations and project claims follow the supplied/public source records and should be approved by the centre before institutional launch. News is explicitly an archive rather than a current announcements feed.
 
@@ -122,15 +150,15 @@ Project artwork provenance, including retained projects hidden from the homepage
 
 The images preserve their original compositions. Photos and posters use WebP quality 90; the separate previews use a maximum dimension of 640px at quality 85. Original-size artwork remains available in the viewer. The brief’s Google Drive activity folders require sign-in and were not used. The supplied document itself is not published.
 
-`frontend/public/images/elc-logo.png` is the unmodified source logo. The dock uses the original antialiased ELC letter panels. Earlier antialiased logo assets and the `scripts/enhance-logo.py` regeneration script remain available independently of the web build. Engineering illustrations use inline SVG and canvas. Photographs and portraits are stored locally as WebP. Inter and Source Serif 4 are self-hosted, with their SIL Open Font License notices in `frontend/public/fonts/`.
+`frontend/public/images/elc-logo.png` is the unmodified source logo. The dock uses the original antialiased ELC letter panels. Earlier antialiased logo assets and the `scripts/enhance-logo.py` regeneration script remain available independently of the web build. Engineering illustrations use inline SVG and canvas. Photographs and portraits are stored locally as WebP. Fraunces, Instrument Sans and JetBrains Mono (public site) and Inter and IBM Plex Mono (portal) are self-hosted, with their SIL Open Font License notices and a note on the Fraunces modification in `frontend/public/fonts/`.
 
 ## Verification
 
-Playwright covers responsive routes, images, WCAG checks, dock order and interactions, faculty/project filtering, image viewers, studio keyboard controls, archive filters, enquiry links, activity modal focus/return behavior, metadata transitions and honest account form states. Screenshots are saved under `frontend/test-results/` for review. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium binary when needed.
+Playwright covers sign-in restrictions, the portal shell for each role, and every portal module (main flow in the browser, refusals through the API, responsive and accessibility sweeps), plus responsive routes, images, WCAG checks, dock order and interactions, faculty/project filtering, image viewers, studio keyboard controls, archive filters, enquiry links, activity modal focus/return behavior, metadata transitions and the absence of password forms. The portal suite runs the real API against the configured database. Screenshots are saved under `frontend/test-results/` for review. Set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium binary when needed.
 
 ## Hosting
 
-[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Vercel site](https://elc-jade.vercel.app) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.mlsctiet.com)
+[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.mlsctiet.com)
 
 ### Cloudflare Pages
 
@@ -144,10 +172,4 @@ The repository is configured for direct deployment on Cloudflare Pages as well a
 - **SPA routing**: `frontend/public/_redirects` is copied to `frontend/dist/_redirects` during build with the rule `/* /index.html 200`, ensuring client-side routes resolve properly on reload and direct navigation.
 - **HTTP headers**: `frontend/public/_headers` configures security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) and caching policies (immutable caching for hashed `/assets/*` and `/fonts/*`, and `no-cache`/revalidate for `/index.html` and routing metadata).
 - **Project configuration**: `wrangler.json` specifies project name `elc-portal`, output directory `frontend/dist`, and compatibility date. Local preview can be run with `npm run pages:preview`.
-- **CI/CD**: `.github/workflows/deploy-pages.yml` builds and validates artifacts on pull requests, and deploys to Cloudflare Pages on push to `main` when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.
-
-### Vercel
-
-The Vercel project is linked to GitHub `main`. Pushing to that branch can trigger deployment; local development does not publish changes.
-
-Keep the Vercel Root Directory at the repository root. `vercel.json` runs the workspace build and publishes `frontend/dist`, with the same SPA rewrites and public asset URLs.
+- **CI/CD**: `.github/workflows/ci.yml` checks every branch push (and pull requests from forks): a Security job scans the git history for committed secrets with gitleaks and runs `npm audit --audit-level=high`, and a second job runs formatting, typecheck, build, the Turso SQL adapter test and the browser tests. `.github/workflows/deploy-pages.yml` builds, validates artifacts and deploys to Cloudflare Pages on push to `main` when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.

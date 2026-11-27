@@ -102,7 +102,7 @@ test('people search and profiles connect to the correct project page', async ({ 
   await expect(page.getByRole('heading', { name: 'Project evidence' })).toBeVisible()
 })
 
-test('publication posters open originals and contact links address the centre', async ({
+test('publication posters open originals and the contact page hides faculty details', async ({
   page,
 }) => {
   await page.goto('/publications')
@@ -114,12 +114,86 @@ test('publication posters open originals and contact links address the centre', 
   await page.keyboard.press('Escape')
   await expect(poster).toBeFocused()
   await page.goto('/contact')
-  await expect(page.getByRole('link', { name: /rkduvedi@thapar.edu/ })).toHaveAttribute(
-    'href',
-    'mailto:rkduvedi@thapar.edu',
-  )
-  await expect(page.getByRole('link', { name: /sharad.saxena@thapar.edu/ })).toHaveAttribute(
-    'href',
-    'mailto:sharad.saxena@thapar.edu',
-  )
+  await expect(page.getByText('rkduvedi@thapar.edu')).toHaveCount(0)
+  await expect(page.getByText('sharad.saxena@thapar.edu')).toHaveCount(0)
+  await expect(page.getByText(/Faculty profile/)).toHaveCount(0)
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
+})
+
+test('the enquiry form validates, retries, recovers from failure and keeps a session draft', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/contact')
+  await page.getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(page.getByLabel('Full name', { exact: true })).toBeFocused()
+  await expect(page.getByText('Enter your full name.')).toBeVisible()
+  await expect(page.getByText('Enter a valid email address.')).toHaveCount(0)
+
+  await page.getByLabel('Full name', { exact: true }).fill('Aarav Jain')
+  await page.getByLabel('Email address', { exact: true }).fill('not-an-email')
+  await page.getByLabel('Full name', { exact: true }).blur()
+  await page.getByLabel('Email address', { exact: true }).blur()
+  await expect(page.getByText('Enter a valid email address.')).toBeVisible()
+  await page.getByLabel('Email address', { exact: true }).fill('aarav@thapar.edu')
+  await expect(page.getByText('Enter a valid email address.')).toHaveCount(0)
+  await page
+    .getByLabel('Message', { exact: true })
+    .fill('We would like to collaborate on a robotics project.')
+  await expect(page.locator('.contact-alert')).toHaveCount(0)
+
+  let attempts = 0
+  await page.route('**/api/contact', (route) => {
+    attempts += 1
+    if (attempts === 1) route.fulfill({ status: 500, body: JSON.stringify({ success: false }) })
+    else
+      route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: { messageId: 'msg_test' } }),
+      })
+  })
+
+  await page.getByRole('button', { name: 'Send enquiry' }).click()
+  await expect(page.locator('.contact-alert')).toBeVisible()
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Aarav Jain')
+  await page.getByRole('button', { name: 'Retry' }).click()
+  await expect(page.getByRole('heading', { name: 'Enquiry submitted.' })).toBeVisible()
+  await expect(page.locator('.contact-alert')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'Send another enquiry' }).click()
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('')
+  await page.getByLabel('Full name', { exact: true }).fill('Draft Keeper')
+  await page.getByLabel('Message', { exact: true }).fill('Draft message text')
+  await page.reload()
+  await expect(page.getByLabel('Full name', { exact: true })).toHaveValue('Draft Keeper')
+  await expect(page.getByLabel('Message', { exact: true })).toHaveValue('Draft message text')
+})
+
+test('the contact page never scrolls sideways and keeps the footer below the content', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/contact')
+  await page.getByRole('button', { name: 'Send enquiry' }).click()
+  for (const [width, height] of [
+    [1920, 1080],
+    [1366, 768],
+    [1280, 600],
+    [768, 1024],
+    [390, 844],
+    [360, 640],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await expect
+      .poll(() =>
+        page.evaluate(() => ({
+          width: document.documentElement.scrollWidth <= window.innerWidth,
+          stacked:
+            document.querySelector('.site-footer').getBoundingClientRect().top >=
+            document.querySelector('.contact-page').getBoundingClientRect().bottom - 1,
+        })),
+      )
+      .toEqual({ width: true, stacked: true })
+  }
 })

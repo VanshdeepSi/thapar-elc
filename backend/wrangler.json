@@ -6,6 +6,22 @@
   "compatibility_flags": ["nodejs_compat"],
   "vars": {
     "ENVIRONMENT": "production",
-    "PORTAL_ORIGIN": "https://elc.mlsctiet.com"
+    "TURSO_DATABASE_URL": "libsql://elc-celestial-sagittarius-tmzvwf.aws-ap-south-1.turso.io",
+    "PORTAL_ORIGIN": "https://elc.mlsctiet.com",
+    "GOOGLE_CLIENT_ID": "",
+    "ADMIN_EMAILS": ""
+  },
+  "env": {
+    "dev": {
+      "vars": {
+        "ENVIRONMENT": "development",
+        "TURSO_DATABASE_URL": "",
+        "PORTAL_ORIGIN": "http://localhost:5173",
+        "GOOGLE_CLIENT_ID": "",
+        "ADMIN_EMAILS": "",
+        "DEV_LOGIN": "true",
+        "DATABASE_URL": "postgres://elc:elc@127.0.0.1:54329/elc"
+      }
+    }
   }
 }

@@ -1,13 +1,23 @@
 /* One visual language: warm paper, navy engineering ink, red annotations. */
 :root {
-  --font-body: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-display: 'Source Serif 4', Georgia, serif;
-  --font-note: 'IBM Plex Mono', ui-monospace, monospace;
+  --font-body: 'Instrument Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-note: 'JetBrains Mono', ui-monospace, monospace;
   --surface: #f0efea;
   --rule: #dcdad3;
   --ink: #191e24;
   --text-secondary: #52606c;
   font-family: var(--font-body);
+  /* Never fake a bold or italic: a missing weight or style falls back to the nearest real one. */
+  font-synthesis: none;
+}
+/* Headings and the display utility use Fraunces on every public page. Zero specificity, so a
+   page rule can still choose otherwise; the portal keeps its own type. */
+:where(h1, h2, h3, .font-display):not(:where(.portal-app *)) {
+  font-family: var(--font-display);
+}
+:where(.font-mono, .font-note):not(:where(.portal-app *)) {
+  font-family: var(--font-note);
 }
 body {
   background: var(--paper);
@@ -33,7 +43,7 @@ body {
 :where(.editorial-page, .folio-page, .activity-detail) :is(h1, h2, h3) {
   font-family: var(--font-display);
   font-weight: 500;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.015em;
 }
 :where(
   .centre-kicker,
@@ -94,7 +104,7 @@ body {
   max-width: 910px;
   color: var(--ink);
   font: 500 clamp(44px, 4.8vw, 72px)/1.08 var(--font-display);
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .section-masthead h1 em {
@@ -768,7 +778,7 @@ body {
 .auth-form-wrapper h1 {
   font-family: var(--font-display);
   font-weight: 500;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.015em;
 }
 .auth-page :is(input, .auth-submit, .auth-availability, .auth-feedback) {
   border-radius: 4px;
@@ -1081,4 +1091,14 @@ body {
 
 .hero-signature-scene .car-project-card {
   pointer-events: auto;
+}
+
+/* Centre leadership: both cards share the navy tone; the second card mirrors the first so its
+   portrait sits on the left at the same height. direction flips the grid columns at every
+   breakpoint; the copy resets to left-to-right. */
+.identity-photo-left .identity-main {
+  direction: rtl;
+}
+.identity-photo-left .identity-copy {
+  direction: ltr;
 }

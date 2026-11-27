@@ -62,7 +62,29 @@ function drawTower(
   const red = '#BE1E2D'
   const towerH = floorY - towerTopY
 
-  // 1. Sleek Ground Anchor Base Plate & Footing Pads
+  // 1. Fixed Ground Launchpad Datum & Anchor Base Plate
+  const groundGrad = ctx.createLinearGradient(towerX - 66, floorY, towerX + 66, floorY)
+  groundGrad.addColorStop(0, 'rgba(15, 39, 86, 0)')
+  groundGrad.addColorStop(0.2, 'rgba(15, 39, 86, 0.55)')
+  groundGrad.addColorStop(0.8, 'rgba(15, 39, 86, 0.55)')
+  groundGrad.addColorStop(1, 'rgba(15, 39, 86, 0)')
+  ctx.beginPath()
+  ctx.moveTo(towerX - 66, floorY + 0.5)
+  ctx.lineTo(towerX + 66, floorY + 0.5)
+  ctx.lineWidth = 1.25
+  ctx.strokeStyle = groundGrad
+  ctx.stroke()
+
+  // Subtle architectural engineering hatch marks beneath ground datum
+  ctx.lineWidth = 0.8
+  ctx.strokeStyle = 'rgba(15, 39, 86, 0.24)'
+  for (let hx = -44; hx <= 44; hx += 8) {
+    ctx.beginPath()
+    ctx.moveTo(towerX + hx, floorY + 1)
+    ctx.lineTo(towerX + hx - 3, floorY + 5)
+    ctx.stroke()
+  }
+
   const baseGrad = ctx.createLinearGradient(
     towerX - legSpread - 10,
     floorY,
@@ -950,10 +972,429 @@ function drawColoredCar(
   ctx.restore()
 }
 
+function smootherstep(t: number): number {
+  const u = Math.max(0, Math.min(1, t))
+  return u * u * u * (u * (u * 6 - 15) + 10)
+}
+
+interface DroneEnvelope {
+  zoneLeft: number
+  zoneRight: number
+  skyTop: number
+  skyBottomOpen: number
+  skyBottomRocket: number
+  towerGuardLeft: number
+  towerGuardRight: number
+  scale: number
+}
+
+// Smooth continuous aerial circuit filling available open sky without hovering stalls
+function evalDronePath(t: number, env: DroneEnvelope) {
+  const T = 10.5
+  const u = (((t % T) + T) % T) / T
+  const tau = u * Math.PI * 2
+
+  const nx = Math.max(-1, Math.min(1, 0.86 * Math.cos(tau) + 0.14 * Math.sin(2 * tau)))
+  const tx = (nx + 1) * 0.5
+  const x = env.zoneLeft + (env.zoneRight - env.zoneLeft) * tx
+
+  // Smoothly preserve clearance over the rocket tower/button on the east while diving deeper in open space
+  const guardT =
+    env.towerGuardRight > env.towerGuardLeft
+      ? smootherstep((x - env.towerGuardLeft) / (env.towerGuardRight - env.towerGuardLeft))
+      : 1
+  const localBottom = env.skyBottomOpen + (env.skyBottomRocket - env.skyBottomOpen) * guardT
+
+  const nyNorm = Math.max(
+    0.05,
+    Math.min(0.94, 0.49 + 0.33 * Math.sin(2 * tau) - 0.17 * Math.sin(tau)),
+  )
+  const y =
+    env.skyTop +
+    (localBottom - env.skyTop) * nyNorm +
+    Math.sin(t * 2.4) * 2.2 * env.scale +
+    Math.cos(t * 1.5) * 1.1 * env.scale
+
+  const scanStrength = Math.max(0, Math.min(1, (nyNorm - 0.6) / 0.3))
+  return { x, y, scanStrength }
+}
+
+function sampleDroneMission(t: number, env: DroneEnvelope) {
+  const p0 = evalDronePath(t, env)
+  const pm = evalDronePath(t - 0.025, env)
+  const pp = evalDronePath(t + 0.025, env)
+  const pmm = evalDronePath(t - 0.05, env)
+  const ppp = evalDronePath(t + 0.05, env)
+  const vx = (pp.x - pm.x) / 0.05
+  const vxPrev = (p0.x - pmm.x) / 0.05
+  const vxNext = (ppp.x - p0.x) / 0.05
+  const ax = (vxNext - vxPrev) / 0.05
+  return { ...p0, vx, ax }
+}
+
+// 2D ELC-Blue autonomous quadrotor with a drafting callout naming it
+function drawDrone(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  bankAngle: number,
+  rotorPhase: number,
+  time: number,
+  vx: number,
+  scanStrength: number,
+  scale = 1,
+) {
+  const labelScale = Math.max(0.76, scale)
+  const elcBlue = '#012060'
+  const elcBlueLight = '#1e4b9e'
+  const elcBlueDark = '#00143d'
+  const navyInk = 'rgba(15, 39, 86, 0.95)'
+  const red = '#BE1E2D'
+
+  // A. Callout: a dot under the airframe, a leader down and right, the label on a shelf line.
+  // It stays level whatever the bank, like an annotation on a drawing.
+  const anchorX = x + 6 * scale
+  const anchorY = y + 14 * scale
+  const elbowX = anchorX + 16 * labelScale
+  const elbowY = anchorY + 20 * labelScale
+  const labelText = 'DRONE'
+  ctx.save()
+  ctx.font = `600 ${(10.5 * labelScale).toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${(1.5 * labelScale).toFixed(1)}px`
+  const shelfW = ctx.measureText(labelText).width + 6 * labelScale
+
+  ctx.strokeStyle = 'rgba(22, 51, 84, 0.6)'
+  ctx.lineWidth = 1
+  ctx.beginPath()
+  ctx.moveTo(anchorX, anchorY)
+  ctx.lineTo(elbowX, elbowY)
+  ctx.lineTo(elbowX + shelfW, elbowY)
+  ctx.stroke()
+
+  ctx.fillStyle = elcBlue
+  ctx.beginPath()
+  ctx.arc(anchorX, anchorY, 2.2 * labelScale, 0, Math.PI * 2)
+  ctx.fill()
+
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(labelText, elbowX + 3 * labelScale, elbowY - 4 * labelScale)
+  ctx.restore()
+
+  // B. Draw 2D ELC-Blue Autonomous Quadrotor Chassis
+  ctx.save()
+  ctx.translate(x, y)
+  ctx.rotate(bankAngle)
+  if (scale !== 1) {
+    ctx.scale(scale, scale)
+  }
+
+  // 1. Subtle 2D Slipstream Wake Lines trailing opposite velocity direction
+  const dir = vx >= 0 ? -1 : 1
+  const slipAlpha = Math.min(0.24, Math.abs(vx) * 0.008)
+  if (slipAlpha > 0.04) {
+    ctx.save()
+    ctx.strokeStyle = `rgba(1, 32, 96, ${slipAlpha.toFixed(3)})`
+    ctx.lineWidth = 1
+    ctx.lineCap = 'round'
+    const offsets = [
+      { ox: dir * 32, oy: -4, len: 14 },
+      { ox: dir * 36, oy: 2, len: 18 },
+      { ox: dir * 29, oy: 7, len: 11 },
+    ]
+    offsets.forEach((sLine) => {
+      ctx.beginPath()
+      ctx.moveTo(sLine.ox, sLine.oy)
+      ctx.lineTo(sLine.ox + dir * sLine.len, sLine.oy)
+      ctx.stroke()
+    })
+    ctx.restore()
+  }
+
+  // 2. Rear/Inner Rotor Pylons & Rotors (subtle depth behind main cowling)
+  ;[-19, 19].forEach((rx, idx) => {
+    const motorY = -12
+    ctx.beginPath()
+    ctx.moveTo(rx * 0.65, -4)
+    ctx.lineTo(rx, motorY + 2)
+    ctx.lineWidth = 2.2
+    ctx.strokeStyle = '#0f2756'
+    ctx.stroke()
+
+    ctx.fillStyle = '#0e327a'
+    ctx.fillRect(rx - 3.2, motorY - 2, 6.4, 5)
+    ctx.lineWidth = 0.85
+    ctx.strokeStyle = navyInk
+    ctx.strokeRect(rx - 3.2, motorY - 2, 6.4, 5)
+
+    // Rotor shaft
+    ctx.beginPath()
+    ctx.moveTo(rx, motorY - 2)
+    ctx.lineTo(rx, motorY - 5)
+    ctx.stroke()
+
+    // Rotor blur disc
+    ctx.beginPath()
+    ctx.ellipse(rx, motorY - 5, 14, 1.8, 0, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(1, 32, 96, 0.10)'
+    ctx.fill()
+    ctx.lineWidth = 0.7
+    ctx.strokeStyle = 'rgba(1, 32, 96, 0.24)'
+    ctx.stroke()
+
+    // Stroboscopic spinning propeller blade
+    const span = 14 * Math.cos(rotorPhase + idx * 1.4 + 0.8)
+    ctx.beginPath()
+    ctx.moveTo(rx - span, motorY - 5)
+    ctx.lineTo(rx + span, motorY - 5)
+    ctx.lineWidth = 1.6
+    ctx.strokeStyle = '#1e293b'
+    ctx.stroke()
+  })
+
+  // 3. Carbon Landing Skids & Belly Tow Clevis
+  ctx.lineWidth = 1.4
+  ctx.strokeStyle = '#334155'
+  ctx.lineCap = 'round'
+  ctx.beginPath()
+  ctx.moveTo(-11, 5)
+  ctx.lineTo(-17, 14)
+  ctx.moveTo(11, 5)
+  ctx.lineTo(17, 14)
+  ctx.moveTo(-22, 14)
+  ctx.lineTo(22, 14)
+  ctx.stroke()
+
+  // Skid damper red tips
+  ;[-22, 22].forEach((sx) => {
+    ctx.beginPath()
+    ctx.arc(sx, 14, 1.6, 0, Math.PI * 2)
+    ctx.fillStyle = red
+    ctx.fill()
+  })
+
+  // 4. Main Horizontal Carbon/ELC-Blue Rotor Arm Boom
+  ctx.fillStyle = elcBlue
+  ctx.fillRect(-39, -4.5, 78, 3.6)
+  ctx.lineWidth = 1
+  ctx.strokeStyle = navyInk
+  ctx.strokeRect(-39, -4.5, 78, 3.6)
+
+  // Boom truss under-struts
+  ctx.beginPath()
+  ctx.moveTo(-28, -1)
+  ctx.lineTo(-17, 4)
+  ctx.moveTo(28, -1)
+  ctx.lineTo(17, 4)
+  ctx.lineWidth = 1.1
+  ctx.strokeStyle = navyInk
+  ctx.stroke()
+
+  // 5. Primary Outer Brushless Motor Pods & High-RPM Propellers
+  ;[-39, 39].forEach((rx, idx) => {
+    const motorY = -9
+    // Motor housing bell
+    ctx.fillStyle = '#334155'
+    ctx.beginPath()
+    ctx.roundRect(rx - 4, motorY, 8, 6.5, 1.5)
+    ctx.fill()
+    ctx.lineWidth = 1
+    ctx.strokeStyle = navyInk
+    ctx.stroke()
+
+    // ELC blue motor collet ring
+    ctx.fillStyle = elcBlue
+    ctx.fillRect(rx - 4, motorY + 3.5, 8, 2)
+
+    // Titanium hub & rotor mast
+    ctx.beginPath()
+    ctx.moveTo(rx, motorY)
+    ctx.lineTo(rx, motorY - 4)
+    ctx.lineWidth = 1.3
+    ctx.strokeStyle = navyInk
+    ctx.stroke()
+
+    // Prop wash motion ellipse
+    ctx.beginPath()
+    ctx.ellipse(rx, motorY - 4, 19, 2.3, 0, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(1, 32, 96, 0.13)'
+    ctx.fill()
+    ctx.lineWidth = 0.85
+    ctx.strokeStyle = 'rgba(1, 32, 96, 0.34)'
+    ctx.stroke()
+
+    // Animated spinning 2D blades
+    const span = 19 * Math.cos(rotorPhase + idx * Math.PI * 0.5)
+    ctx.beginPath()
+    ctx.moveTo(rx - span, motorY - 4)
+    ctx.lineTo(rx + span, motorY - 4)
+    ctx.lineWidth = 2.0
+    ctx.strokeStyle = elcBlueDark
+    ctx.stroke()
+
+    // Safety red propeller tips
+    if (Math.abs(span) > 4) {
+      ctx.fillStyle = red
+      ctx.fillRect(rx - span - 1.5, motorY - 5, 3, 2)
+      ctx.fillRect(rx + span - 1.5, motorY - 5, 3, 2)
+    }
+
+    // Center spinner nut
+    ctx.beginPath()
+    ctx.arc(rx, motorY - 4, 1.8, 0, Math.PI * 2)
+    ctx.fillStyle = '#e2e8f0'
+    ctx.fill()
+    ctx.lineWidth = 0.8
+    ctx.strokeStyle = navyInk
+    ctx.stroke()
+
+    // Subtle downward rotor airwash ripples
+    const washOffset = ((rotorPhase * 0.15 + idx) % 1) * 4
+    ctx.beginPath()
+    ctx.strokeStyle = 'rgba(1, 32, 96, 0.15)'
+    ctx.lineWidth = 0.8
+    ctx.moveTo(rx - 9, motorY + 8 + washOffset)
+    ctx.quadraticCurveTo(rx, motorY + 10.5 + washOffset, rx + 9, motorY + 8 + washOffset)
+    ctx.stroke()
+  })
+
+  // 6. Central Aerodynamic Fuselage in Exact ELC Logo Blue (#012060)
+  const hullGrad = ctx.createLinearGradient(0, -9, 0, 7)
+  hullGrad.addColorStop(0, elcBlueLight)
+  hullGrad.addColorStop(0.35, elcBlue)
+  hullGrad.addColorStop(1, elcBlueDark)
+
+  ctx.beginPath()
+  ctx.moveTo(-23, 0)
+  ctx.lineTo(-17, -7.5)
+  ctx.lineTo(-7, -9)
+  ctx.lineTo(13, -9)
+  ctx.lineTo(24, -2)
+  ctx.lineTo(22, 4.5)
+  ctx.lineTo(13, 6.5)
+  ctx.lineTo(-17, 6.5)
+  ctx.lineTo(-23, 2)
+  ctx.closePath()
+  ctx.fillStyle = hullGrad
+  ctx.fill()
+  ctx.lineWidth = 1.25
+  ctx.strokeStyle = navyInk
+  ctx.lineJoin = 'round'
+  ctx.stroke()
+
+  // Subtle top fuselage specular edge highlight
+  ctx.beginPath()
+  ctx.moveTo(-15, -7)
+  ctx.lineTo(12, -7.5)
+  ctx.lineWidth = 0.85
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'
+  ctx.stroke()
+
+  // Iconic ELC 3-Block Micro Motif on blue cowling (crisp warm paper white)
+  ctx.fillStyle = '#faf8f4'
+  ;[-9.5, -4, 1.5].forEach((bxPos) => {
+    ctx.fillRect(bxPos, -3.5, 3.6, 4.2)
+  })
+
+  // Cyan telemetry status strip near nose
+  ctx.fillStyle = '#06b6d4'
+  ctx.fillRect(9.5, -2.2, 8.5, 1.8)
+
+  // Top GPS / RTK Ceramic Puck Antenna
+  ctx.beginPath()
+  ctx.moveTo(-2, -9)
+  ctx.lineTo(-2, -12.5)
+  ctx.lineWidth = 1.2
+  ctx.strokeStyle = '#64748b'
+  ctx.stroke()
+  ctx.beginPath()
+  ctx.roundRect(-6.5, -15.5, 9, 3.2, 1.2)
+  ctx.fillStyle = '#f8fafc'
+  ctx.fill()
+  ctx.lineWidth = 0.9
+  ctx.strokeStyle = navyInk
+  ctx.stroke()
+
+  // Pulsing Red Tail Strobe LED
+  const strobeOn = Math.sin(time * 7.5) > 0.35
+  ctx.beginPath()
+  ctx.arc(-22.5, 0.5, 1.8, 0, Math.PI * 2)
+  ctx.fillStyle = strobeOn ? red : 'rgba(190, 30, 45, 0.45)'
+  ctx.fill()
+  if (strobeOn) {
+    ctx.beginPath()
+    ctx.arc(-22.5, 0.5, 5, 0, Math.PI * 2)
+    ctx.fillStyle = 'rgba(190, 30, 45, 0.32)'
+    ctx.fill()
+  }
+
+  // 7. Forward Underslung Optical Camera / LiDAR Gimbal
+  ctx.fillStyle = '#1e293b'
+  ctx.fillRect(9, 6, 4, 3.5)
+  ctx.beginPath()
+  ctx.arc(12.5, 9.5, 4.2, 0, Math.PI * 2)
+  ctx.fillStyle = '#1e293b'
+  ctx.fill()
+  ctx.lineWidth = 1
+  ctx.strokeStyle = navyInk
+  ctx.stroke()
+
+  // Optional 2D Optical LiDAR / Telemetry Scan Cone during station-keeping hover
+  if (scanStrength > 0.02) {
+    ctx.save()
+    const scanGrad = ctx.createLinearGradient(15, 10, 68, 52)
+    scanGrad.addColorStop(0, `rgba(14, 165, 233, ${(0.34 * scanStrength).toFixed(3)})`)
+    scanGrad.addColorStop(0.65, `rgba(1, 32, 96, ${(0.1 * scanStrength).toFixed(3)})`)
+    scanGrad.addColorStop(1, 'rgba(14, 165, 233, 0)')
+    ctx.beginPath()
+    ctx.moveTo(15, 10)
+    ctx.lineTo(74, 24)
+    ctx.lineTo(54, 58)
+    ctx.closePath()
+    ctx.fillStyle = scanGrad
+    ctx.fill()
+
+    // Fine sector boundary hairlines
+    ctx.beginPath()
+    ctx.moveTo(15, 10)
+    ctx.lineTo(70, 23)
+    ctx.moveTo(15, 10)
+    ctx.lineTo(51, 54)
+    ctx.lineWidth = 0.8
+    ctx.setLineDash([2.5, 2.5])
+    ctx.strokeStyle = `rgba(1, 32, 96, ${(0.28 * scanStrength).toFixed(3)})`
+    ctx.stroke()
+    ctx.setLineDash([])
+
+    // Crisp pulsing radar range arcs
+    for (let rIdx = 0; rIdx < 2; rIdx++) {
+      const sweepR = 20 + ((time * 24 + rIdx * 18) % 36)
+      const fade = (1 - (sweepR - 20) / 36) * scanStrength
+      ctx.beginPath()
+      ctx.arc(15, 10, sweepR, 0.22, 0.78)
+      ctx.lineWidth = 1.15
+      ctx.strokeStyle = `rgba(14, 165, 233, ${(0.48 * fade).toFixed(3)})`
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+
+  // Optical glass lens element facing forward
+  ctx.beginPath()
+  ctx.arc(13.8, 9.5, 2.2, 0, Math.PI * 2)
+  ctx.fillStyle = '#0ea5e9'
+  ctx.fill()
+  ctx.beginPath()
+  ctx.arc(14.3, 8.9, 0.85, 0, Math.PI * 2)
+  ctx.fillStyle = '#ffffff'
+  ctx.fill()
+
+  ctx.restore()
+}
+
 export default function EngineeringScene() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
   const rocketLaunchBtnRef = useRef<HTMLButtonElement | null>(null)
-  const towerInfoAreaRef = useRef<HTMLDivElement | null>(null)
   const heroCarInteractiveRef = useRef<HTMLDivElement | null>(null)
   const inspector = useRef<HTMLDivElement | null>(null)
   const carButton = useRef<HTMLButtonElement | null>(null)
@@ -988,6 +1429,8 @@ export default function EngineeringScene() {
     carInitialSet: false,
     wheelAngle: 0,
     carPitch: 0,
+    droneBank: 0,
+    droneInitialized: false,
     phases: [Math.PI, 0, Math.PI],
     freqMod: { current: 1.0, target: 1.0 },
     elapsedSceneTime: 0.0,
@@ -1051,7 +1494,7 @@ export default function EngineeringScene() {
       const left = Math.max(16, Math.min(rect.x, window.innerWidth - card.offsetWidth - 16))
       const top = Math.max(
         headerBottom + 16,
-        Math.min(rect.y - card.offsetHeight - 14, window.innerHeight - card.offsetHeight - 16),
+        Math.min(rect.y - card.offsetHeight - 40, window.innerHeight - card.offsetHeight - 16),
       )
       card.style.left = `${left}px`
       card.style.top = `${top}px`
@@ -1164,14 +1607,6 @@ export default function EngineeringScene() {
         const by = m.mobile ? towerTopY - Math.round(52 * m.s) - 22 : platformY - 32
         btn.style.transform = `translate3d(${bx}px, ${by}px, 0) translateY(-50%)`
       }
-
-      const towerArea = towerInfoAreaRef.current
-      if (towerArea) {
-        const areaHalf = Math.round(30 * m.s)
-        towerArea.style.transform = `translate3d(${towerX - areaHalf}px, ${towerTopY}px, 0)`
-        towerArea.style.width = m.mobile ? `${areaHalf * 2}px` : ''
-        towerArea.style.height = m.mobile ? `${floorY - towerTopY}px` : ''
-      }
     }
 
     const resizeObserver = new ResizeObserver(() => {
@@ -1191,6 +1626,7 @@ export default function EngineeringScene() {
     window.addEventListener('scroll', updateScrollFade, { passive: true })
 
     let lastTime = performance.now()
+    const measureRange = document.createRange()
 
     const render = (currentTime: number) => {
       const rawDt = (currentTime - lastTime) / 1000
@@ -1210,34 +1646,78 @@ export default function EngineeringScene() {
       if (shouldAnimate) anim.freqMod.current += (anim.freqMod.target - anim.freqMod.current) * 0.05
       ctx.clearRect(0, 0, width, height)
 
-      // SPATIAL ANALYSIS: Measure true bottom of CTA buttons relative to canvas to guarantee ZERO overlap!
+      // SPATIAL ANALYSIS: Measure intro copy, header dock, and bottom chrome bounds for ZERO overlap!
       const heroSection = document.getElementById('hero')
+      const headerEl = document.querySelector('.site-header') as HTMLElement | null
+      const eyebrowEl = document.querySelector('.hero-eyebrow') as HTMLElement | null
+      const titleEl = document.getElementById('hero-title') as HTMLElement | null
+      const leadEl = document.querySelector('.hero-lead') as HTMLElement | null
       const ctaBtn = document.querySelector('.hero-primary') as HTMLElement | null
+      const secondaryBtn = document.querySelector('.hero-secondary') as HTMLElement | null
       const introEl = document.querySelector('.hero-main-content') as HTMLElement | null
+      const pauseWrapEl = document.querySelector('.scene-bottomline') as HTMLElement | null
 
       let ctaBottom = 510
+      let headerBottom = 94
+      let textRight = width * 0.52
+      let bottomControlTop = height - 42
+
       if (heroSection) {
         const heroRect = heroSection.getBoundingClientRect()
         const target = ctaBtn || introEl
         if (target) {
           ctaBottom = target.getBoundingClientRect().bottom - heroRect.top
         }
+        if (secondaryBtn) {
+          ctaBottom = Math.max(
+            ctaBottom,
+            secondaryBtn.getBoundingClientRect().bottom - heroRect.top,
+          )
+        }
+        if (headerEl) {
+          headerBottom = Math.max(48, headerEl.getBoundingClientRect().bottom - heroRect.top)
+        }
+        const getRenderedRight = (el: HTMLElement | null) => {
+          if (!el) return 0
+          measureRange.selectNodeContents(el)
+          const rangeRect = measureRange.getBoundingClientRect()
+          const r = rangeRect.width > 0 ? rangeRect : el.getBoundingClientRect()
+          return r.right - heroRect.left
+        }
+        textRight = Math.max(
+          getRenderedRight(eyebrowEl),
+          getRenderedRight(titleEl),
+          getRenderedRight(leadEl),
+          secondaryBtn ? secondaryBtn.getBoundingClientRect().right - heroRect.left : 0,
+        )
+        const pTop = pauseWrapEl ? pauseWrapEl.getBoundingClientRect().top - heroRect.top : height
+        bottomControlTop = Math.min(pTop, height - 38)
       }
 
       const m = getSceneMetrics()
       towerX = m.towerX
 
-      // Thar highest roof reach above midY directly under CTA buttons is max 83px.
-      // Setting minSafeMidY = ctaBottom + 115 guarantees clean whitespace below the buttons.
-      // height * 0.82 keeps the wave baseline grounded stably on desktop.
+      // 1. Original Wave Geometry & Grounded Stationary Rocket Pad Below Waves
       const midY = m.mobile
         ? Math.round(
-            Math.max(ctaBottom + Math.round(104 * m.s) + 42, Math.min(height - 76, height * 0.81)),
+            Math.max(ctaBottom + Math.round(104 * m.s) + 42, Math.min(height - 92, height * 0.79)),
           )
-        : Math.round(Math.max(Math.round(ctaBottom + 115), height * 0.82))
+        : Math.round(Math.min(height - 74, Math.max(Math.round(ctaBottom + 142), height * 0.82)))
+
+      const ampSum = m.amps[0] + m.amps[1] + m.amps[2]
+      const groundY = m.mobile
+        ? Math.min(
+            bottomControlTop - 12,
+            Math.max(midY + Math.round(48 * m.s), Math.round(height * 0.86)),
+          )
+        : Math.min(bottomControlTop - 4, Math.max(midY + ampSum + 4, Math.round(height * 0.9)))
+
+      const effAmps = m.amps
+      const effAmpSum = ampSum
+
       const k0 = (2 * Math.PI) / (m.wavelength * anim.freqMod.current)
 
-      // 1. Harmonics at 28% Opacity
+      // 1b. Harmonics at 28% Opacity
       const step = 4
       const harmonicColors = [
         'rgba(15, 39, 86, 0.28)',
@@ -1246,7 +1726,7 @@ export default function EngineeringScene() {
       ]
 
       for (let n = 0; n < 3; n++) {
-        const amp = m.amps[n] * scrollFade
+        const amp = effAmps[n] * scrollFade
         if (amp > 0.5) {
           ctx.beginPath()
           ctx.lineWidth = 1
@@ -1265,7 +1745,7 @@ export default function EngineeringScene() {
       ctx.lineWidth = 1.5
       ctx.strokeStyle = `rgba(15, 39, 86, ${Math.max(0.2, 0.92 * scrollFade)})`
       for (let x = 0; x <= width; x += step) {
-        const y = getWaveY(x, midY, k0, m.amps)
+        const y = getWaveY(x, midY, k0, effAmps)
         if (x === 0) ctx.moveTo(x, y)
         else ctx.lineTo(x, y)
       }
@@ -1361,28 +1841,20 @@ export default function EngineeringScene() {
           setAnnouncement('Flight complete. Reset the rocket to launch again.')
       }
 
-      // Tower stands directly ON the wave and moves up and down with it like original animation
-      floorY = getWaveY(towerX, midY, k0, m.amps)
+      // Grounded stationary launch stand: base fixed to ground below waves
+      floorY = groundY
       towerTopY = Math.max(25, floorY - m.towerH)
       platformY = towerTopY + m.platOffset
 
       // Position launch/reset button safely clear of CTA buttons and rocket nose
       const btn = rocketLaunchBtnRef.current
+      const mobileLaunchBy = Math.max(ctaBottom + 24, towerTopY - Math.round(52 * m.s) - 22)
       if (btn) {
-        const bx = m.mobile ? Math.min(width - 110, towerX - 12) : towerX + 34
-        const by = m.mobile
-          ? Math.max(ctaBottom + 24, towerTopY - Math.round(52 * m.s) - 22)
-          : platformY - 30
+        // Keep the whole label on screen; "Reset rocket" is wider than "Launch".
+        const maxX = width - btn.offsetWidth - 12
+        const bx = Math.min(maxX, m.mobile ? towerX - 12 : towerX + 34)
+        const by = m.mobile ? mobileLaunchBy : platformY - 30
         btn.style.transform = `translate3d(${bx}px, ${by}px, 0) translateY(-50%)`
-      }
-
-      // Update separate tower structural area
-      const towerArea = towerInfoAreaRef.current
-      if (towerArea) {
-        const areaHalf = Math.round(30 * m.s)
-        towerArea.style.transform = `translate3d(${towerX - areaHalf}px, ${towerTopY}px, 0)`
-        towerArea.style.width = m.mobile ? `${areaHalf * 2}px` : ''
-        towerArea.style.height = m.mobile ? `${floorY - towerTopY}px` : ''
       }
 
       drawTower(ctx, towerX, floorY, towerTopY, platformY, towerBeaconOn, m.s)
@@ -1405,32 +1877,38 @@ export default function EngineeringScene() {
       }
 
       // Lerp car pitch to wave tangent
-      const curY = getWaveY(anim.carX, midY, k0, m.amps)
-      const aheadY = getWaveY(anim.carX + 14, midY, k0, m.amps)
-      const behindY = getWaveY(anim.carX - 14, midY, k0, m.amps)
+      const curY = getWaveY(anim.carX, midY, k0, effAmps)
+      const aheadY = getWaveY(anim.carX + 14, midY, k0, effAmps)
+      const behindY = getWaveY(anim.carX - 14, midY, k0, effAmps)
       const targetSlope = Math.atan2(aheadY - behindY, 28)
       if (shouldAnimate) anim.carPitch += (targetSlope - anim.carPitch) * Math.min(1.0, 10.0 * dt)
 
       // Car passes in FRONT of tower legs
       drawColoredCar(ctx, anim.carX, curY, anim.carPitch, anim.wheelAngle, m.s)
 
-      // Sync interactive car hit box
+      // Sync interactive car hit box & constantly visible THAR EV badge
       if (heroCarInteractiveRef.current) {
         const el = heroCarInteractiveRef.current
         if (m.mobile) {
-          const hotspotW = Math.min(96, Math.round(160 * m.s))
+          const hotspotW = Math.min(104, Math.round(168 * m.s))
           const hotspotH = Math.max(40, Math.round(64 * m.s))
+          const mLeft = Math.round(hotspotW / 2)
+          const mTop = Math.round(hotspotH + 2 * m.s)
           el.style.width = `${hotspotW}px`
           el.style.height = `${hotspotH}px`
-          el.style.marginLeft = `${-Math.round(hotspotW / 2)}px`
-          el.style.marginTop = `${-Math.round(hotspotH * 0.72)}px`
+          el.style.marginLeft = `${-mLeft}px`
+          el.style.marginTop = `${-mTop}px`
+          el.style.transformOrigin = `${mLeft}px ${mTop}px`
         } else {
           el.style.width = ''
           el.style.height = ''
           el.style.marginLeft = ''
           el.style.marginTop = ''
+          el.style.transformOrigin = ''
         }
         el.style.transform = `translate(${anim.carX}px, ${curY}px) rotate(${anim.carPitch}rad)`
+        // The callout counter-rotates so its label stays level on slopes.
+        el.style.setProperty('--car-pitch', `${anim.carPitch}rad`)
         el.style.display =
           anim.carX >= -carWidth && anim.carX <= width + carWidth ? 'block' : 'none'
       }
@@ -1477,6 +1955,120 @@ export default function EngineeringScene() {
         drawRocket(ctx, pos.x, pos.y, tangent, rocketOpacity, true, m.s, anim.elapsedSceneTime)
       } else if (rocketOpacity > 0.01) {
         drawRocket(ctx, towerX, platformY - 24 * m.s, 0, rocketOpacity, false, m.s)
+      }
+
+      // 9. Autonomous ELC-Blue drone with its callout, flying in the open sky clear of the text
+      const rocketTopIdleY = platformY - 79 * m.s
+      const launchTopY = m.mobile ? mobileLaunchBy - 18 : platformY - 50 * m.s
+
+      let showDrone = false
+      let droneScale = 1
+      let env: DroneEnvelope | null = null
+
+      if (!m.mobile) {
+        const roughZoneW = width - (textRight + 32)
+        droneScale = Math.max(0.82, Math.min(1.12, roughZoneW / 245))
+        const halfSpan = Math.round(48 * droneScale)
+        const bottomClearance = Math.round(66 * droneScale)
+        const zoneLeft = Math.round(Math.max(textRight + 28 + halfSpan, width * 0.54))
+        const zoneRight = Math.round(width - 36 - halfSpan)
+        const skyTop = Math.round(headerBottom + 22 + 18 * droneScale)
+        const skyBottomRocket = Math.round(
+          Math.min(rocketTopIdleY, launchTopY) - bottomClearance - 14,
+        )
+        const skyBottomOpen = Math.round(
+          Math.max(
+            skyBottomRocket,
+            Math.min(midY - effAmpSum - bottomClearance - 18, skyBottomRocket + 96),
+          ),
+        )
+        if (zoneRight - zoneLeft >= 96 && skyBottomRocket - skyTop >= 72) {
+          showDrone = true
+          env = {
+            zoneLeft,
+            zoneRight,
+            skyTop,
+            skyBottomOpen,
+            skyBottomRocket,
+            towerGuardLeft: towerX - Math.round(165 * m.s),
+            towerGuardRight: towerX - Math.round(85 * m.s),
+            scale: droneScale,
+          }
+        }
+      } else {
+        droneScale = Math.max(0.56, m.s * 0.92)
+        const halfSpan = Math.round(44 * droneScale)
+        const bottomClearance = Math.round(62 * droneScale)
+        const zoneLeft = halfSpan + 14
+        const zoneRight = width - halfSpan - 14
+        const skyTop = Math.round(ctaBottom + 20 + 14 * droneScale)
+        const skyBottomRocket = Math.round(
+          Math.min(launchTopY - bottomClearance - 12, midY - effAmpSum - bottomClearance - 14),
+        )
+        const skyBottomOpen = Math.round(Math.max(skyBottomRocket, skyBottomRocket + 16))
+        if (zoneRight - zoneLeft >= 80 && skyBottomRocket - skyTop >= 36 && width >= 350) {
+          showDrone = true
+          env = {
+            zoneLeft,
+            zoneRight,
+            skyTop,
+            skyBottomOpen,
+            skyBottomRocket,
+            towerGuardLeft: towerX - Math.round(115 * m.s),
+            towerGuardRight: towerX - Math.round(55 * m.s),
+            scale: droneScale,
+          }
+        }
+      }
+
+      if (showDrone && env) {
+        const t = reduced ? 0 : anim.elapsedSceneTime
+        const missionT = reduced ? 2.4 : t + 2.4
+        const mission = sampleDroneMission(missionT, env)
+        const droneX = mission.x
+        const droneY = mission.y
+        const droneVx = reduced ? 0 : mission.vx
+        const droneAx = reduced ? 0 : mission.ax
+        const scanStrength = reduced ? 0 : mission.scanStrength
+
+        const targetBank = Math.max(-0.24, Math.min(0.24, droneVx * 0.0017 + droneAx * 0.0007))
+        if (!anim.droneInitialized) {
+          anim.droneBank = targetBank
+          anim.droneInitialized = true
+        } else if (shouldAnimate) {
+          anim.droneBank += (targetBank - anim.droneBank) * Math.min(1, 8.5 * dt)
+        }
+
+        // Subtle fading aerial contrail wake tracing actual flight curve
+        if (!reduced && Math.abs(droneVx) > 2.5) {
+          ctx.save()
+          ctx.lineWidth = 1.35
+          ctx.lineCap = 'round'
+          for (let i = 0; i < 24; i++) {
+            const p0 = evalDronePath(missionT - i * 0.065, env)
+            const p1 = evalDronePath(missionT - (i + 1) * 0.065, env)
+            const segAlpha = Math.max(0, (1 - i / 24) * 0.24 * Math.min(1, Math.abs(droneVx) / 22))
+            ctx.strokeStyle = `rgba(1, 32, 96, ${segAlpha.toFixed(3)})`
+            ctx.beginPath()
+            ctx.moveTo(p0.x, p0.y)
+            ctx.lineTo(p1.x, p1.y)
+            ctx.stroke()
+          }
+          ctx.restore()
+        }
+
+        const rotorPhase = t * 28.0
+        drawDrone(
+          ctx,
+          droneX,
+          droneY,
+          anim.droneBank,
+          rotorPhase,
+          t,
+          droneVx,
+          scanStrength,
+          droneScale,
+        )
       }
 
       if (shouldAnimate) {
@@ -1618,7 +2210,7 @@ export default function EngineeringScene() {
         ref={canvasRef}
         id="heroWaveCanvas"
         role="img"
-        aria-label="Interactive harmonics waveform and engineering mechanism animation: 2-door THAR-EV driving along harmonic waves beside a rocket launch platform."
+        aria-label="Interactive harmonics waveform and engineering mechanism animation: 2-door THAR-EV driving along harmonic waves beside a grounded rocket launch platform and flying ELC blue Drone."
       />
 
       {/* 1. Independent Interactive Launch & Reset Pill Button (Strictly sized to pill, responds directly to clicks) */}
@@ -1629,27 +2221,24 @@ export default function EngineeringScene() {
         type="button"
         aria-label={
           rocketState === 'exited'
-            ? 'Respawn rocket'
+            ? 'Reset rocket'
             : rocketState === 'flying'
               ? 'Rocket in flight'
-              : 'Launch rocket'
+              : rocketState === 'counting'
+                ? 'Rocket countdown'
+                : 'Launch rocket'
         }
-        title={rocketState === 'exited' ? 'Respawn rocket onto pad' : 'Launch rocket into orbit'}
+        title={rocketState === 'exited' ? 'Return the rocket to its pad' : 'Launch the rocket'}
         disabled={reduced || paused || rocketState === 'counting' || rocketState === 'flying'}
         onClick={handleRocketButtonClick}
       >
         <span className="tower-launch-hint font-mono" data-state={rocketState} aria-live="polite">
-          {rocketState === 'counting' && '⚡ 3.. 2.. 1..'}
-          {rocketState === 'flying' && '● IN FLIGHT'}
-          {rocketState === 'exited' && '↺ RESET ROCKET'}
-          {rocketState === 'ready' && '▲ LAUNCH'}
+          {rocketState === 'counting' && 'Countdown'}
+          {rocketState === 'flying' && 'In flight'}
+          {rocketState === 'exited' && 'Reset rocket'}
+          {rocketState === 'ready' && 'Launch'}
         </span>
       </button>
-
-      {/* 2. Separate Tower Structure Tooltip Area (Hovering over tower legs shows project tooltip) */}
-      <div ref={towerInfoAreaRef} className="tower-info-area" tabIndex={-1} aria-hidden="true">
-        <span className="tower-tooltip font-sans">Flight systems. VFS 2025: 3rd worldwide.</span>
-      </div>
 
       {/* Focusable Interactive Car Area */}
       <div
@@ -1694,15 +2283,12 @@ export default function EngineeringScene() {
           <span className="visually-hidden">Explore THAR-EV</span>
         </button>
 
-        <span className="car-tooltip font-sans">THAR-eV: diesel-to-electric conversion.</span>
+        <span className="car-ev-badge font-mono" aria-hidden="true">
+          THAR-EV
+        </span>
       </div>
 
       {carPreviewCard}
-
-      {/* Wave Scene Caption */}
-      <div className="hero-scene-caption font-sans">
-        Three simple waves, one signal: complex systems built from basics.
-      </div>
 
       {/* Scene Pause / Play Control */}
       <div className="scene-bottomline">
@@ -1710,11 +2296,11 @@ export default function EngineeringScene() {
           className="scene-pause"
           type="button"
           disabled={reduced}
+          aria-label={reduced ? 'Motion reduced' : paused ? 'Play animation' : 'Pause animation'}
           aria-pressed={paused || reduced}
           onClick={() => setPaused(!paused)}
         >
-          <span aria-hidden="true">{paused || reduced ? '▷' : 'Ⅱ'}</span>{' '}
-          {reduced ? 'Motion reduced' : paused ? 'Play animation' : 'Pause animation'}
+          <span aria-hidden="true">{paused || reduced ? '▷' : 'Ⅱ'}</span>
         </button>
       </div>
 

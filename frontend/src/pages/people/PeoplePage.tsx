@@ -11,13 +11,19 @@ const shortDepartment = (department: string) =>
     .replace(/Computer Science (?:and|&) Engineering/, 'Computer Science')
     .replace('Electrical and Instrumentation Engineering', 'Electrical & Instrumentation')
     .replace('Electronics and Communication Engineering', 'Electronics & Communication')
-const departments = [...new Set(faculty.map((member) => shortDepartment(member.department)))]
+// The two centre leaders have their own section, so the directory lists everyone after them.
+const leaders = faculty.slice(0, 2)
+const directoryFaculty = faculty.slice(2)
+const disciplineCount = new Set(faculty.map((member) => shortDepartment(member.department))).size
+const departments = [
+  ...new Set(directoryFaculty.map((member) => shortDepartment(member.department))),
+]
 export default function PeoplePage() {
   const [parameters, setParameters] = useSearchParams()
   const query = parameters.get('q') ?? ''
   const department = parameters.get('department') ?? ''
   const filtering = Boolean(query || department)
-  const visible = faculty.filter(
+  const visible = directoryFaculty.filter(
     (member) =>
       (!department || shortDepartment(member.department) === department) &&
       `${member.name} ${member.department} ${member.role} ${member.specialisation ?? ''}`
@@ -35,10 +41,10 @@ export default function PeoplePage() {
             <em>Experienced guides.</em>
           </>
         }
-        intro={`Centre leadership and faculty mentorship across ${departments.length} disciplines. Meet the people connecting ideas to working prototypes.`}
+        intro={`Centre leadership and faculty mentorship across ${disciplineCount} disciplines. Meet the people connecting ideas to working prototypes.`}
       >
         <a href="#faculty-directory" className="folio-inline">
-          Meet all {faculty.length} faculty <span aria-hidden="true">↓</span>
+          Meet all {directoryFaculty.length} faculty <span aria-hidden="true">↓</span>
         </a>
       </SectionMasthead>
       <section className="people-leaders" aria-labelledby="people-leaders-title">
@@ -47,7 +53,7 @@ export default function PeoplePage() {
           <span>Experiential Learning Centre</span>
         </div>
         <div className="identity-leaders">
-          {faculty.slice(0, 2).map((member, index) => (
+          {leaders.map((member, index) => (
             <Reveal key={member.id}>
               <ProfileCard member={member} featured index={index} />
             </Reveal>
@@ -65,7 +71,7 @@ export default function PeoplePage() {
             <h2 id="directory-title">Explore our faculty.</h2>
           </div>
           <span>
-            {departments.length} disciplines / {faculty.length} people
+            {departments.length} disciplines / {directoryFaculty.length} people
           </span>
         </div>
         <div className="discipline-rail" role="group" aria-label="Browse faculty disciplines">
@@ -73,7 +79,7 @@ export default function PeoplePage() {
             aria-pressed={!department}
             onClick={() => updateQuery('department', '', setParameters)}
           >
-            All disciplines <span>{faculty.length}</span>
+            All disciplines <span>{directoryFaculty.length}</span>
           </button>
           {departments.map((name) => (
             <button
@@ -85,7 +91,10 @@ export default function PeoplePage() {
             >
               {name}
               <span>
-                {faculty.filter((member) => shortDepartment(member.department) === name).length}
+                {
+                  directoryFaculty.filter((member) => shortDepartment(member.department) === name)
+                    .length
+                }
               </span>
             </button>
           ))}

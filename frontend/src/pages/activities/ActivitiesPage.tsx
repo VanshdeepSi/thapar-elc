@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { activities, departments, type Activity } from '../../data/activities'
 import ActivityDrawer from './components/ActivityDrawer'
@@ -139,6 +139,8 @@ function parseFacultySummary(text: string) {
 export default function ActivitiesPage() {
   const [parameters, setParameters] = useSearchParams()
   const previewOpener = useRef<HTMLButtonElement | null>(null)
+  const [isDepartmentMenuOpen, setIsDepartmentMenuOpen] = useState(false)
+  const departmentMenuRef = useRef<HTMLDivElement | null>(null)
 
   const query = parameters.get('q') ?? ''
   const department = parameters.get('department') ?? ''
@@ -182,6 +184,30 @@ export default function ActivitiesPage() {
       window.removeEventListener('resize', updateStackVars)
     }
   }, [])
+
+  // Department dropdown dismissal (outside click / Escape)
+  useEffect(() => {
+    if (!isDepartmentMenuOpen) return
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (!departmentMenuRef.current?.contains(event.target as Node)) {
+        setIsDepartmentMenuOpen(false)
+      }
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setIsDepartmentMenuOpen(false)
+    }
+
+    document.addEventListener('mousedown', handlePointerDown)
+    document.addEventListener('touchstart', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown)
+      document.removeEventListener('touchstart', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isDepartmentMenuOpen])
 
   // Term and semester matching
   const normalized = query.trim().toLowerCase()
@@ -253,28 +279,6 @@ export default function ActivitiesPage() {
     setParameters(next, { replace: true })
   }
 
-  // Count activities for each hardware lens within current filters
-  const lensCounts = useMemo(() => {
-    return HARDWARE_LENSES.reduce(
-      (acc, lens) => {
-        const count = activities.filter((activity) => {
-          const text =
-            `${activity.title} ${activity.department} ${activity.summary} ${activity.equipment} ${activity.faculty}`.toLowerCase()
-          return (
-            terms.every((term) => text.includes(term)) &&
-            searchedSemesters.every((value) => value === activity.semester) &&
-            (!department || activity.department === department) &&
-            (!semester || String(activity.semester) === semester) &&
-            matchesHardwareLens(activity, lens)
-          )
-        }).length
-        acc[lens] = count
-        return acc
-      },
-      {} as Record<HardwareLens, number>,
-    )
-  }, [terms, searchedSemesters, department, semester])
-
   // Dynamic H1 heading
   const headingText = useMemo(() => {
     if (!hasFilters) {
@@ -328,10 +332,6 @@ export default function ActivitiesPage() {
       {/* 2. OVERVIEW / INTRODUCTION */}
       <div id="activities-hero" className="directory-introduction">
         <div className="directory-intro-col">
-          <div className="centre-kicker font-mono">
-            <span aria-hidden="true" />
-            CURRICULAR ARC • SEMESTERS 1 TO 5
-          </div>
           <h1 className="font-display">{headingText}</h1>
         </div>
         <p className="directory-lead font-body">
@@ -348,58 +348,75 @@ export default function ActivitiesPage() {
         role="search"
         aria-label="Find learning activities"
       >
-        <label className="visually-hidden" htmlFor="activity-search">
-          Search activities
-        </label>
-        <input
-          id="activity-search"
-          type="search"
-          value={query}
-          placeholder="Search by activity, faculty, skill or hardware..."
-          onChange={(event) => changeFilter('q', event.target.value)}
-        />
+        <div className="directory-search-row">
+          <div className="directory-search-field">
+            <label className="visually-hidden" htmlFor="activity-search">
+              Search activities
+            </label>
+            <input
+              id="activity-search"
+              type="search"
+              value={query}
+              placeholder="Search by activity, faculty, skill or hardware..."
+              onChange={(event) => changeFilter('q', event.target.value)}
+            />
+          </div>
 
-        {/* Department Filter Chips */}
-        <div className="department-pills" role="group" aria-label="Filter by department">
-          <button
-            type="button"
-            className="dept-pill-btn font-mono"
-            aria-pressed={!department}
-            onClick={() => changeFilter('department', '')}
-          >
-            All Departments
-          </button>
-          {departments.map((name) => (
+          {/* Department Filter Dropdown */}
+          <div className="department-dropdown" ref={departmentMenuRef}>
             <button
-              key={name}
               type="button"
-              className="dept-pill-btn font-mono"
-              aria-pressed={department === name}
-              onClick={() => changeFilter('department', name)}
+              className="dept-pill-btn department-dropdown-trigger font-mono"
+              aria-label={`Department: ${department || 'All Departments'}`}
+              aria-haspopup="menu"
+              aria-expanded={isDepartmentMenuOpen}
+              aria-controls="department-menu"
+              data-active={department ? 'true' : 'false'}
+              onClick={() => setIsDepartmentMenuOpen((open) => !open)}
             >
-              {name}
+              <span className="department-dropdown-value">{department || 'All Departments'}</span>
+              <span className="department-dropdown-caret" aria-hidden="true">
+                ▾
+              </span>
             </button>
-          ))}
-        </div>
 
-        {/* Hardware Stack Filter Lenses */}
-        <div className="hardware-lens-bar" role="group" aria-label="Filter by hardware stack">
-          <span className="hardware-lens-label font-mono">HARDWARE STACK:</span>
-          {HARDWARE_LENSES.map((lens) => {
-            const isLensActive = hardwareLens === lens
-            return (
-              <button
-                key={lens}
-                type="button"
-                className={`hardware-lens-btn ${isLensActive ? 'is-active' : ''}`}
-                aria-pressed={isLensActive}
-                onClick={() => changeFilter('hardware', lens === 'All Hardware' ? '' : lens)}
+            {isDepartmentMenuOpen && (
+              <div
+                id="department-menu"
+                className="department-dropdown-menu"
+                role="menu"
+                aria-label="Filter by department"
               >
-                <span className="lens-name font-mono">{lens}</span>
-                <span className="lens-count font-mono">({lensCounts[lens]})</span>
-              </button>
-            )
-          })}
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={!department}
+                  className="department-dropdown-option font-mono"
+                  onClick={() => {
+                    changeFilter('department', '')
+                    setIsDepartmentMenuOpen(false)
+                  }}
+                >
+                  All Departments
+                </button>
+                {departments.map((name) => (
+                  <button
+                    key={name}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={department === name}
+                    className="department-dropdown-option font-mono"
+                    onClick={() => {
+                      changeFilter('department', name)
+                      setIsDepartmentMenuOpen(false)
+                    }}
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Active Filter Chips & View Mode Controls */}
@@ -609,7 +626,7 @@ export default function ActivitiesPage() {
                   >
                     <div className="cumulative-label-row font-mono">
                       <span>CUMULATIVE</span>
-                      <span>{group.cumulative} / 26</span>
+                      <span>{group.cumulative}</span>
                     </div>
                     <div className="cumulative-track">
                       <div className="cumulative-fill" style={{ width: `${group.percent}%` }} />

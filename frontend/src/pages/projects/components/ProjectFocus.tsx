@@ -4,11 +4,19 @@ import { Link } from 'react-router-dom'
 import { projects } from '../../../data/content'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 
-const focusProjects = [projects[0], projects[1], projects[5]]
+const focusProjects = [
+  projects.find((p) => p.id === 'thar-ev'),
+  projects.find((p) => p.id === 'outdoor-autonomous-vehicle'),
+  projects.find((p) => p.id === 'jee-1-mechanical-ventilator'),
+].filter((p): p is (typeof projects)[0] => Boolean(p))
+
 export default function ProjectFocus() {
   const [active, setActive] = useState(0)
   const reduced = useReducedMotion()
-  const project = focusProjects[active]
+  const project = focusProjects[active] || focusProjects[0]
+
+  if (!project) return null
+
   return (
     <section className="project-focus" aria-label="Project showcase">
       <div className="focus-grid" aria-hidden="true" />

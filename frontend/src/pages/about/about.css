@@ -1,48 +1,35 @@
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap');
-
 /* ==========================================================================
    ABOUT PAGE STYLING — HIGH-CRAFT SWISS-EDITORIAL & ARCHITECTURAL STUDIO
    Harmonizes with Home/Activities (3-4px corner geometry, navy #163354,
-   crimson #be1e2d, stone #f2f0ea) + Instrument Serif italic accents.
+   crimson #be1e2d, stone #f2f0ea) with the site's display, body and note fonts.
    ========================================================================== */
 
 /* Typography bindings - Scoped to About Page */
 .about-page-wrapper .font-display {
-  font-family:
-    'Inter',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   line-height: 1.06;
 }
 
 .about-page-wrapper .font-serif-italic,
 .about-page-wrapper .font-display em {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--font-display);
   font-style: italic;
-  font-weight: 400;
-  font-size: 1.12em;
+  font-weight: 500;
   letter-spacing: -0.01em;
   color: var(--red, #be1e2d);
 }
 
 .about-page-wrapper .font-body {
-  font-family:
-    'Inter',
-    -apple-system,
-    BlinkMacSystemFont,
-    'Segoe UI',
-    sans-serif;
+  font-family: var(--font-body);
   font-weight: 400;
   line-height: 1.75;
   color: #4a5560;
 }
 
 .about-page-wrapper .font-mono {
-  font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-note);
   font-size: 12px;
   letter-spacing: 0.06em;
 }
@@ -85,7 +72,7 @@
   font-size: clamp(44px, 5.6vw, 78px);
   font-weight: 600;
   line-height: 1.04;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   color: #14171c;
   margin: 0 0 36px;
   max-width: 22ch;
@@ -125,7 +112,7 @@
 }
 
 .about-page-wrapper .about-epigraph-quote {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-weight: 400;
   font-size: 25px;
@@ -168,7 +155,7 @@
   font-size: 52px;
   font-weight: 500;
   line-height: 1;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.025em;
   color: #163354;
   margin-bottom: 8px;
 }
@@ -217,7 +204,7 @@
   font-size: clamp(2rem, 3.2vw, 2.75rem);
   font-weight: 600;
   line-height: 1.1;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.02em;
   color: #14171c;
   margin: 0;
 }
@@ -296,7 +283,7 @@
 }
 
 .about-page-wrapper .about-plate-caption {
-  font-family: 'Instrument Serif', Georgia, serif;
+  font-family: var(--font-display);
   font-style: italic;
   font-weight: 400;
   font-size: 17px;
@@ -585,7 +572,7 @@
   font-size: 22px;
   font-weight: 600;
   line-height: 1.25;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   color: #163354;
   margin: 0;
 }
@@ -641,7 +628,7 @@
 .about-panel-title {
   font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.015em;
   margin: 0;
 }
 
@@ -1146,7 +1133,7 @@
   font-size: 22px;
   font-weight: 600;
   line-height: 1.2;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.015em;
   color: #163354;
   margin: 0 0 20px;
 }

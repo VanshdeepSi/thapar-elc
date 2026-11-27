@@ -20,16 +20,18 @@ export default function ProfileCard({
   return (
     <SpotlightCard
       id={`${featured ? 'leader' : 'person'}-${member.id}`}
-      className={`identity-card ${featured ? `identity-featured identity-tone-${index}` : ''}`}
+      className={`identity-card ${featured ? `identity-featured identity-tone-0${index === 1 ? ' identity-photo-left' : ''}` : ''}`}
     >
       <Link
         className="identity-link"
         to={`/people/${member.id}${suffix}`}
         aria-label={`View profile: ${member.name}`}
       >
-        <div className="identity-top">
-          <span>{featured ? 'Centre leadership' : member.role}</span>
-        </div>
+        {!featured && (
+          <div className="identity-top">
+            <span>{member.role}</span>
+          </div>
+        )}
         <div className="identity-main">
           <div className="identity-portrait">
             <img
@@ -53,10 +55,10 @@ export default function ProfileCard({
           <span>
             {count
               ? `${count} documented projects`
-              : featured
-                ? 'Centre leadership'
-                : member.id === 'sharad-saxena'
-                  ? 'Centre coordination'
+              : member.id === 'sharad-saxena'
+                ? 'Centre coordination'
+                : featured
+                  ? ''
                   : 'Department coordinator'}
           </span>
           <span className="identity-open">

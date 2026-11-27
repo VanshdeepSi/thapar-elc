@@ -1,24 +1,17 @@
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import PageFrame from '../../components/layout/PageFrame'
 import SourceNote from '../../components/ui/SourceNote'
-import { useSearchParams } from 'react-router-dom'
 import { projects } from '../../data/content'
 
-const milestones = [
+const getProject = (id: string) => projects.find((p) => p.id === id)
+
+const rawMilestones = [
   {
     date: 'Summer 2025',
     datetime: '2025',
     title: 'A self-balancing robot, from CAD to control.',
     text: 'The summer-internship poster documents mechanical design, sensing, hardware and the control approach for an autonomous self-balancing robot.',
-    project: projects[3],
-    category: 'Summer internship',
-  },
-  {
-    date: 'Summer 2024',
-    datetime: '2024',
-    title: 'Students build equipment for materials testing.',
-    text: 'The ELC Summer Internship 2024 record shows the student team with the materials-testing machines they developed.',
-    project: projects[2],
+    project: getProject('autonomous-self-balancing-robot'),
     category: 'Summer internship',
   },
   {
@@ -26,7 +19,7 @@ const milestones = [
     datetime: '2023',
     title: 'Satellite imagery meets cyclone detection.',
     text: 'An original project poster presents a cyclone-detection model and its deployment through a cross-platform graphical interface.',
-    project: projects[4],
+    project: getProject('cyclone-detection-model'),
     category: 'Student project',
   },
   {
@@ -34,7 +27,7 @@ const milestones = [
     datetime: '2023-03',
     title: 'THAR-EV reaches a working milestone.',
     text: 'Following development that began in November 2018, the interdisciplinary team completed the first fully functional electric conversion in March 2023.',
-    project: projects[0],
+    project: getProject('thar-ev'),
     category: 'Project milestone',
   },
   {
@@ -42,7 +35,7 @@ const milestones = [
     datetime: '2023-01-28',
     title: 'An autonomous-vehicle prototype goes on show.',
     text: 'Faculty and students showcased the functional outdoor autonomous-vehicle prototype at the Military Literature Festival in Patiala.',
-    project: projects[1],
+    project: getProject('outdoor-autonomous-vehicle'),
     category: 'Public showcase',
   },
   {
@@ -50,10 +43,15 @@ const milestones = [
     datetime: '2021-01',
     title: 'The Jee-1 development programme concludes.',
     text: 'The centre brief records development of the Ambu-bag-based mechanical ventilator from June 2020 to January 2021 under a project from CIBioD, PGIMER, Chandigarh.',
-    project: projects[5],
+    project: getProject('jee-1-mechanical-ventilator'),
     category: 'Faculty-led research',
   },
 ]
+
+const milestones = rawMilestones.filter(
+  (item): item is Omit<typeof item, 'project'> & { project: (typeof projects)[number] } =>
+    Boolean(item.project),
+)
 
 export default function NewsPage() {
   const [parameters, setParameters] = useSearchParams()
