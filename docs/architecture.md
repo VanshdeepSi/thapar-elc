@@ -34,7 +34,7 @@ elc/
 │   └── site-wireframes.md# UI wireframes and user journey maps
 │
 ├── .github/workflows/    # CI/CD Workflows
-│   ├── ci.yml            # Linting, formatting, typechecking, build & E2E tests
+│   ├── ci.yml            # Security, formatting, typecheck & build; E2E tests on main
 │   ├── deploy-pages.yml  # Automatic frontend deployment to Cloudflare Pages
 │   └── deploy-worker.yml # Automatic backend deployment to Cloudflare Workers
 │

@@ -45,8 +45,40 @@ jobs:
         run: npm audit --audit-level=high
 
   validate:
-    name: Lint, Typecheck, Build & Test
+    name: Lint, Typecheck & Build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.node-version'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check code formatting (Prettier)
+        run: npm run format:check
+
+      - name: Run TypeScript typecheck (Frontend & Backend)
+        run: npm run typecheck
+
+      - name: Build applications
+        run: npm run build
+
+      - name: Test the Turso SQL adapter
+        run: node --test backend/tests/turso-sql.test.mjs
+
+  # The browser suite is slow, so it runs only on pushes to main (and on demand). Deploys wait for
+  # this whole workflow on main, so nothing reaches production without passing it.
+  e2e:
+    name: Browser Tests (Playwright)
+    needs: validate
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     # The portal browser tests run the API against a real Postgres database.
     services:
@@ -75,18 +107,6 @@ jobs:
 
       - name: Install dependencies
         run: npm ci
-
-      - name: Check code formatting (Prettier)
-        run: npm run format:check
-
-      - name: Run TypeScript typecheck (Frontend & Backend)
-        run: npm run typecheck
-
-      - name: Build applications
-        run: npm run build
-
-      - name: Test the Turso SQL adapter
-        run: node --test backend/tests/turso-sql.test.mjs
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
