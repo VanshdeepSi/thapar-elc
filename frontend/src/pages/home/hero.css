@@ -1422,9 +1422,10 @@
   top: 0;
   left: 0;
   width: 190px;
-  height: 60px;
+  height: 62px;
   margin-left: -95px;
-  margin-top: -30px;
+  margin-top: -64px;
+  transform-origin: 95px 64px;
   cursor: pointer;
   z-index: 12;
   outline: none;
@@ -1435,6 +1436,50 @@
   outline: 2px solid #be1e2d;
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+.car-ev-badge {
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 46%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: #faf8f4;
+  border: 1.2px solid rgba(15, 39, 86, 0.52);
+  box-shadow: 0 2px 8px rgba(15, 39, 86, 0.1);
+  color: #012060;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.car-ev-badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #06b6d4;
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.22);
+}
+
+.hero-car-interactive:hover .car-ev-badge,
+.hero-car-interactive:focus-within .car-ev-badge {
+  border-color: #be1e2d;
+  background: #fff9f5;
+  box-shadow: 0 4px 12px rgba(190, 30, 45, 0.16);
 }
 
 .hero-signature-scene .scene-bottomline {
@@ -1526,6 +1571,12 @@
     font-size: 11.5px;
     padding: 5px 10px;
   }
+  .car-ev-badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    gap: 5px;
+    bottom: calc(100% + 5px);
+  }
   .hero-signature-scene .scene-bottomline {
     right: 12px !important;
     left: auto;
@@ -1534,8 +1585,8 @@
   .scene-pause {
     min-width: 44px !important;
     min-height: 44px !important;
-    padding: 8px 12px;
-    font-size: 12px;
+    padding: 0;
+    font-size: 14px;
   }
 }
 
