@@ -6,7 +6,7 @@ export default function LearningSection() {
   const railRef = useRef<HTMLDivElement>(null)
   const [railDrawn, setRailDrawn] = useState(false)
 
-  // Trace line draws once when 4-step journey enters viewport
+  // Trace line draws once when journey enters viewport
   useEffect(() => {
     const el = railRef.current
     if (!el) return
@@ -42,6 +42,8 @@ export default function LearningSection() {
   }, [])
 
   const area = learningAreas[activeArea] || learningAreas[0]
+  const topSteps = learningJourney.slice(0, 4)
+  const bottomSteps = learningJourney.slice(4)
 
   return (
     <section className="learning-section-wrapper" aria-labelledby="learning-heading">
@@ -132,49 +134,132 @@ export default function LearningSection() {
         </div>
       </div>
 
-      {/* 4-STEP JOURNEY: HORIZONTAL RAIL WITH TRACE LINE DRAWING ONCE */}
+      {/* 7-STEP JOURNEY: CONNECTED 4 + 3 HORIZONTAL RAILS */}
       <div
         className="learning-journey-block"
         ref={railRef}
         role="region"
-        aria-label="Four-step engineering journey"
+        aria-label="Seven-step engineering journey"
       >
         <div className="journey-header">
           <span className="journey-kicker font-mono">THE ELC PEDAGOGY</span>
           <h3 className="journey-title font-display">From a question to a working solution</h3>
         </div>
 
-        <div className="journey-rail-container">
-          {/* Animated SVG Trace Line across the 4 steps */}
-          <svg
-            className="journey-trace-svg"
-            viewBox="0 0 1000 24"
-            preserveAspectRatio="none"
-            aria-hidden="true"
-          >
-            <line x1="15" y1="12" x2="780" y2="12" stroke="#DCDAD3" strokeWidth="1.5" />
-            <line
-              x1="15"
-              y1="12"
-              x2="780"
-              y2="12"
-              stroke="#BE1E2D"
-              strokeWidth="2"
-              className={`journey-trace-active ${railDrawn ? 'is-drawn' : ''}`}
-            />
-          </svg>
+                <style>{`
+          .journey-rows-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 2.5rem;
+            width: 100%;
+          }
+          .journey-row-rail {
+            position: relative;
+            width: 100%;
+          }
+          .journey-row-rail .journey-steps-grid {
+            display: grid !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+            gap: 1.5rem !important;
+            width: 100% !important;
+            list-style: none;
+            margin: 0;
+            padding: 0;
+            position: relative;
+            z-index: 2;
+          }
+          .journey-row-rail .journey-step-item {
+            min-width: 0;
+            overflow-wrap: break-word;
+          }
+          .journey-row-rail .step-node-indicator {
+            height: 36px;
+            display: flex;
+            align-items: center;
+          }
+          .journey-row-trace {
+            position: absolute;
+            top: 17px;
+            left: 18px;
+            height: 2px;
+            background: #DCDAD3;
+            z-index: 1;
+            pointer-events: none;
+          }
+          .journey-row-trace.is-top {
+            width: calc(75% + 0.375rem);
+          }
+          .journey-row-trace.is-bottom {
+            width: calc(50% + 0.75rem);
+          }
+          .journey-row-trace-fill {
+            width: 100%;
+            height: 100%;
+            background: #BE1E2D;
+            transform: scaleX(0);
+            transform-origin: left center;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+          }
+          .journey-row-trace-fill.is-drawn {
+            transform: scaleX(1);
+          }
+          .journey-row-trace.is-bottom .journey-row-trace-fill {
+            transition-delay: 0.45s;
+          }
+          @media (max-width: 900px) {
+            .journey-row-rail .journey-steps-grid {
+              grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+            }
+            .journey-row-trace {
+              display: none;
+            }
+          }
+          @media (max-width: 560px) {
+            .journey-row-rail .journey-steps-grid {
+              grid-template-columns: 1fr !important;
+            }
+          }
+        `}</style>
 
-          <ol className="journey-steps-grid">
-            {learningJourney.map((step, index) => (
-              <li key={step.title} className="journey-step-item">
-                <div className="step-node-indicator">
-                  <span className="step-circle font-mono">0{index + 1}</span>
-                </div>
-                <h4 className="step-title font-display">{step.title}</h4>
-                <p className="step-description font-body">{step.description}</p>
-              </li>
-            ))}
-          </ol>
+
+        <div className="journey-rows-stack">
+          {/* Row 1: Steps 01 -> 02 -> 03 -> 04 */}
+          <div className="journey-row-rail">
+            <div className="journey-row-trace is-top" aria-hidden="true">
+              <div className={`journey-row-trace-fill ${railDrawn ? 'is-drawn' : ''}`} />
+            </div>
+            <ol className="journey-steps-grid" start={1}>
+              {topSteps.map((step, index) => (
+                <li key={step.title} className="journey-step-item">
+                  <div className="step-node-indicator">
+                    <span className="step-circle font-mono">0{index + 1}</span>
+                  </div>
+                  <h4 className="step-title font-display">{step.title}</h4>
+                  <p className="step-description font-body">{step.description}</p>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          {/* Row 2: Steps 05 -> 06 -> 07 */}
+          {bottomSteps.length > 0 && (
+            <div className="journey-row-rail">
+              <div className="journey-row-trace is-bottom" aria-hidden="true">
+                <div className={`journey-row-trace-fill ${railDrawn ? 'is-drawn' : ''}`} />
+              </div>
+              <ol className="journey-steps-grid" start={5}>
+                {bottomSteps.map((step, index) => (
+                  <li key={step.title} className="journey-step-item">
+                    <div className="step-node-indicator">
+                      <span className="step-circle font-mono">0{index + 5}</span>
+                    </div>
+                    <h4 className="step-title font-display">{step.title}</h4>
+                    <p className="step-description font-body">{step.description}</p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
       </div>
     </section>

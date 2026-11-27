@@ -40,7 +40,7 @@ export default function ProjectsPage() {
         intro="Student projects and faculty-led engineering, documented from concept to prototype. Explore the decisions, people and evidence behind the work."
       >
         <a href="#project-library" className="folio-inline">
-          Explore all six projects <span aria-hidden="true">↓</span>
+          Explore all five projects <span aria-hidden="true">↓</span>
         </a>
       </SectionMasthead>
       <ProjectFocus />

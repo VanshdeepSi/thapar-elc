@@ -3,12 +3,14 @@
 export const portalUrl = 'https://elc-portal.pages.dev'
 
 // Source: ELCWebsite.docx, Centre and Facilities. These are documented figures, not live counters.
+// Source: ELCWebsite.docx, Centre and Facilities. These are documented figures, not live counters.
 export const centreFacts = [
   {
-    value: '2018',
-    label: 'Established in January',
-    detail: 'Early exposure to engineering practice.',
+    value: '60',
+    label: 'Equipped workbenches',
+    detail: 'Dedicated stations with power and internet access.',
   },
+
   {
     value: '1–5',
     label: 'Undergraduate semesters',
@@ -152,6 +154,16 @@ export const learningJourney = [
       'Start with a real need, explore the constraints and decide what a useful solution should do.',
   },
   {
+    title: 'Research & explore tools',
+    description:
+      'Study relevant course fundamentals, engineering standards and industrial-grade software or hardware tools before building.',
+  },
+  {
+    title: 'Ideate & conceptualize',
+    description:
+      'Collaborate in small, interdisciplinary teams with faculty mentors to compare approaches and plan the system architecture.',
+  },
+  {
     title: 'Design and build',
     description:
       'Work in a small team to turn the idea into a design, an assembly or a software prototype.',
@@ -160,6 +172,11 @@ export const learningJourney = [
     title: 'Test and improve',
     description:
       'Program, measure and test the solution. Use what you discover to refine the next version.',
+  },
+  {
+    title: 'Document & validate outcomes',
+    description:
+      'Record experimental results, posters and verifiable project evidence to demonstrate measurable engineering outcomes.',
   },
   {
     title: 'Connect the learning',
@@ -229,6 +246,7 @@ export const projects = [
       source: 'ELC centre brief, Design and Fabrication of outdoor Autonomous Vehicle System',
     } satisfies CentrePhoto,
   },
+
   {
     name: 'Autonomous self-balancing robot',
     id: 'autonomous-self-balancing-robot',
