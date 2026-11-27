@@ -146,7 +146,7 @@ export default function LearningSection() {
           <h3 className="journey-title font-display">From a question to a working solution</h3>
         </div>
 
-                <style>{`
+        <style>{`
           .journey-rows-stack {
             display: flex;
             flex-direction: column;
@@ -220,7 +220,6 @@ export default function LearningSection() {
             }
           }
         `}</style>
-
 
         <div className="journey-rows-stack">
           {/* Row 1: Steps 01 -> 02 -> 03 -> 04 */}

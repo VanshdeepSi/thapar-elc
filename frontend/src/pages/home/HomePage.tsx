@@ -57,9 +57,8 @@ export default function HomePage() {
               designing, building and testing something real.
             </p>
             <p>
-              From Semester 1 to 5 and summer internships, students tackle open-ended industrial
-              and societal problems in small teams, supported by faculty research and hands-on
-              practice.
+              From Semester 1 to 5 and summer internships, students tackle open-ended industrial and
+              societal problems in small teams, supported by faculty research and hands-on practice.
             </p>
           </div>
         </Reveal>

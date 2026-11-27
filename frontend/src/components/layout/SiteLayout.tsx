@@ -311,8 +311,8 @@ export default function SiteLayout() {
                 </a>
               </nav>
               <p className="footer-copyright font-mono">
-                © {new Date().getFullYear()} Experiential Learning Centre · TIET Patiala. All
-                rights reserved.
+                © {new Date().getFullYear()} Experiential Learning Centre · TIET Patiala. All rights
+                reserved.
               </p>
             </div>
           </div>

@@ -1,5 +1,5 @@
-import { useRef, useState, useEffect, useCallback } from 'react'
-import { Link } from 'react-router-dom'
+import { useRef, useState, useEffect, useCallback, useLayoutEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { projects } from '../../../data/content'
 import { faculty } from '../../../data/faculty'
 import type { SelectFaculty } from './FacultyProfiles'
@@ -83,12 +83,15 @@ export default function ProjectShowcase({
   const displayProjects: ProjectItem[] = items && items.length > 0 ? items : FEATURED_PROJECTS
   const total = displayProjects.length
 
+  // Profile links point at `/#project-<id>`; show that project so the anchor exists to scroll to.
+  const { hash } = useLocation()
+  useLayoutEffect(() => {
+    const linked = displayProjects.findIndex((project) => hash === `#project-${project.id}`)
+    if (linked >= 0) setActiveProjectIdx(linked)
+  }, [hash, displayProjects])
+
   const goToNext = useCallback(() => {
     setActiveProjectIdx((prev) => (prev + 1) % total)
-  }, [total])
-
-  const goToPrev = useCallback(() => {
-    setActiveProjectIdx((prev) => (prev - 1 + total) % total)
   }, [total])
 
   useEffect(() => {
@@ -329,15 +332,10 @@ export default function ProjectShowcase({
                 )
               })}
             </div>
-
-           
           </div>
 
           {/* FULL-WIDTH 2-COLUMN ACTIVE PROJECT CARD */}
-          <div
-            onMouseEnter={() => setIsPaused(true)}
-            onMouseLeave={() => setIsPaused(false)}
-          >
+          <div onMouseEnter={() => setIsPaused(true)} onMouseLeave={() => setIsPaused(false)}>
             <article
               key={activeProject.id}
               id={`project-${activeProject.id}`}
@@ -389,7 +387,6 @@ export default function ProjectShowcase({
                         <span className="meta-period">{activeProject.period}</span>
                         <span className="meta-field">{activeProject.field}</span>
                       </div>
-
                     </div>
 
                     <h3
