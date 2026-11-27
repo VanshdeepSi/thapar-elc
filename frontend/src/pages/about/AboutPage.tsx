@@ -52,7 +52,7 @@ const institutionalStats: StatItem[] = [
     idx: '01',
     value: '2018',
     label: 'Established January',
-    detail: 'Academic alliance conceived with the University of Waterloo, Canada.',
+    detail: 'Founded at Thapar Institute of Engineering & Technology, Patiala.',
   },
   {
     idx: '02',
@@ -334,7 +334,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
           y="25"
           textAnchor="middle"
           fontSize="6.5"
-          fontFamily="'IBM Plex Mono', monospace"
+          fontFamily="'JetBrains Mono', monospace"
           fill="#163354"
         >
           HYP
@@ -344,7 +344,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
           y="25"
           textAnchor="middle"
           fontSize="6.5"
-          fontFamily="'IBM Plex Mono', monospace"
+          fontFamily="'JetBrains Mono', monospace"
           fill="#163354"
         >
           BLD
@@ -354,7 +354,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
           y="25"
           textAnchor="middle"
           fontSize="6.5"
-          fontFamily="'IBM Plex Mono', monospace"
+          fontFamily="'JetBrains Mono', monospace"
           fill="#163354"
         >
           TST
@@ -364,7 +364,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
           y="25"
           textAnchor="middle"
           fontSize="6.5"
-          fontFamily="'IBM Plex Mono', monospace"
+          fontFamily="'JetBrains Mono', monospace"
           fill="#be1e2d"
         >
           ITR
@@ -390,7 +390,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
           y="62"
           textAnchor="middle"
           fontSize="6.5"
-          fontFamily="'IBM Plex Mono', monospace"
+          fontFamily="'JetBrains Mono', monospace"
           fill="#6b4c4f"
         >
           FAIL-SAFE LOOP
@@ -408,13 +408,13 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
         className="principle-schematic-svg"
         aria-hidden="true"
       >
-        <text x="10" y="16" fontSize="7" fontFamily="'IBM Plex Mono', monospace" fill="#163354">
+        <text x="10" y="16" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#163354">
           MECH
         </text>
-        <text x="10" y="38" fontSize="7" fontFamily="'IBM Plex Mono', monospace" fill="#163354">
+        <text x="10" y="38" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#163354">
           ELEC
         </text>
-        <text x="10" y="60" fontSize="7" fontFamily="'IBM Plex Mono', monospace" fill="#163354">
+        <text x="10" y="60" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#163354">
           COMP
         </text>
         <path
@@ -455,7 +455,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
           y="39"
           textAnchor="middle"
           fontSize="6.5"
-          fontFamily="'IBM Plex Mono', monospace"
+          fontFamily="'JetBrains Mono', monospace"
           fill="#ffffff"
         >
           SYS
@@ -504,7 +504,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
             y={s.y + 11}
             textAnchor="middle"
             fontSize="6.5"
-            fontFamily="'IBM Plex Mono', monospace"
+            fontFamily="'JetBrains Mono', monospace"
             fill="#57636d"
           >
             {s.label}
@@ -517,7 +517,7 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
         y="18"
         textAnchor="middle"
         fontSize="6"
-        fontFamily="'IBM Plex Mono', monospace"
+        fontFamily="'JetBrains Mono', monospace"
         fill="#ffffff"
       >
         CAP
@@ -579,11 +579,6 @@ export default function AboutPage() {
           SECTION 1: SCULPTURAL HERO & OPEN METRIC STRIP
           ================================================================== */}
       <section id="about-mandate" className="about-hero-section" aria-label="Institutional Mandate">
-        <div className="centre-kicker font-mono">
-          <span aria-hidden="true" />
-          ESTABLISHED JANUARY 2018 • TIET PATIALA × UNIVERSITY OF WATERLOO
-        </div>
-
         <h1 className="about-hero-heading font-display">
           An idea becomes <em className="font-serif-italic">understanding</em> when you build it.
         </h1>
@@ -592,9 +587,9 @@ export default function AboutPage() {
           <div className="about-lead-col">
             <p className="about-lead-text font-body">
               The Experiential Learning Centre (ELC) is Thapar Institute’s open workshop and
-              pedagogical proving ground. Conceived under the mentorship of the University of
-              Waterloo, ELC eliminates prescriptive "recipe-book" labs by embedding authentic,
-              open-ended design challenges into every semester of the undergraduate curriculum.
+              pedagogical proving ground. ELC eliminates prescriptive "recipe-book" labs by
+              embedding authentic, open-ended design challenges into every semester of the
+              undergraduate curriculum.
             </p>
           </div>
           <div className="about-epigraph-col">
@@ -624,21 +619,19 @@ export default function AboutPage() {
       <section
         id="about-genesis"
         className="about-section about-genesis-spread"
-        aria-label="The Waterloo Genesis"
+        aria-label="The genesis"
       >
         <div className="about-spread-header">
           <div className="about-spread-title-col">
             <span className="about-section-kicker font-mono">01 • THE GENESIS</span>
             <h2 className="about-section-title font-display">
-              Conceived with Waterloo. Built for <em className="font-serif-italic">real-world</em>{' '}
-              impact.
+              Founded in 2018. Built for <em className="font-serif-italic">real-world</em> impact.
             </h2>
           </div>
           <div className="about-spread-prose-col font-body">
             <p>
-              In January 2018, Thapar Institute established the Experiential Learning Centre in
-              academic collaboration with the University of Waterloo, Canada, to pioneer a
-              fundamental transformation in undergraduate engineering education.
+              In January 2018, Thapar Institute established the Experiential Learning Centre to
+              pioneer a fundamental transformation in undergraduate engineering education.
             </p>
 
             <p>
@@ -714,7 +707,7 @@ export default function AboutPage() {
                   y="17"
                   textAnchor="middle"
                   fontSize="8.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fontWeight="600"
                   fill="#163354"
                 >
@@ -759,7 +752,7 @@ export default function AboutPage() {
                   x="36"
                   y="47"
                   fontSize="8.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fontWeight="600"
                   fill={activeWingId === 'wing-a' ? '#be1e2d' : '#163354'}
                 >
@@ -807,7 +800,7 @@ export default function AboutPage() {
                   x="36"
                   y="218"
                   fontSize="7.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#525e68"
                 >
                   ROOF AC/DC BUSBARS • 4-SEAT INTERDISCIPLINARY PODS
@@ -839,7 +832,7 @@ export default function AboutPage() {
                   x="312"
                   y="47"
                   fontSize="8.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fontWeight="600"
                   fill={activeWingId === 'wing-b' ? '#be1e2d' : '#163354'}
                 >
@@ -872,7 +865,7 @@ export default function AboutPage() {
                   y="108"
                   textAnchor="middle"
                   fontSize="6.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#163354"
                 >
                   CNC LASER
@@ -895,7 +888,7 @@ export default function AboutPage() {
                   y="80"
                   textAnchor="middle"
                   fontSize="6.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#163354"
                 >
                   LATHE LINE
@@ -925,7 +918,7 @@ export default function AboutPage() {
                   y="111"
                   textAnchor="middle"
                   fontSize="6.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#163354"
                 >
                   TENSILE RIG
@@ -983,7 +976,7 @@ export default function AboutPage() {
                   y="111"
                   textAnchor="middle"
                   fontSize="6.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#163354"
                 >
                   FDM ARRAY
@@ -1015,7 +1008,7 @@ export default function AboutPage() {
                   x="312"
                   y="149"
                   fontSize="8.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fontWeight="600"
                   fill={activeWingId === 'wing-c' ? '#be1e2d' : '#163354'}
                 >
@@ -1043,7 +1036,7 @@ export default function AboutPage() {
                   y="173"
                   textAnchor="middle"
                   fontSize="6.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#163354"
                 >
                   DSO/FPGA
@@ -1074,7 +1067,7 @@ export default function AboutPage() {
                   y="205"
                   textAnchor="middle"
                   fontSize="6.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#163354"
                 >
                   PCB ETCH
@@ -1108,7 +1101,7 @@ export default function AboutPage() {
                   y="211"
                   textAnchor="middle"
                   fontSize="6.5"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#163354"
                 >
                   ROVER / DRONE ARENA
@@ -1121,7 +1114,7 @@ export default function AboutPage() {
                   x="18"
                   y="250"
                   fontSize="8"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fill="#525e68"
                 >
                   CAD ARCHITECTURAL PLAN • TIET PATIALA
@@ -1132,7 +1125,7 @@ export default function AboutPage() {
                   y="249.5"
                   textAnchor="middle"
                   fontSize="7.2"
-                  fontFamily="'IBM Plex Mono', monospace"
+                  fontFamily="'JetBrains Mono', monospace"
                   fontWeight="600"
                   fill="#ffffff"
                 >

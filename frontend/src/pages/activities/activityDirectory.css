@@ -86,7 +86,7 @@
   font-size: clamp(34px, 3.8vw, 52px);
   line-height: 1.12;
   font-weight: 650;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .directory-lead {
@@ -133,7 +133,7 @@
 
 .telemetry-kicker {
   font-size: 14px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-note);
   font-weight: 600;
   letter-spacing: 0.08em;
   color: #745457;
@@ -143,7 +143,7 @@
 
 .telemetry-readout {
   font-size: 15px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-note);
   font-weight: 600;
   color: #163354;
   white-space: nowrap;
@@ -329,7 +329,7 @@
   background: #f0efe9;
   border: 1px solid #dcdad3;
   font-size: 11px;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-note);
   font-weight: 600;
   color: var(--navy, #163354);
   white-space: nowrap;
@@ -863,7 +863,7 @@
   line-height: 1;
   padding-top: 4px;
   font-weight: 600;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
 }
 
 .semester-panel-meta {

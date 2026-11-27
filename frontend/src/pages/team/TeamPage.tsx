@@ -30,8 +30,8 @@ const teamBatches = [
       },
       {
         id: 'member-04',
-        name: 'Maatrik Aggarwal',
-        photo: '/images/team/maatrik-aggarwal.jpg',
+        name: 'Maatrik Agarwal',
+        photo: '/images/team/maatrik-agarwal.jpg',
         linkedin: 'https://www.linkedin.com/in/maatrik-agrawal/',
       },
       {

@@ -8,7 +8,8 @@ export default function EngineeringHero() {
         <div className="hero-main-content engineering-intro">
           <span className="hero-eyebrow font-mono">Experiential Learning Centre, TIET Patiala</span>
           <h1 id="hero-title" className="hero-title font-display">
-            Build it before you graduate.
+            <span className="hero-title-line">Build it before</span>{' '}
+            <span className="hero-title-line">you graduate.</span>
           </h1>
           <p className="hero-lead font-body engineering-description">
             ELC is Thapar's open workshop. From the first semester, students build real hardware

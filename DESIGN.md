@@ -18,13 +18,18 @@ authentic projects and restrained interactive illustrations.
 | Supporting text           | `--text-secondary: #52606c`           |
 | Secondary surface         | `--surface: #f0efea`                  |
 | Dividers                  | `--rule: #dcdad3`                     |
-| Editorial headings        | `--font-display`: Source Serif 4      |
-| Body and controls         | `--font-body`: IBM Plex Sans          |
-| Small labels and metadata | `--font-note`: IBM Plex Mono          |
+| Headings and display      | `--font-display`: Fraunces            |
+| Body and controls         | `--font-body`: Instrument Sans        |
+| Small labels and metadata | `--font-note`: JetBrains Mono         |
 
-Reuse CSS variables instead of repeating colour or font values. Fonts are self-hosted in
-`frontend/public/fonts/`. Inter remains in legacy styles; the editorial font tokens are the
-default for new public-page UI. Keep font and asset licence notices.
+Reuse CSS variables instead of repeating colour or font values; never name a font family directly
+in page CSS, SVG or canvas code except where a token cannot reach (SVG `fontFamily` attributes and
+canvas `ctx.font`, which use the same family names). Fonts are self-hosted variable fonts in
+`frontend/public/fonts/` (see its README and licences) and `font-synthesis: none` is set, so use
+only real weights: Fraunces 100–900, Instrument Sans 400–700, JetBrains Mono 400–800, each with a
+real italic. Every `h1`–`h3` and `.font-display` on public pages uses Fraunces; keep display tracking
+between `-0.01em` and `-0.025em`. The home headline is always two lines (`.hero-title-line`) and is
+sized by one fluid rule in `hero.css`. The portal keeps its own type (Inter and IBM Plex Mono). Keep font and asset licence notices.
 
 `frontend/src/main.tsx` loads base and page styles before `frontend/src/styles/editorial.css`.
 The final stylesheet supplies shared overrides. Inspect the cascade before changing global rules;
@@ -55,7 +60,12 @@ or a site is unavailable, record that briefly and proceed with the existing ELC 
 ## Layout and interaction
 
 - Retain the floating glass dock, shared footer, generous spacing and readable content widths.
-  Glass belongs primarily on navigation; use paper-like surfaces for reading content.
+  Glass belongs primarily on navigation; use paper-like surfaces for reading content. The current
+  page is navy text over a short `--red` rule (a left-edge rule in the compact menu), not a tinted
+  pill; Sign in stays solid navy.
+- Label objects in the hero scene as drafting callouts: an upright Plex Mono label on a hairline
+  shelf with a leader and dot to the object. No badges, stickers, gradients, glows or emoji;
+  controls in the scene are plain outlined text buttons that stay within the viewport.
 - Desktop navigation starts Home, Activities, About. At compact widths, retain direct access
   to Activities and Sign in beside Menu. Keep headings and controls clear of the dock.
 - Stack columns on small screens. Check 280, 390, 768, 1024 and 1440 px, plus wider layouts when

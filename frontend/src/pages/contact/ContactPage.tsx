@@ -12,7 +12,6 @@ const enquiryTopics = [
 ]
 
 const DRAFT_KEY = 'elc-contact-draft'
-const PORTAL_CONTACT_URL = 'https://coefs.thapar.edu/contact'
 const MAP_URL = 'https://maps.google.com/?cid=1249579167908243363'
 const DIRECTIONS_URL =
   'https://www.google.com/maps/dir/?api=1&destination=ELC+Building,+Thapar+Institute+of+Engineering+and+Technology,+Bhadson+Road,+Patiala,+Punjab+147004'
@@ -250,10 +249,6 @@ export default function ContactPage() {
     <main id="page-content" className="contact-page" tabIndex={-1}>
       <header className="contact-hero contact-rise">
         <div className="contact-hero-copy">
-          <p className="centre-kicker font-mono">
-            <span aria-hidden="true" />
-            ELC / 08 · CONTACT
-          </p>
           <h1 className="font-display">Start a conversation.</h1>
           <p className="contact-intro font-body">
             Have a question about learning at ELC, a project idea or a potential collaboration? Send
@@ -392,23 +387,6 @@ export default function ContactPage() {
               </button>
             </form>
           )}
-          <a
-            className="contact-portal-cta"
-            href={PORTAL_CONTACT_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span className="contact-cta-kicker font-mono">INSTITUTE CONTACT PORTAL</span>
-            <strong className="font-display">Reach the centre through COEFS</strong>
-            <p className="font-body">
-              Enquiries, collaborations and visits are also handled on the institute&rsquo;s central
-              contact page.
-            </p>
-            <span className="contact-cta-action font-mono">
-              Open the contact portal <span aria-hidden="true">↗</span>
-            </span>
-            <span className="visually-hidden">(opens in a new tab)</span>
-          </a>
         </section>
 
         <section
@@ -434,7 +412,6 @@ export default function ContactPage() {
               loading="lazy"
               allowFullScreen
               referrerPolicy="strict-origin-when-cross-origin"
-              tabIndex={-1}
             />
             <a
               className="contact-map-link"

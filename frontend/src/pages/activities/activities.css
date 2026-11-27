@@ -60,7 +60,7 @@
 .detail-heading .eyebrow {
   margin: 0;
   color: var(--red, #be1e2d);
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-note);
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -145,7 +145,7 @@
 }
 
 .activity-facts dt {
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-note);
   font-size: 12px;
   color: #745457;
   text-transform: uppercase;

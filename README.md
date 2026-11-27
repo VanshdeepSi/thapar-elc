@@ -150,7 +150,7 @@ Project artwork provenance, including retained projects hidden from the homepage
 
 The images preserve their original compositions. Photos and posters use WebP quality 90; the separate previews use a maximum dimension of 640px at quality 85. Original-size artwork remains available in the viewer. The brief’s Google Drive activity folders require sign-in and were not used. The supplied document itself is not published.
 
-`frontend/public/images/elc-logo.png` is the unmodified source logo. The dock uses the original antialiased ELC letter panels. Earlier antialiased logo assets and the `scripts/enhance-logo.py` regeneration script remain available independently of the web build. Engineering illustrations use inline SVG and canvas. Photographs and portraits are stored locally as WebP. Inter and Source Serif 4 are self-hosted, with their SIL Open Font License notices in `frontend/public/fonts/`.
+`frontend/public/images/elc-logo.png` is the unmodified source logo. The dock uses the original antialiased ELC letter panels. Earlier antialiased logo assets and the `scripts/enhance-logo.py` regeneration script remain available independently of the web build. Engineering illustrations use inline SVG and canvas. Photographs and portraits are stored locally as WebP. Fraunces, Instrument Sans and JetBrains Mono (public site) and Inter and IBM Plex Mono (portal) are self-hosted, with their SIL Open Font License notices and a note on the Fraunces modification in `frontend/public/fonts/`.
 
 ## Verification
 

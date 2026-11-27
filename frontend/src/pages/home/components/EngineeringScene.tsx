@@ -1032,129 +1032,53 @@ function sampleDroneMission(t: number, env: DroneEnvelope) {
   return { ...p0, vx, ax }
 }
 
-// 2D ELC-Blue Autonomous Quadrotor + Pendulum-Suspended "Drone" Banner
+// 2D ELC-Blue autonomous quadrotor with a drafting callout naming it
 function drawDrone(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   bankAngle: number,
-  bannerAngle: number,
   rotorPhase: number,
   time: number,
   vx: number,
   scanStrength: number,
   scale = 1,
 ) {
-  const bannerScale = Math.max(0.76, scale)
+  const labelScale = Math.max(0.76, scale)
   const elcBlue = '#012060'
   const elcBlueLight = '#1e4b9e'
   const elcBlueDark = '#00143d'
   const navyInk = 'rgba(15, 39, 86, 0.95)'
   const red = '#BE1E2D'
 
-  // World position of underside tow clevis beneath drone chassis
-  const clevisLocalY = 13
-  const clevisX = x - Math.sin(bankAngle) * (clevisLocalY * scale)
-  const clevisY = y + Math.cos(bankAngle) * (clevisLocalY * scale)
-
-  // Hanging spreader & banner kinematics sized cleanly for "Drone"
-  const labelText = 'Drone'
+  // A. Callout: a dot under the airframe, a leader down and right, the label on a shelf line.
+  // It stays level whatever the bank, like an annotation on a drawing.
+  const anchorX = x + 6 * scale
+  const anchorY = y + 14 * scale
+  const elbowX = anchorX + 16 * labelScale
+  const elbowY = anchorY + 20 * labelScale
+  const labelText = 'DRONE'
   ctx.save()
-  ctx.font = `600 ${(10.5 * bannerScale).toFixed(1)}px "IBM Plex Mono", ui-monospace, monospace`
-  const measuredW = ctx.measureText(labelText).width
-  ctx.restore()
+  ctx.font = `600 ${(10.5 * labelScale).toFixed(1)}px "JetBrains Mono", ui-monospace, monospace`
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${(1.5 * labelScale).toFixed(1)}px`
+  const shelfW = ctx.measureText(labelText).width + 6 * labelScale
 
-  const cableDrop = 24 * Math.max(0.68, scale)
-  const spreaderX = clevisX - Math.sin(bannerAngle) * cableDrop
-  const spreaderY = clevisY + Math.cos(bannerAngle) * cableDrop
-  const plateAngle = bannerAngle * 0.45
-
-  const bw = Math.round(Math.max(66 * bannerScale, measuredW + 26 * bannerScale))
-  const bh = 23 * bannerScale
-  const eyeletOffsetX = Math.min(20 * bannerScale, bw * 0.31)
-
-  // Compute world coordinates of both top banner eyelets so V-cables stay lockstep-attached
-  const cosP = Math.cos(plateAngle)
-  const sinP = Math.sin(plateAngle)
-  const leftEyeletX = spreaderX - eyeletOffsetX * cosP
-  const leftEyeletY = spreaderY - eyeletOffsetX * sinP
-  const rightEyeletX = spreaderX + eyeletOffsetX * cosP
-  const rightEyeletY = spreaderY + eyeletOffsetX * sinP
-
-  // A. Draw Suspension V-Cables & Pendulum Banner
-  ctx.save()
-  ctx.lineWidth = 1.0
-  ctx.strokeStyle = 'rgba(15, 39, 86, 0.65)'
+  ctx.strokeStyle = 'rgba(22, 51, 84, 0.6)'
+  ctx.lineWidth = 1
   ctx.beginPath()
-  ctx.moveTo(clevisX, clevisY)
-  ctx.lineTo(leftEyeletX, leftEyeletY)
-  ctx.moveTo(clevisX, clevisY)
-  ctx.lineTo(rightEyeletX, rightEyeletY)
+  ctx.moveTo(anchorX, anchorY)
+  ctx.lineTo(elbowX, elbowY)
+  ctx.lineTo(elbowX + shelfW, elbowY)
   ctx.stroke()
 
-  // Banner body (centered horizontally at spreader, top edge at y = 0)
-  ctx.translate(spreaderX, spreaderY)
-  ctx.rotate(plateAngle)
-
-  const bx = -bw / 2
-  const flutter = Math.sin(time * 5.2) * 0.9 * bannerScale
-
-  // Subtle shadow under hanging banner
+  ctx.fillStyle = elcBlue
   ctx.beginPath()
-  ctx.roundRect(bx, 2.5 * bannerScale, bw, bh, 4 * bannerScale)
-  ctx.fillStyle = 'rgba(15, 39, 86, 0.09)'
+  ctx.arc(anchorX, anchorY, 2.2 * labelScale, 0, Math.PI * 2)
   ctx.fill()
 
-  // Warm paper banner card with gentle aerodynamic bottom wave
-  const cardGrad = ctx.createLinearGradient(0, 0, 0, bh)
-  cardGrad.addColorStop(0, '#ffffff')
-  cardGrad.addColorStop(1, '#f4f1ea')
-  ctx.beginPath()
-  ctx.moveTo(bx + 4 * bannerScale, 0)
-  ctx.lineTo(bx + bw - 4 * bannerScale, 0)
-  ctx.quadraticCurveTo(bx + bw, 0, bx + bw, 4 * bannerScale)
-  ctx.lineTo(bx + bw, bh - 4 * bannerScale)
-  ctx.quadraticCurveTo(bx + bw, bh, bx + bw - 4 * bannerScale, bh)
-  ctx.quadraticCurveTo(0, bh + flutter, bx + 4 * bannerScale, bh)
-  ctx.quadraticCurveTo(bx, bh, bx, bh - 4 * bannerScale)
-  ctx.lineTo(bx, 4 * bannerScale)
-  ctx.quadraticCurveTo(bx, 0, bx + 4 * bannerScale, 0)
-  ctx.closePath()
-  ctx.fillStyle = cardGrad
-  ctx.fill()
-
-  // Left vertical ELC Logo Blue institutional stripe
-  ctx.save()
-  ctx.clip()
-  const barW = 5 * bannerScale
-  ctx.fillStyle = elcBlue
-  ctx.fillRect(bx, 0, barW, bh + Math.abs(flutter) + 2)
-  ctx.fillStyle = red
-  ctx.fillRect(bx + barW, 0, 1.5 * bannerScale, bh + Math.abs(flutter) + 2)
-  ctx.restore()
-
-  // Banner ink outline
-  ctx.lineWidth = 1.15
-  ctx.strokeStyle = navyInk
-  ctx.stroke()
-
-  // Red eyelet grommets at cable tie points
-  ;[-eyeletOffsetX, eyeletOffsetX].forEach((ex) => {
-    ctx.beginPath()
-    ctx.arc(ex, 1.5 * bannerScale, 1.9 * bannerScale, 0, Math.PI * 2)
-    ctx.fillStyle = red
-    ctx.fill()
-    ctx.lineWidth = 0.7
-    ctx.strokeStyle = navyInk
-    ctx.stroke()
-  })
-
-  // Crisp "Drone" Label inside tightly fitted banner
-  ctx.fillStyle = elcBlue
-  ctx.font = `600 ${(10.5 * bannerScale).toFixed(1)}px "IBM Plex Mono", ui-monospace, monospace`
-  ctx.textAlign = 'center'
-  ctx.textBaseline = 'middle'
-  ctx.fillText(labelText, 3.2 * bannerScale, bh * 0.54)
+  ctx.textAlign = 'left'
+  ctx.textBaseline = 'alphabetic'
+  ctx.fillText(labelText, elbowX + 3 * labelScale, elbowY - 4 * labelScale)
   ctx.restore()
 
   // B. Draw 2D ELC-Blue Autonomous Quadrotor Chassis
@@ -1248,15 +1172,6 @@ function drawDrone(
     ctx.fillStyle = red
     ctx.fill()
   })
-
-  // Center tow clevis mount ring
-  ctx.beginPath()
-  ctx.arc(0, clevisLocalY, 2.2, 0, Math.PI * 2)
-  ctx.fillStyle = '#faf8f4'
-  ctx.fill()
-  ctx.lineWidth = 1.1
-  ctx.strokeStyle = navyInk
-  ctx.stroke()
 
   // 4. Main Horizontal Carbon/ELC-Blue Rotor Arm Boom
   ctx.fillStyle = elcBlue
@@ -1515,8 +1430,6 @@ export default function EngineeringScene() {
     wheelAngle: 0,
     carPitch: 0,
     droneBank: 0,
-    bannerAngle: 0,
-    bannerVel: 0,
     droneInitialized: false,
     phases: [Math.PI, 0, Math.PI],
     freqMod: { current: 1.0, target: 1.0 },
@@ -1937,7 +1850,9 @@ export default function EngineeringScene() {
       const btn = rocketLaunchBtnRef.current
       const mobileLaunchBy = Math.max(ctaBottom + 24, towerTopY - Math.round(52 * m.s) - 22)
       if (btn) {
-        const bx = m.mobile ? Math.min(width - 110, towerX - 12) : towerX + 34
+        // Keep the whole label on screen; "Reset rocket" is wider than "Launch".
+        const maxX = width - btn.offsetWidth - 12
+        const bx = Math.min(maxX, m.mobile ? towerX - 12 : towerX + 34)
         const by = m.mobile ? mobileLaunchBy : platformY - 30
         btn.style.transform = `translate3d(${bx}px, ${by}px, 0) translateY(-50%)`
       }
@@ -1992,6 +1907,8 @@ export default function EngineeringScene() {
           el.style.transformOrigin = ''
         }
         el.style.transform = `translate(${anim.carX}px, ${curY}px) rotate(${anim.carPitch}rad)`
+        // The callout counter-rotates so its label stays level on slopes.
+        el.style.setProperty('--car-pitch', `${anim.carPitch}rad`)
         el.style.display =
           anim.carX >= -carWidth && anim.carX <= width + carWidth ? 'block' : 'none'
       }
@@ -2040,7 +1957,7 @@ export default function EngineeringScene() {
         drawRocket(ctx, towerX, platformY - 24 * m.s, 0, rocketOpacity, false, m.s)
       }
 
-      // 9. Autonomous ELC-Blue Drone + Pendulum Hanging "Drone" Banner (utilizing full open sky without text overlap)
+      // 9. Autonomous ELC-Blue drone with its callout, flying in the open sky clear of the text
       const rocketTopIdleY = platformY - 79 * m.s
       const launchTopY = m.mobile ? mobileLaunchBy - 18 : platformY - 50 * m.s
 
@@ -2115,27 +2032,11 @@ export default function EngineeringScene() {
         const scanStrength = reduced ? 0 : mission.scanStrength
 
         const targetBank = Math.max(-0.24, Math.min(0.24, droneVx * 0.0017 + droneAx * 0.0007))
-        const restBannerAngle = Math.max(
-          -0.28,
-          Math.min(
-            0.28,
-            -droneVx * 0.0019 - droneAx * 0.0008 + (reduced ? 0 : Math.sin(t * 2.1) * 0.02),
-          ),
-        )
-
         if (!anim.droneInitialized) {
           anim.droneBank = targetBank
-          anim.bannerAngle = restBannerAngle
-          anim.bannerVel = 0
           anim.droneInitialized = true
         } else if (shouldAnimate) {
           anim.droneBank += (targetBank - anim.droneBank) * Math.min(1, 8.5 * dt)
-          const kSpring = 44.0
-          const damping = 5.2
-          const angularAcc =
-            kSpring * (restBannerAngle - anim.bannerAngle) - damping * anim.bannerVel
-          anim.bannerVel += angularAcc * dt
-          anim.bannerAngle = Math.max(-0.32, Math.min(0.32, anim.bannerAngle + anim.bannerVel * dt))
         }
 
         // Subtle fading aerial contrail wake tracing actual flight curve
@@ -2162,7 +2063,6 @@ export default function EngineeringScene() {
           droneX,
           droneY,
           anim.droneBank,
-          anim.bannerAngle,
           rotorPhase,
           t,
           droneVx,
@@ -2321,20 +2221,22 @@ export default function EngineeringScene() {
         type="button"
         aria-label={
           rocketState === 'exited'
-            ? 'Respawn rocket'
+            ? 'Reset rocket'
             : rocketState === 'flying'
               ? 'Rocket in flight'
-              : 'Launch rocket'
+              : rocketState === 'counting'
+                ? 'Rocket countdown'
+                : 'Launch rocket'
         }
-        title={rocketState === 'exited' ? 'Respawn rocket onto pad' : 'Launch rocket into orbit'}
+        title={rocketState === 'exited' ? 'Return the rocket to its pad' : 'Launch the rocket'}
         disabled={reduced || paused || rocketState === 'counting' || rocketState === 'flying'}
         onClick={handleRocketButtonClick}
       >
         <span className="tower-launch-hint font-mono" data-state={rocketState} aria-live="polite">
-          {rocketState === 'counting' && '⚡ 3.. 2.. 1..'}
-          {rocketState === 'flying' && '● IN FLIGHT'}
-          {rocketState === 'exited' && '↺ RESET ROCKET'}
-          {rocketState === 'ready' && '▲ LAUNCH'}
+          {rocketState === 'counting' && 'Countdown'}
+          {rocketState === 'flying' && 'In flight'}
+          {rocketState === 'exited' && 'Reset rocket'}
+          {rocketState === 'ready' && 'Launch'}
         </span>
       </button>
 
@@ -2382,7 +2284,7 @@ export default function EngineeringScene() {
         </button>
 
         <span className="car-ev-badge font-mono" aria-hidden="true">
-          THAR EV
+          THAR-EV
         </span>
       </div>
 

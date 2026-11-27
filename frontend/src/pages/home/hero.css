@@ -1,57 +1,55 @@
+/* Public-site type: Fraunces (display), Instrument Sans (body), JetBrains Mono (notes). Each is a
+   variable font covering every weight used, with a real italic, so nothing is synthesised.
+   Fraunces has its small-size "wonky" letterforms removed (see public/fonts/README.md). */
 @font-face {
-  font-family: 'Source Serif 4';
+  font-family: 'Fraunces';
   font-style: normal;
-  font-weight: 500;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/SourceSerif4-500.woff2') format('woff2');
+  src: url('/fonts/Fraunces-Variable.woff2') format('woff2');
 }
-
 @font-face {
-  font-family: 'Source Serif 4';
-  font-style: normal;
-  font-weight: 600;
+  font-family: 'Fraunces';
+  font-style: italic;
+  font-weight: 100 900;
   font-display: swap;
-  src: url('/fonts/SourceSerif4-600.woff2') format('woff2');
+  src: url('/fonts/Fraunces-Italic-Variable.woff2') format('woff2');
 }
-
 @font-face {
-  font-family: 'IBM Plex Sans';
+  font-family: 'Instrument Sans';
   font-style: normal;
-  font-weight: 400;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/IBMPlexSans-400.woff2') format('woff2');
+  src: url('/fonts/InstrumentSans-Variable.woff2') format('woff2');
 }
-
 @font-face {
-  font-family: 'IBM Plex Sans';
-  font-style: normal;
-  font-weight: 500;
+  font-family: 'Instrument Sans';
+  font-style: italic;
+  font-weight: 400 700;
   font-display: swap;
-  src: url('/fonts/IBMPlexSans-500.woff2') format('woff2');
+  src: url('/fonts/InstrumentSans-Italic-Variable.woff2') format('woff2');
 }
-
 @font-face {
-  font-family: 'IBM Plex Sans';
+  font-family: 'JetBrains Mono';
   font-style: normal;
-  font-weight: 600;
+  font-weight: 400 800;
   font-display: swap;
-  src: url('/fonts/IBMPlexSans-600.woff2') format('woff2');
+  src: url('/fonts/JetBrainsMono-Variable.woff2') format('woff2');
 }
-
+@font-face {
+  font-family: 'JetBrains Mono';
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/JetBrainsMono-Italic-Variable.woff2') format('woff2');
+}
+/* The portal's note face. */
 @font-face {
   font-family: 'IBM Plex Mono';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
   src: url('/fonts/IBMPlexMono-400.woff2') format('woff2');
-}
-
-@font-face {
-  font-family: 'Source Serif';
-  font-style: normal;
-  font-weight: 500;
-  font-display: swap;
-  src: url('/fonts/source-serif-4-medium.woff2') format('woff2');
 }
 
 :root {
@@ -203,21 +201,6 @@
 .eyebrow-divider {
   color: #a9afaf;
   margin-inline: 4px;
-}
-.engineering-hero h1 {
-  margin: 0;
-  color: var(--navy);
-  font-family: inherit;
-  font-weight: 500;
-  font-size: clamp(64px, 7.2vw, 106px);
-  line-height: 1.04;
-  letter-spacing: -4.5px;
-}
-.engineering-hero h1 em {
-  font-family: inherit;
-  font-weight: 400;
-  color: #b03b45;
-  letter-spacing: -5px;
 }
 .engineering-description {
   margin: 27px auto 0;
@@ -504,13 +487,6 @@
     min-height: max(760px, 100svh);
     padding-top: 128px;
   }
-  .engineering-hero h1 {
-    font-size: clamp(62px, 9.5vw, 78px);
-    letter-spacing: -3px;
-  }
-  .engineering-hero h1 em {
-    letter-spacing: -3.5px;
-  }
   .hero-footnote-intro {
     font-size: 18px;
   }
@@ -553,14 +529,6 @@
   }
   .eyebrow-divider {
     margin-inline: 1px;
-  }
-  .engineering-hero h1 {
-    font-size: clamp(48px, 12vw, 70px);
-    letter-spacing: -2.4px;
-    line-height: 1.07;
-  }
-  .engineering-hero h1 em {
-    letter-spacing: -2.5px;
   }
   .engineering-description {
     font-size: 13px;
@@ -670,9 +638,6 @@
   .hero-eyebrow .eyebrow-divider {
     display: none;
   }
-  .engineering-hero h1 {
-    font-size: 46px;
-  }
   .engineering-actions {
     gap: 12px;
   }
@@ -771,20 +736,21 @@
   position: relative;
   isolation: isolate;
 }
+/* The current page is marked like a drawing datum: navy text over a short red rule. */
 .dock-active-surface {
   position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: 12px;
-  background: linear-gradient(145deg, #ffffffa8, #ffffff30);
-  border: 1px solid #ffffffb0;
-  box-shadow:
-    inset 0 1px 0 #ffffffd9,
-    inset 0 -1px 1px #16335408,
-    0 3px 10px #1633540b;
+  left: 50%;
+  bottom: 5px;
+  width: 14px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--red);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 .site-header nav a[aria-current]:not(.button-link) {
   color: var(--navy);
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -795,10 +761,6 @@
 }
 .engineering-intro {
   margin: 0 auto;
-}
-.engineering-hero h1 {
-  font-size: clamp(72px, 8.7vw, 140px);
-  line-height: 1.01;
 }
 .engineering-description {
   margin-top: 22px;
@@ -946,7 +908,7 @@
   font-family: inherit;
   font-size: 27px;
   line-height: 1.2;
-  letter-spacing: -0.6px;
+  letter-spacing: -0.01em;
 }
 .car-project-card > p {
   margin: 0;
@@ -992,9 +954,6 @@
   .engineering-hero {
     padding-top: 120px;
   }
-  .engineering-hero h1 {
-    font-size: clamp(54px, 11.7vw, 86px);
-  }
   .engineering-scene {
     margin-top: 20px;
     min-height: 340px;
@@ -1007,9 +966,6 @@
   .engineering-hero {
     padding-top: 119px;
     min-height: max(780px, 100svh);
-  }
-  .engineering-hero h1 {
-    font-size: clamp(44px, 12.7vw, 72px);
   }
   .scene-bottomline {
     padding-bottom: 15px;
@@ -1029,11 +985,6 @@
   }
   .car-project-card h2 {
     font-size: 25px;
-  }
-}
-@media (max-width: 380px) {
-  .engineering-hero h1 {
-    font-size: clamp(37px, 12.7vw, 46px);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1152,16 +1103,6 @@
 }
 
 /* Keep the hero in the same typographic family as the rest of the site. */
-.engineering-hero h1 {
-  font-weight: 600;
-  letter-spacing: -0.065em;
-  line-height: 1.04;
-}
-.engineering-hero h1 em {
-  font-style: normal;
-  font-weight: inherit;
-  letter-spacing: inherit;
-}
 
 /* ==========================================================================
    HERO SECTION & SIGNATURE SCENE ("THE TRACE" + COLORED THAR-EV)
@@ -1198,7 +1139,7 @@
 
 .hero-eyebrow {
   display: inline-block;
-  font-family: 'IBM Plex Mono', monospace;
+  font-family: var(--font-note);
   font-size: 12.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -1206,22 +1147,26 @@
   margin-bottom: 0.75rem;
 }
 
+/* One rule sizes the headline: always two lines ("Build it before / you graduate."), scaling
+   smoothly from small phones to wide desktops. Ultra-wide screens scale it with --hero-unit. */
 .hero-title,
 .engineering-hero h1 {
-  font-family: 'Source Serif 4', 'Source Serif', Georgia, serif;
-  font-weight: 500;
-  font-size: clamp(3.25rem, 5.4vw, 5.25rem);
-  line-height: 1.04;
-  letter-spacing: -0.02em;
+  margin: 0 0 clamp(12px, 1.2vw, 18px);
   color: #14171c;
-  text-wrap: balance;
-  margin-bottom: 0.85rem;
+  font-family: var(--font-display);
+  font-size: clamp(2.25rem, 1rem + 8vw, 7.5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
   text-align: left;
+}
+.hero-title-line {
+  display: block;
 }
 
 .hero-lead,
 .engineering-description {
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: clamp(1.125rem, 1.35vw, 1.25rem);
   line-height: 1.62;
   color: #383e48;
@@ -1247,7 +1192,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
   color: #ffffff;
@@ -1274,7 +1219,7 @@
   align-items: center;
   justify-content: center;
   gap: 8px;
-  font-family: 'IBM Plex Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   font-weight: 600;
   color: #be1e2d;
@@ -1352,68 +1297,67 @@
 }
 
 #rocketLaunchBtn:focus-visible .tower-launch-hint {
-  outline: 2px solid #be1e2d;
-  outline-offset: 4px;
+  outline: 2px solid var(--red);
+  outline-offset: 3px;
 }
 
+/* Rocket control: a plain drafting-office button, ink on paper, no glow or lift. */
 .tower-launch-hint {
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #be1e2d;
-  background: #faf8f4;
-  border: 1px solid rgba(190, 30, 45, 0.45);
-  padding: 6px 14px;
-  border-radius: 4px;
-  opacity: 1 !important;
-  cursor: pointer;
-  pointer-events: none; /* Let clicks pass directly through to the button element */
-  white-space: nowrap;
-  box-shadow: 0 2px 6px rgba(190, 30, 45, 0.12);
-  transition: all 180ms ease;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1px solid #16335466;
+  border-radius: 3px;
+  background: var(--paper);
+  color: var(--navy);
+  font-family: var(--font-note);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  pointer-events: none; /* Clicks go to the button element. */
   user-select: none;
+  transition:
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
-#rocketLaunchBtn:hover .tower-launch-hint,
-.tower-launch-hint:hover {
-  background: #be1e2d;
-  color: #ffffff;
-  border-color: #be1e2d;
-  box-shadow: 0 4px 12px rgba(190, 30, 45, 0.35);
-  transform: translateY(-2px);
+/* A small square marks the control's state: red when ready, outlined when waiting. */
+.tower-launch-hint::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--red);
 }
 
-/* Reset Button Style when Rocket has Exited */
-.tower-launch-hint[data-state='exited'] {
-  color: #0f2756;
-  border-color: rgba(15, 39, 86, 0.45);
-  background: #faf8f4;
-  box-shadow: 0 2px 6px rgba(15, 39, 86, 0.12);
+#rocketLaunchBtn:hover .tower-launch-hint {
+  border-color: var(--navy);
+  background: #fff;
 }
 
-#rocketLaunchBtn:hover .tower-launch-hint[data-state='exited'],
-.tower-launch-hint[data-state='exited']:hover {
-  background: #0f2756;
-  color: #ffffff;
-  border-color: #0f2756;
-  box-shadow: 0 4px 12px rgba(15, 39, 86, 0.35);
-  transform: translateY(-2px);
+.tower-launch-hint[data-state='exited']::before {
+  background: var(--navy);
 }
 
-/* In-flight / Counting Status */
 .tower-launch-hint[data-state='flying'],
 .tower-launch-hint[data-state='counting'] {
-  color: #713f12;
-  background: #fefce8;
-  border-color: #fde047;
-  box-shadow: none;
+  border-style: dashed;
+  color: var(--text-secondary);
   cursor: default;
-  transform: none !important;
+}
+.tower-launch-hint[data-state='flying']::before,
+.tower-launch-hint[data-state='counting']::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+#rocketLaunchBtn:disabled:hover .tower-launch-hint {
+  border-color: #16335466;
+  background: var(--paper);
 }
 
 /* Focusable Interactive Car Area */
@@ -1438,48 +1382,59 @@
   border-radius: 2px;
 }
 
+/* THAR-EV callout: a drafting annotation (label on a shelf line, leader to the roof), kept upright. */
 .car-ev-badge {
   position: absolute;
-  bottom: calc(100% + 2px);
-  left: 46%;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: #faf8f4;
-  border: 1.2px solid rgba(15, 39, 86, 0.52);
-  box-shadow: 0 2px 8px rgba(15, 39, 86, 0.1);
-  color: #012060;
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 11px;
+  bottom: calc(100% + 16px);
+  left: 54%;
+  padding: 0 2px 3px 10px;
+  border-bottom: 1px solid #16335499;
+  color: var(--navy);
+  font-family: var(--font-note);
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
+  letter-spacing: 0.14em;
+  line-height: 1;
   text-transform: uppercase;
   white-space: nowrap;
   pointer-events: none;
+  transform: rotate(calc(var(--car-pitch, 0rad) * -1));
+  transform-origin: 0 calc(100% + 16px);
   transition:
-    border-color 180ms ease,
-    background-color 180ms ease,
-    box-shadow 180ms ease;
+    color 180ms ease,
+    border-color 180ms ease;
 }
 
+/* Leader: from the shelf's left end down to a small dot on the roof. */
 .car-ev-badge::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  position: absolute;
+  left: 0;
+  top: 100%;
+  width: 1px;
+  height: 16px;
+  background: #16335499;
+  transition: background-color 180ms ease;
+}
+.car-ev-badge::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  top: calc(100% + 14px);
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
-  background: #06b6d4;
-  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.22);
+  background: var(--navy);
 }
 
 .hero-car-interactive:hover .car-ev-badge,
 .hero-car-interactive:focus-within .car-ev-badge {
-  border-color: #be1e2d;
-  background: #fff9f5;
-  box-shadow: 0 4px 12px rgba(190, 30, 45, 0.16);
+  color: var(--red);
+  border-color: var(--red);
+}
+.hero-car-interactive:hover .car-ev-badge::before,
+.hero-car-interactive:focus-within .car-ev-badge::before {
+  background: var(--red);
 }
 
 .hero-signature-scene .scene-bottomline {
@@ -1501,10 +1456,6 @@
     height: auto;
     min-height: max(700px, 100svh);
     padding: calc(var(--header-bottom, 76px) + 32px) 24px 0;
-  }
-  .hero-title,
-  .engineering-hero h1 {
-    font-size: clamp(2.5rem, 7vw, 3.8rem);
   }
   .hero-lead,
   .engineering-description {
@@ -1536,13 +1487,6 @@
     margin-bottom: 10px;
     max-width: none;
   }
-  .hero-title,
-  .engineering-hero h1 {
-    font-size: clamp(32px, 8.5vw, 44px) !important;
-    line-height: 1.08 !important;
-    letter-spacing: -0.025em;
-    margin-bottom: 12px;
-  }
   .hero-lead,
   .engineering-description {
     font-size: clamp(14px, 3.8vw, 16px) !important;
@@ -1568,14 +1512,10 @@
     text-align: center;
   }
   .tower-launch-hint {
-    font-size: 11.5px;
-    padding: 5px 10px;
+    padding: 7px 10px;
   }
   .car-ev-badge {
-    font-size: 10.5px;
-    padding: 3px 8px;
-    gap: 5px;
-    bottom: calc(100% + 5px);
+    font-size: 10px;
   }
   .hero-signature-scene .scene-bottomline {
     right: 12px !important;
@@ -1593,9 +1533,5 @@
 @media (max-width: 480px) {
   .hero-section.engineering-hero {
     padding: calc(var(--header-bottom, 68px) + 18px) 16px 0 !important;
-  }
-  .hero-title,
-  .engineering-hero h1 {
-    font-size: clamp(30px, 8.5vw, 40px) !important;
   }
 }

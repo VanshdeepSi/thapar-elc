@@ -332,10 +332,6 @@ export default function ActivitiesPage() {
       {/* 2. OVERVIEW / INTRODUCTION */}
       <div id="activities-hero" className="directory-introduction">
         <div className="directory-intro-col">
-          <div className="centre-kicker font-mono">
-            <span aria-hidden="true" />
-            CURRICULAR ARC • SEMESTERS 1 TO 5
-          </div>
           <h1 className="font-display">{headingText}</h1>
         </div>
         <p className="directory-lead font-body">
@@ -371,6 +367,7 @@ export default function ActivitiesPage() {
             <button
               type="button"
               className="dept-pill-btn department-dropdown-trigger font-mono"
+              aria-label={`Department: ${department || 'All Departments'}`}
               aria-haspopup="menu"
               aria-expanded={isDepartmentMenuOpen}
               aria-controls="department-menu"

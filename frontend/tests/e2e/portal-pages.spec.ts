@@ -34,19 +34,17 @@ test('activities support search, combined filters and clearing an empty result',
   await expect(
     page.getByRole('heading', { name: 'Robotic arm and Arduino programming', exact: true }),
   ).toBeVisible()
+  const department = page.getByRole('button', { name: /^Department: / })
+  await department.click()
   await page
-    .getByRole('group', { name: 'Filter by department' })
-    .getByRole('button', { name: 'Computer Science', exact: true })
+    .getByRole('menu', { name: 'Filter by department' })
+    .getByRole('menuitemradio', { name: 'Computer Science', exact: true })
     .click()
   await page.getByLabel('Filter by semester', { exact: true }).selectOption('2')
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await page.reload()
   await expect(page.getByLabel('Search activities')).toHaveValue('robotic')
-  await expect(
-    page
-      .getByRole('group', { name: 'Filter by department' })
-      .getByRole('button', { name: 'Computer Science', exact: true }),
-  ).toHaveAttribute('aria-pressed', 'true')
+  await expect(department).toHaveAccessibleName('Department: Computer Science')
   await expect(page.getByRole('status')).toHaveText('1 activity shown')
   await page.getByLabel('Search activities').fill('nothing-matches-this')
   await expect(

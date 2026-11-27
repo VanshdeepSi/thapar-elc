@@ -45,7 +45,7 @@ test('archive year filters persist and open the right case study', async ({ page
   await expect(page).toHaveURL('/projects/thar-ev')
 })
 
-test('enquiry topics prefill the subject and the page links to the institute portal', async ({
+test('contact opens on a general enquiry and links to the ELC building and directions', async ({
   page,
 }) => {
   await page.goto('/contact')
@@ -58,10 +58,8 @@ test('enquiry topics prefill the subject and the page links to the institute por
   )
   await expect(page.getByLabel('Subject', { exact: false })).toHaveValue('')
   await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
-  const portal = page.locator('.contact-portal-cta')
-  await expect(portal).toHaveAttribute('href', 'https://coefs.thapar.edu/contact')
-  await expect(portal).toHaveAttribute('target', '_blank')
-  await expect(portal).toHaveAttribute('rel', 'noopener noreferrer')
+  // The page no longer sends visitors to the institute's COEFS contact portal.
+  await expect(page.locator('a[href*="coefs.thapar.edu"]')).toHaveCount(0)
   const mapLink = page.getByRole('link', {
     name: 'Open ELC Building in Google Maps (opens in a new tab)',
   })

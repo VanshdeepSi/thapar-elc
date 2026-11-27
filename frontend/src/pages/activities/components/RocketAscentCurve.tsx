@@ -541,7 +541,7 @@ export default function RocketAscentCurve({
                 textAnchor="middle"
                 className="ascent-baseline-label font-mono"
                 fontSize="11"
-                fontFamily="'IBM Plex Mono', monospace"
+                fontFamily="'JetBrains Mono', monospace"
                 fontWeight="600"
                 fill="#163354"
               >
