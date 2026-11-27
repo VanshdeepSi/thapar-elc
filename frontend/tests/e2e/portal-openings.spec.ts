@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test'
 import type { APIRequestContext, Page } from '@playwright/test'
 import {
+  applicationProfile,
   ADMIN,
   API,
   CO_MENTOR,
@@ -17,9 +18,12 @@ import {
   unique,
 } from './portal-helpers'
 
-async function apply(student: { context: APIRequestContext }, projectId: string) {
+async function apply(
+  student: { context: APIRequestContext; name: string; email: string },
+  projectId: string,
+) {
   const response = await student.context.post(`/api/student/projects/${projectId}/apply`, {
-    data: { answers: ['I want to build things.'] },
+    data: { ...applicationProfile(student), answers: ['I want to build things.'] },
   })
   expect(response.ok()).toBe(true)
   return (await data<{ id: string }>(response)).id
@@ -543,7 +547,7 @@ test('mentors screen applicants and offers respect seats and the 24-hour limit',
   await apply(first, opening.id)
   const belaId = await apply(second, opening.id)
   const again = await first.context.post(`/api/student/projects/${opening.id}/apply`, {
-    data: { answers: ['Again'] },
+    data: { ...applicationProfile(first), answers: ['Again'] },
   })
   expect(again.status()).toBe(409)
   // A student cannot answer an offer that is not theirs or does not exist.
@@ -706,13 +710,13 @@ test('mentors screen applicants and offers respect seats and the 24-hour limit',
   expect(await error(full)).toBe('Every seat on this project is filled.')
   const third = await newStudent('Late Applicant')
   const refused = await third.context.post(`/api/student/projects/${opening.id}/apply`, {
-    data: { answers: ['Is there room?'] },
+    data: { ...applicationProfile(third), answers: ['Is there room?'] },
   })
   expect(refused.status()).toBe(409)
   // An enrolled student cannot apply to another opening in the same cycle.
   const another = await approvedOpening(1)
   const elsewhere = await second.context.post(`/api/student/projects/${another.id}/apply`, {
-    data: { answers: ['One more.'] },
+    data: { ...applicationProfile(second), answers: ['One more.'] },
   })
   expect(elsewhere.status()).toBe(409)
   expect(await error(elsewhere)).toContain('already enrolled')
@@ -758,13 +762,13 @@ test('mentors manage interview slots and admins read an opening without acting',
   expect(
     (
       await booker.context.post(`/api/student/projects/${opening.id}/apply`, {
-        data: { answers: ['I want to build things.'], slotId },
+        data: { ...applicationProfile(booker), answers: ['I want to build things.'], slotId },
       })
     ).ok(),
   ).toBe(true)
   const latecomer = await newStudent('Esha Applicant')
   const fullSlot = await latecomer.context.post(`/api/student/projects/${opening.id}/apply`, {
-    data: { answers: ['I want to build things.'], slotId },
+    data: { ...applicationProfile(latecomer), answers: ['I want to build things.'], slotId },
   })
   expect(fullSlot.status()).toBe(409)
   expect(await error(fullSlot)).toBe('That interview slot is full or unavailable.')
@@ -841,11 +845,24 @@ test('a student applies, books a slot and answers an offer', async ({ page }) =>
 
   await page.getByRole('button', { name: 'Apply' }).click()
   const dialog = page.getByRole('dialog', { name: 'Application' })
+  // Contact details first; missing screening answers are still caught before submission.
+  await dialog.getByLabel('Full Name').fill(student.name)
+  await dialog.getByLabel('Phone Number').fill('9876543210')
+  await dialog.getByLabel('Thapar Email ID').fill(student.email)
+  await dialog.getByLabel('Skills').fill('Arduino, line sensors')
+  await dialog.getByLabel('GitHub ID / Profile URL').fill('farah-applicant')
+  await dialog.getByLabel('LinkedIn ID / Profile URL').fill('farah-applicant')
   await dialog.getByRole('button', { name: 'Submit application' }).click()
   await expect(dialog.getByRole('alert')).toContainText('Answer all 1 screening questions.')
   await expect(dialog.getByLabel('Why this project?')).toBeFocused()
   await dialog.getByLabel('Why this project?').fill('I have built a line follower.')
   await dialog.getByLabel('Interview slot').selectOption({ index: 1 })
+  await dialog.getByLabel(/^Resume/).setInputFiles({
+    name: 'resume.pdf',
+    mimeType: 'application/pdf',
+    buffer: Buffer.from('%PDF-1.4\n%%EOF\n'),
+  })
+  await expect(dialog.getByText('Selected: resume.pdf')).toBeVisible()
   await dialog.getByRole('button', { name: 'Submit application' }).click()
   await expect(dialog).toBeHidden()
   const application = page.getByRole('region', { name: 'Application', exact: true })
@@ -918,7 +935,7 @@ test('applications are refused after the application deadline', async ({ page })
   expect(
     (await admin.post(`/api/admin/projects/${id}/review`, { data: { decision: 'approve' } })).ok(),
   ).toBe(true)
-  const answers = { data: { answers: ['I want to build things.'] } }
+  const answers = { data: { ...applicationProfile(), answers: ['I want to build things.'] } }
 
   // The wrong number of answers is refused before anything is recorded.
   const early = await newStudent('Hari Applicant')

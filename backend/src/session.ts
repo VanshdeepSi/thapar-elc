@@ -32,7 +32,7 @@ export async function currentUser(db: Database, request: Request): Promise<Sessi
   const user = await db.one<SessionUser>(
     `SELECT u.id, u.email, u.name, u.role, u.department
        FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = $1 AND s.expires_at > datetime('now')`,
+      WHERE s.token_hash = $1 AND s.expires_at > now()`,
     [tokenHash],
   )
 
@@ -41,9 +41,9 @@ export async function currentUser(db: Database, request: Request): Promise<Sessi
   // User active hai: session expiry ko dubara 10 minute aage badha do
   await db.query(
     `UPDATE sessions
-        SET expires_at = datetime('now', '+' || $2 || ' minutes')
+        SET expires_at = now() + interval '${IDLE_TIMEOUT_MINUTES} minutes'
       WHERE token_hash = $1`,
-    [tokenHash, IDLE_TIMEOUT_MINUTES],
+    [tokenHash],
   )
 
   return user
@@ -57,11 +57,11 @@ export async function startSession(
 ): Promise<string> {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   const token = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  await db.query(`DELETE FROM sessions WHERE expires_at <= datetime('now')`)
+  await db.query('DELETE FROM sessions WHERE expires_at <= now()')
   await db.query(
     `INSERT INTO sessions (token_hash, user_id, expires_at)
-     VALUES ($1, $2, datetime('now', '+' || $3 || ' minutes'))`,
-    [await sha256Hex(token), userId, IDLE_TIMEOUT_MINUTES],
+     VALUES ($1, $2, now() + interval '${IDLE_TIMEOUT_MINUTES} minutes')`,
+    [await sha256Hex(token), userId],
   )
   return cookie(request, token, 7 * 86400)
 }

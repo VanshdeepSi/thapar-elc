@@ -6,6 +6,7 @@ import {
   stringList,
   text,
   thaparEmail,
+  type Body,
   type Context,
 } from '../http.js'
 import { expireOffers } from './offers.js'
@@ -49,13 +50,8 @@ async function requireNotEnrolled(ctx: Context, cycleId: string): Promise<void> 
   if (enrolled) throw new HttpError(409, 'You are already enrolled in a project for this cycle.')
 }
 
-// POST /api/student/projects/:id/apply
-export async function apply(ctx: Context) {
-  const projectId = ctx.params[0]
-  if (!projectId) throw new HttpError(400, 'Project ID is required.')
-
-  const body = await readBody(ctx.request)
-
+/** The applicant's contact details and resume, validated after the opening itself. */
+function readApplicationProfile(body: Body) {
   const applicantName = text(body, 'name', 'Full Name', { min: 2, max: 120 })
   const applicantPhone = text(body, 'phone', 'Phone Number', { min: 10, max: 15 })
   if (!/^\+?[0-9\s-]{10,15}$/.test(applicantPhone)) {
@@ -78,6 +74,25 @@ export async function apply(ctx: Context) {
   if (approxBytes > MAX_RESUME_BYTES) {
     throw new HttpError(400, 'Resume PDF size must not exceed 3 MB.')
   }
+  return {
+    applicantName,
+    applicantPhone,
+    applicantEmail,
+    applicantSkills,
+    githubUrl,
+    linkedinUrl,
+    projectDetails,
+    resumeFilename,
+    resumeData,
+  }
+}
+
+// POST /api/student/projects/:id/apply
+export async function apply(ctx: Context) {
+  const projectId = ctx.params[0]
+  if (!projectId) throw new HttpError(400, 'Project ID is required.')
+
+  const body = await readBody(ctx.request)
 
   const answers = stringList(body, 'answers', 'Answers', { maxItems: 8, maxLength: 1000 })
   const slotId = typeof body.slotId === 'string' && body.slotId ? body.slotId : null
@@ -107,6 +122,18 @@ export async function apply(ctx: Context) {
     if (project.seatsOpen === 0) throw new HttpError(409, 'Every seat on this project is filled.')
     if (answers.length !== project.questions.length)
       throw new HttpError(400, `Answer all ${project.questions.length} screening questions.`)
+    // Checked after the opening, so a draft or missing opening is a 404 whatever the body holds.
+    const {
+      applicantName,
+      applicantPhone,
+      applicantEmail,
+      applicantSkills,
+      githubUrl,
+      linkedinUrl,
+      projectDetails,
+      resumeFilename,
+      resumeData,
+    } = readApplicationProfile(body)
     await requireNotEnrolled(ctx, project.cycleId)
     if (slotId) {
       const booked = await ctx.db.query(

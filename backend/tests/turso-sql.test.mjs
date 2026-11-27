@@ -48,6 +48,7 @@ test('Turso dates, session expiry, numbering and API value types retain their me
     const result = await client.execute({
       sql: tursoSql(`SELECT now() + make_interval(days => $1) > now() AS live,
         now() - interval '1 minute' < now() AS past,
+        now() + interval '10 minutes' > now() AS idle,
         (now() AT TIME ZONE 'Asia/Kolkata')::date AS today,
         to_char($2, 'HH24:MI') AS clock,
         extract(year FROM $3)::int AS year`),
@@ -56,6 +57,7 @@ test('Turso dates, session expiry, numbering and API value types retain their me
     const row = tursoRow(result.rows[0])
     assert.equal(row.live, true)
     assert.equal(row.past, true)
+    assert.ok(result.rows[0].idle)
     assert.equal(row.clock, '09:30')
     assert.equal(row.year, 2026)
     assert.match(row.today, /^\d{4}-\d{2}-\d{2}$/)

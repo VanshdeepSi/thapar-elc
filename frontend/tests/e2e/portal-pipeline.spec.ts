@@ -1,6 +1,7 @@
 import { expect, request as playwrightRequest, test } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
 import {
+  applicationProfile,
   ADMIN,
   API,
   CO_MENTOR,
@@ -149,7 +150,7 @@ test.describe('pipeline in the browser', () => {
     for (const opening of [declined, accepted]) {
       const applied = await data<{ id: string }>(
         await student.context.post(`/api/student/projects/${opening.id}/apply`, {
-          data: { answers: ['I want to build things.'] },
+          data: { ...applicationProfile(student), answers: ['I want to build things.'] },
         }),
       )
       expect(
@@ -421,7 +422,7 @@ test.describe('pipeline API', () => {
     const second = await approvedOpening(1)
     const applied = await data<{ id: string }>(
       await stranger.context.post(`/api/student/projects/${second.id}/apply`, {
-        data: { answers: ['I want to build things.'] },
+        data: { ...applicationProfile(stranger), answers: ['I want to build things.'] },
       }),
     )
     const early = await stranger.context.put(`/api/pipeline/${applied.id}/deliverables`, {
@@ -487,7 +488,7 @@ test.describe('pipeline API', () => {
     const applicant = await newStudent()
     const applied = await data<{ id: string }>(
       await applicant.context.post(`/api/student/projects/${opening.id}/apply`, {
-        data: { answers: ['I want to build things.'] },
+        data: { ...applicationProfile(applicant), answers: ['I want to build things.'] },
       }),
     )
     const early = await opening.faculty.post(`/api/pipeline/${applied.id}/certify`)

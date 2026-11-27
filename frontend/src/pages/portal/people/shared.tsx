@@ -1,11 +1,14 @@
 import { useEffect, useId, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import './people.css'
 
 /** Filters kept in the URL so a directory view survives reload, sharing and back. */
 export function useFilters() {
   const [parameters, setParameters] = useSearchParams()
+  const { pathname } = useLocation()
   function update(changes: Record<string, string>) {
+    // A late, debounced update must not pull the reader back after they followed a link.
+    if (window.location.pathname !== pathname) return
     // Read the live URL: router state can lag behind a filter changed a moment ago.
     const next = new URLSearchParams(window.location.search)
     if (!('page' in changes)) next.delete('page')

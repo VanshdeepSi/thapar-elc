@@ -77,6 +77,29 @@ export async function approvedOpening(seatsTotal = 2, title = `Opening ${unique(
   return { id, title, faculty, admin }
 }
 
+/**
+ * The contact details and resume every application now carries, in the applicant's own name.
+ * The resume is a minimal PDF, small enough for the API's request-size limit.
+ */
+export function applicationProfile(
+  person: { name: string; email: string } = {
+    name: 'Test Applicant',
+    email: 'applicant@thapar.edu',
+  },
+) {
+  return {
+    name: person.name,
+    phone: '9876543210',
+    email: person.email,
+    skills: 'Arduino, CAD',
+    githubId: 'test-applicant',
+    linkedinId: 'test-applicant',
+    projects: 'A line-following robot.',
+    resumeFilename: 'resume.pdf',
+    resumeData: `data:application/pdf;base64,${Buffer.from('%PDF-1.4\n%%EOF\n').toString('base64')}`,
+  }
+}
+
 /** A student enrolled on `projectId`: applied, offered and accepted. */
 export async function enrolledStudent(
   projectId: string,
@@ -86,7 +109,7 @@ export async function enrolledStudent(
   const student = await newStudent(name)
   const applied = await data<{ id: string }>(
     await student.context.post(`/api/student/projects/${projectId}/apply`, {
-      data: { answers: ['I want to build things.'] },
+      data: { ...applicationProfile(student), answers: ['I want to build things.'] },
     }),
   )
   const offer = await data<{ id: string }>(

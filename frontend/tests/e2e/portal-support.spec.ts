@@ -1,6 +1,7 @@
 import { test as base, expect } from '@playwright/test'
 import type { APIRequestContext } from '@playwright/test'
 import {
+  applicationProfile,
   ADMIN,
   API,
   CO_MENTOR,
@@ -572,7 +573,7 @@ test.describe('messages', () => {
     expect(
       (
         await applicant.context.post(`/api/student/projects/${opening.id}/apply`, {
-          data: { answers: ['I would like to join.'] },
+          data: { ...applicationProfile(applicant), answers: ['I would like to join.'] },
         })
       ).ok(),
     ).toBe(true)
