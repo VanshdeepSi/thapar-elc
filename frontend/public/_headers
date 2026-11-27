@@ -1,11 +1,30 @@
 /*
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
-  Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Referrer-Policy: strict-origin
+  Strict-Transport-Security: max-age=31536000
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+  Content-Security-Policy: default-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://accounts.google.com/gsi/client; frame-src https://accounts.google.com/gsi/; connect-src 'self' https://elc-backend.mlsctiet.com https://accounts.google.com/gsi/; style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; upgrade-insecure-requests
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), hid=()
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
+
+/portal
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
+
+/portal/*
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
+
+/signin
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
+
+/verify/*
+  Cache-Control: private, no-store
+  X-Robots-Tag: noindex, nofollow
 
 /_redirects
   Cache-Control: public, max-age=0, must-revalidate

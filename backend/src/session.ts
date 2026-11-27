@@ -2,8 +2,10 @@ import type { Database } from './db.js'
 import { HttpError, newId } from './http.js'
 import type { Env, SessionUser } from './types.js'
 
-const COOKIE = 'elc_session'
+const MAX_SESSION_HOURS = 8
 const IDLE_TIMEOUT_MINUTES = 10
+/** Extend an active session only once half its idle window is used: one write per 5 minutes. */
+const REFRESH_WITHIN_MINUTES = IDLE_TIMEOUT_MINUTES / 2
 
 async function sha256Hex(value: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value))
@@ -14,14 +16,21 @@ function readToken(request: Request): string | null {
   const header = request.headers.get('Cookie') ?? ''
   for (const part of header.split(';')) {
     const [name, ...rest] = part.trim().split('=')
-    if (name === COOKIE) return rest.join('=') || null
+    if (name === cookieName(request)) {
+      const token = rest.join('=')
+      return /^[0-9a-f]{64}$/.test(token) ? token : null
+    }
   }
   return null
 }
 
+function cookieName(request: Request): string {
+  return new URL(request.url).protocol === 'https:' ? '__Host-elc_session' : 'elc_session'
+}
+
 function cookie(request: Request, value: string, maxAge: number): string {
   const secure = new URL(request.url).protocol === 'https:' ? '; Secure' : ''
-  return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure}`
+  return `${cookieName(request)}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`
 }
 
 export async function currentUser(db: Database, request: Request): Promise<SessionUser | null> {
@@ -29,22 +38,26 @@ export async function currentUser(db: Database, request: Request): Promise<Sessi
   if (!token) return null
   const tokenHash = await sha256Hex(token)
 
-  const user = await db.one<SessionUser>(
-    `SELECT u.id, u.email, u.name, u.role, u.department
+  const row = await db.one<SessionUser & { refresh: boolean | number }>(
+    `SELECT u.id, u.email, u.name, u.role, u.department,
+            s.expires_at < now() + interval '${REFRESH_WITHIN_MINUTES} minutes' AS refresh
        FROM sessions s JOIN users u ON u.id = s.user_id
-      WHERE s.token_hash = $1 AND s.expires_at > now()`,
+      WHERE s.token_hash = $1 AND s.expires_at > now()
+        AND s.created_at > now() - interval '${MAX_SESSION_HOURS} hours'`,
     [tokenHash],
   )
+  if (!row) return null
+  const { refresh, ...user } = row
 
-  if (!user) return null
-
-  // User active hai: session expiry ko dubara 10 minute aage badha do
-  await db.query(
-    `UPDATE sessions
-        SET expires_at = now() + interval '${IDLE_TIMEOUT_MINUTES} minutes'
-      WHERE token_hash = $1`,
-    [tokenHash],
-  )
+  // Activity keeps the session alive: an idle session ends 5 to 10 minutes after the last
+  // request. Turso reports the comparison as 1 or 0, PostgreSQL as a boolean.
+  if (refresh)
+    await db.query(
+      `UPDATE sessions
+          SET expires_at = now() + interval '${IDLE_TIMEOUT_MINUTES} minutes'
+        WHERE token_hash = $1 AND expires_at > now()`,
+      [tokenHash],
+    )
 
   return user
 }
@@ -57,13 +70,14 @@ export async function startSession(
 ): Promise<string> {
   const bytes = crypto.getRandomValues(new Uint8Array(32))
   const token = [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  await db.query('DELETE FROM sessions WHERE expires_at <= now()')
+  await db.query(`DELETE FROM sessions WHERE expires_at <= now()
+                     OR created_at <= now() - interval '${MAX_SESSION_HOURS} hours'`)
   await db.query(
     `INSERT INTO sessions (token_hash, user_id, expires_at)
      VALUES ($1, $2, now() + interval '${IDLE_TIMEOUT_MINUTES} minutes')`,
     [await sha256Hex(token), userId],
   )
-  return cookie(request, token, 7 * 86400)
+  return cookie(request, token, MAX_SESSION_HOURS * 3600)
 }
 
 /** Deletes the current session and returns a Set-Cookie header that clears the cookie. */
@@ -102,13 +116,18 @@ export async function signInUser(
        name = CASE WHEN users.google_sub IS NULL AND $5::text IS NOT NULL
                    THEN EXCLUDED.name ELSE users.name END,
        google_sub = COALESCE(users.google_sub, EXCLUDED.google_sub),
-       role = CASE WHEN $6 THEN 'admin' ELSE users.role END,
        last_login_at = now(),
        updated_at = now()
+     WHERE users.google_sub IS NULL OR users.google_sub = EXCLUDED.google_sub
      RETURNING id, email, name, role, department`,
-    [newId('usr'), email, name, isAdmin ? 'admin' : 'student', identity.sub ?? null, isAdmin],
+    [newId('usr'), email, name, isAdmin ? 'admin' : 'student', identity.sub ?? null],
   )
-  if (!user) throw new HttpError(500, 'Could not load the account.')
+  if (!user) throw new HttpError(403, 'This identity cannot sign in to this account.')
+  if (isAdmin && user.role !== 'admin') {
+    await db.query("UPDATE users SET role = 'admin' WHERE id = $1", [user.id])
+    await db.query('DELETE FROM sessions WHERE user_id = $1', [user.id])
+    user.role = 'admin'
+  }
   return user
 }
 
@@ -157,7 +176,7 @@ export async function verifyGoogleIdToken(
   } catch {
     throw invalid
   }
-  if (header.alg !== 'RS256' || typeof header.kid !== 'string') throw invalid
+  if (!header || !payload || header.alg !== 'RS256' || typeof header.kid !== 'string') throw invalid
   const jwk = (await googleKeys()).find((key) => key.kid === header.kid)
   if (!jwk) throw invalid
   const key = await crypto.subtle.importKey(
@@ -174,8 +193,11 @@ export async function verifyGoogleIdToken(
   const issuerOk =
     payload.iss === 'https://accounts.google.com' || payload.iss === 'accounts.google.com'
   if (!issuerOk || payload.aud !== clientId) throw invalid
-  if (typeof payload.exp !== 'number' || payload.exp < now) throw invalid
-  if (typeof payload.email !== 'string' || typeof payload.sub !== 'string') throw invalid
+  if (typeof payload.exp !== 'number' || payload.exp <= now) throw invalid
+  if (typeof payload.iat !== 'number' || payload.iat > now + 60 || payload.iat >= payload.exp)
+    throw invalid
+  if (typeof payload.email !== 'string' || typeof payload.sub !== 'string' || !payload.sub.trim())
+    throw invalid
   // `hd` is the Google Workspace domain; checking it as well as the address rejects
   // consumer accounts that merely carry a thapar.edu alias.
   if (

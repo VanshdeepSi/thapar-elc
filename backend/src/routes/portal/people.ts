@@ -12,6 +12,7 @@ import {
   type Context,
   type Route,
 } from '../../http.js'
+import { mentorScope } from '../faculty.js'
 
 // Routes for the "people" portal module: student and faculty directories and profiles.
 // See docs/plans/portal-redesign.md. Roles, cycles and the audit log use /api/admin/*.
@@ -57,23 +58,44 @@ async function listStudents(ctx: Context) {
                                         'projectNumber', p.project_number)
                  FROM enquiries e JOIN projects p ON p.id = e.project_id
                 WHERE e.student_id = u.id AND e.status = 'enrolled'
+                  AND ${mentorScope(ctx.user, 3).sql}
                 ORDER BY e.updated_at DESC LIMIT 1) AS opening,
               (SELECT json_build_object('number', c.certificate_number, 'status', c.status)
-                 FROM certificates c
-                WHERE c.student_id = u.id
+                 FROM certificates c JOIN projects p ON p.id = c.project_id
+                WHERE c.student_id = u.id AND ${mentorScope(ctx.user, 3).sql}
                 ORDER BY (c.status = 'revoked'), c.created_at DESC LIMIT 1) AS certificate
          FROM users u
         WHERE u.role = 'student'
           AND ($1 = '' OR u.name ILIKE '%' || $1 || '%' OR u.email ILIKE '%' || $1 || '%'
                OR u.roll_number ILIKE '%' || $1 || '%')
           AND ($2 = '' OR u.department = $2)
+          AND ${facultyKnowsStudent(3)}
         ORDER BY u.name, u.id LIMIT 500`,
-      [escapeLike(search(ctx)), department(ctx)],
+      [escapeLike(search(ctx)), department(ctx), mentorScope(ctx.user, 3).id],
     ),
   }
 }
 
-/** A student record is visible to that student and to staff; never to another student. */
+/**
+ * Faculty see a student only through their own work: an application to an opening they lead or
+ * co-mentor, or an application to a team they lead. `$param` is the faculty id ('' otherwise).
+ */
+function facultyKnowsStudent(param: number, student = 'u.id') {
+  return `($${param} = '' OR EXISTS (
+            SELECT 1 FROM enquiries ke JOIN projects p ON p.id = ke.project_id
+             WHERE ke.student_id = ${student}
+               AND (p.lead_mentor_id = $${param} OR EXISTS (
+                     SELECT 1 FROM project_co_mentors kc
+                      WHERE kc.project_id = p.id AND kc.mentor_id = $${param})))
+          OR EXISTS (
+            SELECT 1 FROM team_applications ka JOIN teams kt ON kt.id = ka.team_id
+             WHERE ka.student_id = ${student} AND kt.lead_mentor_id = $${param}))`
+}
+
+/**
+ * A student record is visible to that student, to admins and to faculty connected to the student
+ * (see `facultyKnowsStudent`); never to another student.
+ */
 function requireStudentAccess(ctx: Context, id: string): void {
   if (ctx.user.role === 'student' && ctx.user.id !== id)
     throw new HttpError(403, 'You can view only your own profile.')
@@ -87,8 +109,8 @@ async function studentProfile(ctx: Context) {
     `SELECT id, name, email, department, roll_number AS "rollNumber",
             year_of_study AS "yearOfStudy", cgpa::float8 AS cgpa, bio, skills,
             resume_url AS "resumeUrl", github_url AS "githubUrl", linkedin_url AS "linkedinUrl"
-       FROM users WHERE id = $1 AND role = 'student'`,
-    [id],
+       FROM users u WHERE u.id = $1 AND u.role = 'student' AND ${facultyKnowsStudent(2)}`,
+    [id, mentorScope(ctx.user, 2).id],
   )
   if (!student) throw new HttpError(404, 'Student not found.')
   const applications = await ctx.db.query(
@@ -102,9 +124,9 @@ async function studentProfile(ctx: Context) {
        FROM enquiries e
        JOIN projects p ON p.id = e.project_id
        JOIN users lead ON lead.id = p.lead_mentor_id
-      WHERE e.student_id = $1
+      WHERE e.student_id = $1 AND ${mentorScope(ctx.user, 2).sql}
       ORDER BY (e.status = 'enrolled') DESC, e.created_at DESC`,
-    [id],
+    [id, mentorScope(ctx.user, 2).id],
   )
   return { student, applications }
 }
@@ -194,13 +216,14 @@ async function listFaculty(ctx: Context) {
     ).map((row) => row.department),
     faculty: await ctx.db.query(
       `SELECT u.id, u.name, u.designation, u.department,
-              (SELECT count(*)::int FROM projects p WHERE ${MENTORS_OPENING}) AS openings
+              (SELECT count(*)::int FROM projects p
+                WHERE ${MENTORS_OPENING} AND ${mentorScope(ctx.user, 3).sql}) AS openings
          FROM users u
         WHERE u.role IN ('faculty', 'admin')
           AND ($1 = '' OR u.name ILIKE '%' || $1 || '%' OR u.designation ILIKE '%' || $1 || '%')
           AND ($2 = '' OR u.department = $2)
         ORDER BY u.name, u.id LIMIT 500`,
-      [escapeLike(search(ctx)), department(ctx)],
+      [escapeLike(search(ctx)), department(ctx), mentorScope(ctx.user, 3).id],
     ),
   }
 }
@@ -220,9 +243,9 @@ async function facultyProfile(ctx: Context) {
        FROM projects p
        JOIN cycles c ON c.id = p.cycle_id
        JOIN users u ON u.id = $1
-      WHERE ${MENTORS_OPENING}
+      WHERE ${MENTORS_OPENING} AND ${mentorScope(ctx.user, 2).sql}
       ORDER BY c.start_date DESC, p.project_number NULLS LAST, p.title`,
-    [ctx.params[0]],
+    [ctx.params[0], mentorScope(ctx.user, 2).id],
   )
   return { member, openings }
 }

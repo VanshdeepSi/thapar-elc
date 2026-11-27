@@ -52,6 +52,7 @@ function OwnProfile() {
 }
 
 export default function App() {
+  const { user } = useSession()
   return (
     <Routes>
       <Route element={<SiteLayout />}>
@@ -81,7 +82,7 @@ export default function App() {
         path="portal"
         element={
           <Suspense fallback={<PageLoading />}>
-            <PortalLayout />
+            <PortalLayout key={user ? `${user.id}/${user.role}` : 'anonymous'} />
           </Suspense>
         }
       >

@@ -1,1 +1,1 @@
-/*    /index.html   200
+# Cloudflare Pages serves index.html for SPA routes when there is no top-level 404.html.

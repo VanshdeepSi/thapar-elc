@@ -16,8 +16,7 @@ The backend service runs as a Cloudflare Worker (or locally with Node / Wrangler
 ## 2. Conventions
 
 - Responses are `{ "success": true, "data": ... }` or `{ "success": false, "error": "..." }`.
-- Sign-in sets the `elc_session` cookie (`HttpOnly`, `SameSite=Lax`). Send requests with
-  credentials. Browser requests that change data must come from an origin in `PORTAL_ORIGIN`.
+- HTTPS sign-in sets `__Host-elc_session` with `Secure`, `HttpOnly` and `SameSite=Strict`. Local HTTP uses `elc_session`. Send credentials and an allowed `Origin` on sign-in and every cookie-authenticated write, including API clients outside a browser.
 - `401` means not signed in, `403` wrong role or not the lead mentor, `404` missing or not
   yours, `409` the record is in a state that does not allow the action.
 
@@ -30,7 +29,7 @@ The complete, current list with request bodies is generated at `/docs` from
 | -------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | System         | `GET /health`                                                                                                        | Public           |
 | Authentication | `GET /api/auth/config`, `POST /api/auth/google`, `GET /api/auth/me`, `POST /api/auth/logout`                         | Public           |
-| Authentication | `POST /api/auth/dev-login` (404 unless `DEV_LOGIN=true` outside production)                                          | Development only |
+| Authentication | `POST /api/auth/dev-login` (loopback and seeded development database)                                                | Development only |
 | Directory      | `GET /api/projects` (approved projects in the active cycle)                                                          | Public           |
 | Verification   | `GET /api/verify/{certificateNumber}` (never exposes CGPA, phone, hostel or email)                                   | Public           |
 | Faculty        | `/api/faculty/overview`, `/mentors`, `/projects` (create, read, update, delete, submit, withdraw)                    | Faculty, admin   |
@@ -45,11 +44,12 @@ The complete, current list with request bodies is generated at `/docs` from
 | People | `/api/people/students`, `/api/people/faculty` | Signed in; by role |
 
 Only the lead mentor can edit, submit, withdraw or delete an opening and send or withdraw offers.
-Co-mentors can view it, manage slots and screen applicants. Only the lead mentor or an admin can
-certify. Openings carry `kind`, `reward` and `applicationDeadline`; applying after the deadline
+Co-mentors can view it, manage slots and screen applicants. Only an admin can certify. Openings carry `kind`, `reward` and `applicationDeadline`; applying after the deadline
 is refused with 409. `GET /api/projects` accepts `kind=` and `id=`.
 
-Not implemented: file uploads (deliverables are https links), notifications,
+Opening reviewers fetch private profile fields at `GET /api/faculty/projects/{id}/applicants/{enquiryId}` and the PDF attachment at its `/resume` subpath. The Worker records each successful download. Deliverables use HTTPS links.
+
+Not implemented: notifications,
 `POST /api/admin/exceptions`.
 
 ## Administrative review and audit history

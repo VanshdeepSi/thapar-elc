@@ -12,10 +12,13 @@ export default function MentorSelect({
   label,
   value,
   onChange,
+  onlyId,
 }: {
   label: string
   value: string
   onChange: (id: string) => void
+  /** Offer only this account (faculty may name only themselves). */
+  onlyId?: string
 }) {
   const id = useId()
   const { data, error } = useApi<{ mentors: MentorOption[] }>('/api/programme/mentors')
@@ -31,11 +34,13 @@ export default function MentorSelect({
         onChange={(event) => onChange(event.target.value)}
       >
         <option value="">{data ? 'None' : error ? 'Unavailable' : 'Loading…'}</option>
-        {data?.mentors.map((mentor) => (
-          <option key={mentor.id} value={mentor.id}>
-            {mentor.name}
-          </option>
-        ))}
+        {data?.mentors
+          .filter((mentor) => !onlyId || mentor.id === onlyId)
+          .map((mentor) => (
+            <option key={mentor.id} value={mentor.id}>
+              {mentor.name}
+            </option>
+          ))}
       </select>
       {error && (
         <p className="field-error" id={`${id}-error`}>

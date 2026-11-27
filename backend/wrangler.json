@@ -4,21 +4,39 @@
   "main": "src/index.ts",
   "compatibility_date": "2024-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "ratelimits": [
+    {
+      "name": "PUBLIC_REQUEST_LIMIT",
+      "namespace_id": "1001",
+      "simple": { "limit": 60, "period": 60 }
+    },
+    {
+      "name": "SIGNIN_LIMIT",
+      "namespace_id": "1002",
+      "simple": { "limit": 600, "period": 60 }
+    },
+    {
+      "name": "WRITE_LIMIT",
+      "namespace_id": "1003",
+      "simple": { "limit": 120, "period": 60 }
+    }
+  ],
   "vars": {
     "ENVIRONMENT": "production",
     "TURSO_DATABASE_URL": "libsql://elc-celestial-sagittarius-tmzvwf.aws-ap-south-1.turso.io",
     "PORTAL_ORIGIN": "https://elc.mlsctiet.com",
-    "GOOGLE_CLIENT_ID": "",
-    "ADMIN_EMAILS": ""
+    "GOOGLE_CLIENT_ID": "678000986643-5kvquru76pkrr7vvi0061iovjtm9h121.apps.googleusercontent.com",
+    "ADMIN_EMAILS": "asingh3_be24@thapar.edu,aaggarwal9_be25@thapar.edu,rkduvedi@thapar.edu,sharad.saxena@thapar.edu"
   },
   "env": {
     "dev": {
+      "ratelimits": [],
       "vars": {
         "ENVIRONMENT": "development",
         "TURSO_DATABASE_URL": "",
         "PORTAL_ORIGIN": "http://localhost:5173",
-        "GOOGLE_CLIENT_ID": "",
-        "ADMIN_EMAILS": "",
+        "GOOGLE_CLIENT_ID": "678000986643-5kvquru76pkrr7vvi0061iovjtm9h121.apps.googleusercontent.com",
+        "ADMIN_EMAILS": "asingh3_be24@thapar.edu,aaggarwal9_be25@thapar.edu,rkduvedi@thapar.edu,sharad.saxena@thapar.edu",
         "DEV_LOGIN": "true",
         "DATABASE_URL": "postgres://elc:elc@127.0.0.1:54329/elc"
       }

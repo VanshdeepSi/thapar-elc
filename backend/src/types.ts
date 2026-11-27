@@ -11,8 +11,19 @@ export interface Env {
   GOOGLE_CLIENT_ID?: string
   /** Comma-separated @thapar.edu addresses that are always administrators. */
   ADMIN_EMAILS?: string
-  /** "true" enables the development sign-in. Ignored when ENVIRONMENT is "production". */
+  /** Local development sign-in additionally requires loopback and a seeded development database. */
   DEV_LOGIN?: string
+  PUBLIC_REQUEST_LIMIT?: {
+    limit(input: { key: string }): Promise<{ success: boolean }>
+  }
+  /** Google sign-in: a higher per-IP budget than public certificate checks. */
+  SIGNIN_LIMIT?: {
+    limit(input: { key: string }): Promise<{ success: boolean }>
+  }
+  /** Signed-in writes: a per-account budget. */
+  WRITE_LIMIT?: {
+    limit(input: { key: string }): Promise<{ success: boolean }>
+  }
 }
 
 export type UserRole = 'student' | 'faculty' | 'admin'
@@ -41,12 +52,4 @@ export interface HealthStatus {
   environment: string
   database: 'connected' | 'unreachable' | 'not_configured'
   docsUrl: string
-}
-
-export interface ContactSubmission {
-  name: string
-  email: string
-  subject: string
-  message: string
-  department?: string
 }

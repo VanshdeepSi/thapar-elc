@@ -6,10 +6,14 @@ import {
   ADMIN,
   API,
   FACULTY,
+  PORTAL_ORIGIN,
   STUDENT,
   apiAs,
+  data,
   expectResponsiveAndAccessible,
   signIn,
+  sql,
+  unique,
 } from './portal-helpers'
 
 test('the development server serves frontend files and denies backend files and credentials', async ({
@@ -134,11 +138,21 @@ test('the API refuses outsiders, forged tokens, wrong roles and other origins', 
 }) => {
   expect((await request.get(`${API}/api/faculty/overview`)).status()).toBe(401)
   for (const email of ['someone@gmail.com', 'someone@thapar.edu.evil.example'])
-    expect((await request.post(`${API}/api/auth/dev-login`, { data: { email } })).status()).toBe(
-      400,
-    )
+    expect(
+      (
+        await request.post(`${API}/api/auth/dev-login`, {
+          headers: { Origin: PORTAL_ORIGIN },
+          data: { email },
+        })
+      ).status(),
+    ).toBe(400)
   expect(
-    (await request.post(`${API}/api/auth/google`, { data: { credential: 'a.b.c' } })).ok(),
+    (
+      await request.post(`${API}/api/auth/google`, {
+        headers: { Origin: PORTAL_ORIGIN },
+        data: { credential: 'a.b.c' },
+      })
+    ).ok(),
   ).toBe(false)
 
   const student = await apiAs(STUDENT)
@@ -215,4 +229,64 @@ test('on a phone the sections become a bottom tab bar that stays on screen', asy
   await expect(dock.getByRole('link', { name: 'Support' })).toBeInViewport()
   await dock.getByRole('link', { name: 'Support' }).click()
   await expect(page).toHaveURL(/\/portal\/doubts$/)
+})
+
+/** A professor of their own, so expiring their session cannot disturb parallel tests. */
+async function freshProfessor() {
+  const email = `e2e.idle.${unique()}@thapar.edu`
+  const created = await data<{ id: string }>(
+    await (
+      await apiAs(ADMIN)
+    ).post('/api/admin/users', {
+      data: { email, name: 'Idle Professor', role: 'faculty' },
+    }),
+  )
+  return { email, id: created.id }
+}
+
+test('working in a form keeps the session alive', async ({ page }) => {
+  const professor = await freshProfessor()
+  await page.clock.install()
+  await signIn(page, professor.email)
+  // Let the page's own first requests finish: any real request also counts as activity.
+  await page.goto('/portal/openings/new', { waitUntil: 'networkidle' })
+  await expect(page.getByLabel(/^Description/)).toBeVisible()
+  const checks: string[] = []
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/auth/me') checks.push(request.url())
+  })
+  const description = page.getByLabel(/^Description/)
+  // Six minutes of typing with no other request: the page checks in before the idle limit.
+  for (let minute = 0; minute < 6; minute += 1) {
+    await page.clock.fastForward(60_000)
+    await description.pressSequentially('x')
+  }
+  await expect.poll(() => checks.length).toBeGreaterThan(0)
+  await expect(page).toHaveURL(/\/portal\/openings\/new$/)
+})
+
+test('an expired session keeps the unsaved opening for after sign-in', async ({ page }) => {
+  const professor = await freshProfessor()
+  await signIn(page, professor.email)
+  await page.goto('/portal/openings/new')
+  const title = page.getByLabel(/^Title/)
+  await title.fill('Half-written opening')
+  // Let the draft save, then let the session lapse as if the tab sat idle past 10 minutes.
+  await expect
+    .poll(() =>
+      page.evaluate(() => Object.keys(sessionStorage).some((key) => key.startsWith('elc-draft:'))),
+    )
+    .toBe(true)
+  await sql("UPDATE sessions SET expires_at = now() - interval '1 minute' WHERE user_id = $1", [
+    professor.id,
+  ])
+  await page.evaluate(() => window.dispatchEvent(new Event('elc-session-refused')))
+  await expect(page).toHaveURL(/\/signin\?next=%2Fportal%2Fopenings%2Fnew$/)
+
+  await signIn(page, professor.email)
+  await page.goto('/portal/openings/new')
+  await expect(page.getByText('Your unsaved changes from earlier were restored.')).toBeVisible()
+  await expect(title).toHaveValue('Half-written opening')
+  await page.getByRole('button', { name: 'Discard them' }).click()
+  await expect(title).toHaveValue('')
 })

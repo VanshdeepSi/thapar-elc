@@ -4,7 +4,6 @@ import { buildOpenApi } from './openapi.js'
 import * as admin from './routes/admin.js'
 import * as auth from './routes/auth.js'
 import { verifyCertificate } from './routes/certificates.js'
-import { handleContact } from './routes/contact.js'
 import * as faculty from './routes/faculty.js'
 import { health } from './routes/health.js'
 import { publicProjects } from './routes/projects.js'
@@ -35,6 +34,23 @@ const routes: Route[] = [
   route('GET', '/api/faculty/applicants', MENTOR, faculty.applicants),
   route('POST', '/api/faculty/projects', MENTOR, faculty.createProject),
   route('GET', '/api/faculty/projects/:id', MENTOR, faculty.projectDetail),
+  route(
+    'GET',
+    '/api/faculty/projects/:id/applicants/:enquiryId',
+    MENTOR,
+    faculty.applicantProfile,
+    { tag: 'Faculty', summary: 'Private details for one applicant on a reviewable opening' },
+  ),
+  route(
+    'GET',
+    '/api/faculty/projects/:id/applicants/:enquiryId/resume',
+    MENTOR,
+    faculty.downloadResume,
+    {
+      tag: 'Faculty',
+      summary: 'Download one applicant’s PDF for an opening the caller can review',
+    },
+  ),
   route('PUT', '/api/faculty/projects/:id', MENTOR, faculty.updateProject),
   route('DELETE', '/api/faculty/projects/:id', MENTOR, faculty.deleteProject),
   route('POST', '/api/faculty/projects/:id/submit', MENTOR, faculty.submitProject),
@@ -109,7 +125,7 @@ function corsHeaders(request: Request, env: Env): Record<string, string> {
 function json(body: unknown, status: number): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
+    headers: { 'Content-Type': 'application/json' },
   })
 }
 
@@ -121,12 +137,18 @@ async function handle(request: Request, env: Env, db: Database): Promise<Respons
   const pathname = url.pathname.replace(/\/+$/, '') || '/'
   const method = request.method
 
+  if (env.ENVIRONMENT === 'production' && url.protocol !== 'https:')
+    return fail(403, 'HTTPS is required.')
   if (method === 'OPTIONS') return new Response(null, { status: 204 })
 
-  // A browser always sends Origin on state-changing requests. Refusing unknown origins
-  // (together with the SameSite=Lax session cookie) blocks cross-site request forgery.
+  // Require a trusted Origin for sign-in and cookie-authenticated mutations, including logout.
   const origin = request.headers.get('Origin')
-  if (method !== 'GET' && method !== 'HEAD' && origin && !allowedOrigins(env).includes(origin))
+  if (
+    method !== 'GET' &&
+    method !== 'HEAD' &&
+    (origin !== null || request.headers.has('Cookie') || pathname.startsWith('/api/auth/')) &&
+    (!origin || !allowedOrigins(env).includes(origin))
+  )
     return fail(403, 'This origin is not allowed to call the ELC portal API.')
 
   if (method === 'GET') {
@@ -138,15 +160,7 @@ async function handle(request: Request, env: Env, db: Database): Promise<Respons
     if (pathname === '/openapi.json' || pathname === '/api/openapi.json')
       return json(openApiSpec, 200)
     if (pathname === '/' || pathname === '/docs' || pathname === '/api/docs')
-      return new Response(renderSwaggerUi('/openapi.json'), {
-        status: 200,
-        headers: { 'Content-Type': 'text/html; charset=utf-8' },
-      })
-  }
-
-  if (pathname === '/api/contact' && method === 'POST') {
-    const result = handleContact(await request.json().catch(() => null))
-    return json(result.response, result.statusCode)
+      return renderSwaggerUi()
   }
 
   const candidates = routes.filter((item) => item.pattern.test(pathname))
@@ -156,12 +170,33 @@ async function handle(request: Request, env: Env, db: Database): Promise<Respons
       ? fail(405, `Method ${method} is not allowed for ${pathname}.`)
       : fail(404, `Route not found: ${method} ${pathname}. Visit /docs for available endpoints.`)
 
+  if (
+    env.ENVIRONMENT === 'production' &&
+    (matched.handler === auth.googleLogin || matched.handler === verifyCertificate)
+  ) {
+    // Sign-in gets a higher budget: campus networks share a few public addresses and the
+    // 10-minute idle timeout makes people sign in often. Certificate checks stay at 60.
+    const limiter =
+      matched.handler === auth.googleLogin ? env.SIGNIN_LIMIT : env.PUBLIC_REQUEST_LIMIT
+    if (!limiter) return fail(503, 'This service is temporarily unavailable.')
+    const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
+    const { success } = await limiter.limit({ key: `${matched.path}:${ip}` })
+    if (!success) return fail(429, 'Too many requests. Try again in a minute.')
+  }
+
   let user: SessionUser | null = null
   if (matched.roles) {
     user = await currentUser(db, request)
     if (!user) return fail(401, 'Sign in with your @thapar.edu account to continue.')
     if (!matched.roles.includes(user.role))
       return fail(403, 'Your account does not have access to this part of the portal.')
+    // Every signed-in write is budgeted per account, so one account cannot flood messages,
+    // doubts, applications or bookings. Reads are not limited.
+    if (env.ENVIRONMENT === 'production' && method !== 'GET' && method !== 'HEAD') {
+      if (!env.WRITE_LIMIT) return fail(503, 'This service is temporarily unavailable.')
+      const { success } = await env.WRITE_LIMIT.limit({ key: `write:${user.id}` })
+      if (!success) return fail(429, 'Too many requests. Try again in a minute.')
+    }
   }
 
   const params = (matched.pattern.exec(pathname) ?? []).slice(1)
@@ -203,6 +238,16 @@ export default {
       await db.close()
     }
     const headers = new Headers(response.headers)
+    headers.set('Cache-Control', 'private, no-store')
+    headers.set('X-Content-Type-Options', 'nosniff')
+    headers.set('Referrer-Policy', 'no-referrer')
+    headers.set('X-Robots-Tag', 'noindex, nofollow')
+    headers.set('X-Frame-Options', 'DENY')
+    if (response.status === 429) headers.set('Retry-After', '60')
+    if (!headers.has('Content-Security-Policy'))
+      headers.set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'; sandbox")
+    if (new URL(request.url).protocol === 'https:')
+      headers.set('Strict-Transport-Security', 'max-age=31536000')
     for (const [name, value] of Object.entries(corsHeaders(request, env))) headers.set(name, value)
     return new Response(response.body, { status: response.status, headers })
   },

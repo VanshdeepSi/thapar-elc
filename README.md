@@ -21,7 +21,7 @@ npm run format:check
 npm run test:e2e
 ```
 
-Run these commands from the repository root. npm workspaces forwards the application commands to `frontend/`; dependencies and the lockfile are managed at the root. Use Node.js 20.19+ or 22.12+ as required by Vite 7. For a first-time browser test setup, run `npx playwright install chromium`.
+Run these commands from the repository root. npm workspaces forwards the application commands to `frontend/`; dependencies and the lockfile are managed at the root. Use Node.js 22.12+ for Vite and Wrangler. For a first-time browser test setup, run `npx playwright install chromium`.
 
 Installed dependencies live in the root `node_modules/`. Vite also stores its frontend cache there, under `node_modules/.vite/elc-frontend/`. These generated files are ignored by Git. npm may create a nested dependency folder in future if workspace packages require conflicting versions.
 
@@ -117,11 +117,11 @@ The floating glass dock puts Activities immediately after Home on desktop, and k
 
 ## Delivery and operational limits
 
-Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Cloudflare Pages serves `frontend/dist` with client-side SPA routing through `frontend/public/_redirects`; the frontend needs no runtime environment variables (`VITE_API_URL` overrides the API origin at build time).
+Routes load independently to avoid downloading every page upfront. A loading state and route error boundary provide recovery if a page chunk cannot load. Route-specific metadata is refreshed during navigation, and missing/account pages have `noindex` metadata. Cloudflare Pages serves `frontend/dist` using its built-in SPA fallback. `VITE_API_URL` overrides the API origin at build time and updates the browser content security policy.
 
 ### Portal accounts
 
-Sign-in uses Google Identity Services. The Worker verifies the ID token against Google's keys and requires both the Workspace domain (`hd`) and the address to be `thapar.edu`. The session is a random token in an `HttpOnly`, `SameSite=Lax` cookie; only its hash is stored. Roles are never inferred from an email address: addresses in `ADMIN_EMAILS` are admins, centre administrators grant faculty access through the admin accounts API (`POST /api/admin/users` for a new account or `PUT /api/admin/users/{id}` for an existing one), and every other Thapar account is a student. Every faculty and admin endpoint checks the role on the server.
+Sign-in uses Google Identity Services. The Worker verifies the ID token against Google's keys and requires both the Workspace domain (`hd`) and the address to be `thapar.edu`. The Worker binds a verified address to its Google account ID on first use. It stores a hash of the random session token and sets an HTTPS-only, host-only, `HttpOnly`, `SameSite=Strict` cookie. Sessions expire after eight hours at most, with an idle window of five to ten minutes. A role change requires a fresh sign-in. Roles are never inferred from an email address: addresses in `ADMIN_EMAILS` are admins, centre administrators grant faculty access through the admin accounts API (`POST /api/admin/users` for a new account or `PUT /api/admin/users/{id}` for an existing one), and every other Thapar account is a student. Every faculty and admin endpoint checks the role on the server.
 
 Production sign-in needs three things that are not in the repository:
 
@@ -129,7 +129,11 @@ Production sign-in needs three things that are not in the repository:
 2. A Google OAuth web client ID with `https://elc.mlsctiet.com` as an authorised JavaScript origin, set as `GOOGLE_CLIENT_ID` in `backend/wrangler.json`.
 3. The administrators' addresses, comma-separated, as `ADMIN_EMAILS` in `backend/wrangler.json`.
 
-Until these are set the sign-in page says that sign-in is not switched on. The session cookie is same-site, so sign-in works on `elc.mlsctiet.com` (API on `elc-backend.mlsctiet.com`) but not on the `pages.dev` preview hosts. A development sign-in exists only when `DEV_LOGIN=true` outside production; it is used for local work and tests. Email notifications and file uploads are not built: deliverables and resumes are stored as links.
+Until these are set the sign-in page says that sign-in is not switched on. The session cookie is same-site, so sign-in works on `elc.mlsctiet.com` (API on `elc-backend.mlsctiet.com`) but not on the `pages.dev` preview hosts. Local passwordless sign-in requires a loopback host, `ENVIRONMENT=development`, `DEV_LOGIN=true` and a database opted in by the development seed. Run the schema and seed against a development database to enable it after upgrading. The production schema leaves that opt-in empty.
+
+The Worker sends `private, no-store` on API responses and accepts sign-in and cookie-authenticated writes only from an explicit `PORTAL_ORIGIN`. Production uses Cloudflare rate-limit bindings: per client IP at a Cloudflare location, Google sign-in allows 600 requests per minute (campus networks share a few addresses) and public certificate checks allow 60; each signed-in account may make 120 writes per minute. Every sign-in is recorded in the audit log.
+
+An application can include a PDF résumé up to 3 MiB. Staff fetch private applicant contact details when opening a review. Each résumé download checks the opening and application together and records the reviewer in the audit log. Deliverables are HTTPS links. Email notifications are not implemented.
 
 Metadata is client-rendered; server rendering or prerendering would be needed for route-specific previews in crawlers that do not run JavaScript. Dates, capacity, affiliations and project claims follow the supplied/public source records and should be approved by the centre before institutional launch. News is explicitly an archive rather than a current announcements feed.
 
@@ -169,7 +173,7 @@ The repository is configured for direct deployment on Cloudflare Pages as well a
 - **Root directory**: `/` (repository root).
 - **Build command**: `npm run build` (or `npm run pages:build`).
 - **Build output directory**: `frontend/dist`.
-- **SPA routing**: `frontend/public/_redirects` is copied to `frontend/dist/_redirects` during build with the rule `/* /index.html 200`, ensuring client-side routes resolve properly on reload and direct navigation.
+- **SPA routing**: Cloudflare Pages serves the entry document on direct navigation. Leave the top-level `404.html` absent for this behaviour. `frontend/public/_redirects` is reserved for explicit redirect rules.
 - **HTTP headers**: `frontend/public/_headers` configures security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) and caching policies (immutable caching for hashed `/assets/*` and `/fonts/*`, and `no-cache`/revalidate for `/index.html` and routing metadata).
 - **Project configuration**: `wrangler.json` specifies project name `elc-portal`, output directory `frontend/dist`, and compatibility date. Local preview can be run with `npm run pages:preview`.
-- **CI/CD**: `.github/workflows/ci.yml` checks every branch push (and pull requests from forks): a Security job scans the git history for committed secrets with gitleaks and runs `npm audit --audit-level=high`, and a second job runs formatting, typecheck, build, the Turso SQL adapter test and the browser tests. `.github/workflows/deploy-pages.yml` builds, validates artifacts and deploys to Cloudflare Pages on push to `main` when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.
+- **CI/CD**: `.github/workflows/ci.yml` checks every branch push (and pull requests from forks): a Security job scans the git history for committed secrets with gitleaks and runs `npm audit --audit-level=high`, and a second job runs formatting, typecheck, build and the Turso SQL adapter test. The Playwright browser tests run as a third job only on pushes to `main` (or when the workflow is started by hand); run `npm run test:e2e` locally before merging. The Worker and Pages deploy workflows run only after this workflow passes on `main`, and deploy the commit it tested, when `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets are configured.

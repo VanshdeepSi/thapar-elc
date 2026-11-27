@@ -28,6 +28,7 @@ export async function api<T>(
     response = await fetch(apiUrl(path), {
       method: options.method ?? 'GET',
       credentials: 'include',
+      cache: 'no-store',
       signal: options.signal,
       headers: options.body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -41,11 +42,15 @@ export async function api<T>(
     data?: T
     error?: string
   } | null
-  if (!response.ok || !payload?.success)
+  if (!response.ok || !payload?.success) {
+    if (response.status === 401 && !path.startsWith('/api/auth/') && !options.signal?.aborted)
+      window.dispatchEvent(new Event('elc-session-refused'))
     throw new ApiError(
       response.status,
       payload?.error ?? 'The portal is unavailable right now. Please try again shortly.',
     )
+  }
+  if (!path.startsWith('/api/auth/')) window.dispatchEvent(new Event('elc-session-active'))
   return payload.data as T
 }
 
@@ -130,6 +135,8 @@ export type ApplicantStatus =
   'submitted' | 'slot_booked' | 'screened' | 'offered' | 'enrolled' | 'declined' | 'closed'
 
 export interface Applicant {
+  applicantName: string
+  applicantEmail: string
   id: string
   status: ApplicantStatus
   createdAt: string

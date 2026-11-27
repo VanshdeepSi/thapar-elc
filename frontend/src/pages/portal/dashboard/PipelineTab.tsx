@@ -7,7 +7,6 @@ import { api } from '../../../utils/api'
 import {
   ActionMessage,
   Dialog,
-  FlowSchematic,
   Loadable,
   Section,
   Segmented,
@@ -22,6 +21,7 @@ import {
 import { ChipFilter, useUrlValue, verifyPath } from '../records/shared'
 import { httpsError, useFormValidation } from './FormValidation'
 import DashboardReadouts from './DashboardReadouts'
+import StaffOverview from './StaffOverview'
 
 interface Deliverables {
   posterUrl: string | null
@@ -30,7 +30,7 @@ interface Deliverables {
   updatedAt: string
 }
 
-interface PipelineRow {
+export interface PipelineRow {
   id: string
   status: 'submitted' | 'slot_booked' | 'screened' | 'offered' | 'enrolled' | 'declined' | 'closed'
   appliedAt: string
@@ -44,14 +44,14 @@ interface PipelineRow {
 }
 
 const STAGES = ['all', 'applied', 'offered', 'enrolled', 'ready', 'certified'] as const
-type Stage = (typeof STAGES)[number]
+export type Stage = (typeof STAGES)[number]
 
-const isCertified = (row: PipelineRow) => row.certificate?.status === 'confirmed'
+export const isCertified = (row: PipelineRow) => row.certificate?.status === 'confirmed'
 const isOpenApplication = (row: PipelineRow) =>
   row.status !== 'enrolled' && row.status !== 'declined' && row.status !== 'closed'
 
 /** Enrolled, uncertified, both documents filed and the caller may issue the certificate. */
-const isReady = (row: PipelineRow) =>
+export const isReady = (row: PipelineRow) =>
   row.canCertify &&
   row.status === 'enrolled' &&
   !isCertified(row) &&
@@ -306,8 +306,13 @@ export default function PipelineTab() {
   const isStudent = user.role === 'student'
   const rows = pipeline.data?.rows ?? []
   const stage =
-    STAGES.find((id) => id === requested && (!isStudent || (id !== 'ready' && id !== 'offered'))) ??
-    'all'
+    STAGES.find(
+      (id) =>
+        id === requested &&
+        // Only admins issue certificates, so only they filter for rows ready to certify.
+        (id !== 'ready' || user.role === 'admin') &&
+        (!isStudent || id !== 'offered'),
+    ) ?? 'all'
   const shown = rows.filter((row) => inStage(row, stage, isStudent))
   const count = (id: Stage) => rows.filter((row) => inStage(row, id, isStudent)).length
   const open = dialog ? rows.find((row) => row.id === dialog.id) : undefined
@@ -397,22 +402,26 @@ export default function PipelineTab() {
         />
       )}
       {!isStudent && pipeline.loading && (
-        <div className="dashboard-flow-loading" aria-hidden="true">
-          {STAGES.map((id) => (
-            <i key={id} />
+        <div className="overview-loading" aria-hidden="true">
+          {Array.from({ length: 7 }, (_, index) => (
+            <i key={index} />
           ))}
         </div>
       )}
       {!isStudent && !pipeline.loading && !pipeline.error && (
-        <FlowSchematic<Stage>
-          nodes={[
-            { id: 'all', label: 'All applications', count: rows.length },
-            { id: 'applied', label: 'Needs screening', count: count('applied'), tone: 'wait' },
-            { id: 'enrolled', label: 'Enrolled', count: count('enrolled'), tone: 'ok' },
-            { id: 'certified', label: 'Certified', count: count('certified'), tone: 'ok' },
-          ]}
-          active={stage}
-          onSelect={(id) => setStage(id === 'all' ? '' : id)}
+        <StaffOverview
+          rows={rows}
+          onStage={(id) => {
+            setStage(id === 'all' ? '' : id)
+            requestAnimationFrame(() =>
+              document.querySelector('.dashboard-view .portal-section')?.scrollIntoView({
+                block: 'start',
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                  ? 'auto'
+                  : 'smooth',
+              }),
+            )
+          }}
         />
       )}
       <Section
@@ -439,9 +448,9 @@ export default function PipelineTab() {
                   ]
                 : []),
               { id: 'enrolled', label: 'Enrolled', tone: 'ok' },
-              ...(isStudent
-                ? []
-                : [{ id: 'ready' as const, label: 'Ready to certify', tone: 'wait' as const }]),
+              ...(user.role === 'admin'
+                ? [{ id: 'ready' as const, label: 'Ready to certify', tone: 'wait' as const }]
+                : []),
               { id: 'certified', label: 'Certified', tone: 'ok' },
             ]}
           />

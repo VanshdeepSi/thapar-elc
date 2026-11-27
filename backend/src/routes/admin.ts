@@ -382,12 +382,14 @@ export async function updateUser(ctx: Context) {
       ctx.params[0],
       role,
     ])
-    if (role !== target.role)
+    if (role !== target.role) {
+      await ctx.db.query('DELETE FROM sessions WHERE user_id = $1', [ctx.params[0]])
       await audit(ctx, 'user.role', 'user', ctx.params[0], {
         email: target.email,
         from: target.role,
         to: role,
       })
+    }
     return { role }
   })
 }
@@ -406,6 +408,7 @@ const ACTIONS: Record<string, string> = {
   'user.role': 'Role changed',
   'student.cgpa': 'CGPA changed',
   'export.projects': 'Openings exported',
+  'application.resume_download': 'Applicant résumé downloaded',
 }
 
 export async function auditLog(ctx: Context) {

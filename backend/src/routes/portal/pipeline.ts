@@ -13,6 +13,7 @@ import {
   type Context,
   type Route,
 } from '../../http.js'
+import { mentorScope } from '../faculty.js'
 import { expireOffers } from '../offers.js'
 
 // The "pipeline" module: applications by stage, deliverables, certification and the registries.
@@ -66,7 +67,8 @@ async function pipeline(ctx: Context) {
   return {
     rows: rows.map(({ leadMentorId, ...row }) => ({
       ...row,
-      canCertify: role === 'admin' || (role === 'faculty' && leadMentorId === id),
+      // Certificates are issued by an admin only.
+      canCertify: role === 'admin',
     })),
   }
 }
@@ -149,8 +151,7 @@ async function certify(ctx: Context) {
       [ctx.params[0]],
     )
     if (!enquiry) throw new HttpError(404, 'Application not found.')
-    if (ctx.user.role !== 'admin' && enquiry.leadMentorId !== ctx.user.id)
-      throw new HttpError(403, 'Only the lead mentor or an admin can certify this student.')
+    if (ctx.user.role !== 'admin') throw new HttpError(403, 'Only an admin can issue certificates.')
     if (enquiry.status !== 'enrolled')
       throw new HttpError(409, 'Only an enrolled student can be certified.')
     const deliverables = await ctx.db.one<{ posterUrl: string | null; reportUrl: string | null }>(
@@ -354,8 +355,9 @@ function certificateRows(ctx: Context): Promise<CertificateRow[]> {
       WHERE ($1::text IS NULL OR c.student_id = $1)
         AND ($2::text[] IS NULL OR concat_ws(' ', c.certificate_number, s.name, p.title,
                                            p.project_number, lead.name) ILIKE ALL ($2))
+        AND ${mentorScope(ctx.user, 3).sql}
       ORDER BY c.issue_date DESC, c.created_at DESC, c.id`,
-    [isStaff(ctx) ? null : ctx.user.id, searchTerms(ctx)],
+    [isStaff(ctx) ? null : ctx.user.id, searchTerms(ctx), mentorScope(ctx.user, 3).id],
   )
 }
 
@@ -396,8 +398,8 @@ export const routes: Route[] = [
     summary: 'Save poster, report and repository links (the enrolled student)',
     tag,
   }),
-  route('POST', '/api/pipeline/:enquiryId/certify', MENTOR, certify, {
-    summary: 'Issue a certificate to an enrolled student (lead mentor or admin)',
+  route('POST', '/api/pipeline/:enquiryId/certify', ADMIN, certify, {
+    summary: 'Issue a certificate to an enrolled student (admin only)',
     tag,
   }),
   route('GET', '/api/cohort', MENTOR, cohort, { summary: 'Enrolled students registry', tag }),

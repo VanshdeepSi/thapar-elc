@@ -3,6 +3,8 @@
 -- every account here is fictional and can be used with the development sign-in.
 -- ==============================================================================
 
+INSERT INTO development_login (id) VALUES (1) ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO users (id, email, name, role, department, cgpa, roll_number) VALUES
   ('usr_dev_admin', 'admin.elc@thapar.edu', 'Test Admin', 'admin', 'Experiential Learning Centre', NULL, NULL),
   ('usr_dev_faculty1', 'faculty.one@thapar.edu', 'Test Faculty One', 'faculty', 'Mechanical Engineering', NULL, NULL),

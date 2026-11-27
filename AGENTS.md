@@ -29,9 +29,10 @@ there. `main` is the primary branch. Read [DESIGN.md](DESIGN.md) before UI work 
   Keep Turso database tokens in ignored local files or Worker secrets. Remote browser tests need
   a separate seeded database and matching Turso credentials exported for direct test fixtures.
   `dev:e2e` explicitly disables Turso so ignored demo credentials cannot redirect a PostgreSQL
-  test run to the cloud database.
+  test run to the cloud database, and disables Google sign-in so tests never load Google's script
+  (it sets its own cookies and needs the network).
   Keep `.dev.vars` and its environment variants in Vite's filesystem deny list: the workspace
-  root includes `backend/`, and ignored files are otherwise readable through the `/@fs` endpoint.
+  root includes `backend/`. Keep Vite’s filesystem allow list scoped to the frontend and shared dependencies.
 - The app uses React 19, TypeScript, React Router and Vite, managed by npm workspaces. Run commands
   from the repository root and retain the single root `package-lock.json`.
 - Application code lives in `frontend/src/`. Keep page-specific code beside its page; put genuinely
@@ -52,7 +53,7 @@ there. `main` is the primary branch. Read [DESIGN.md](DESIGN.md) before UI work 
 
 ## Setup and required checks
 
-Use a Node version supported by Vite 7: Node 20.19+ or 22.12+ (or a supported newer release).
+Use Node 22.12+ for Vite and Wrangler.
 On a fresh checkout, or after dependency changes:
 
 ```sh

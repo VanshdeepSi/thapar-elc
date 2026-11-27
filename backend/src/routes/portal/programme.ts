@@ -256,6 +256,16 @@ function time(body: Body, key: string, label: string): string {
   return value
 }
 
+/** Admins manage every event; faculty only events they created or mentor. */
+async function manageableEvent(ctx: Context, id: string) {
+  const event = await ctx.db.one(
+    `SELECT id FROM events
+      WHERE id = $1 AND ($3 = 'admin' OR created_by = $2 OR mentor_id = $2)`,
+    [id, ctx.user.id, ctx.user.role],
+  )
+  if (!event) throw new HttpError(404, 'Event not found.')
+}
+
 async function parseEvent(ctx: Context, body: Body) {
   const input = {
     title: text(body, 'title', 'Title', { min: 3, max: 160 }),
@@ -268,6 +278,8 @@ async function parseEvent(ctx: Context, body: Body) {
   }
   if (input.endTime <= input.startTime)
     throw new HttpError(400, 'End time must be after the start time.')
+  if (ctx.user.role === 'faculty' && input.mentorId && input.mentorId !== ctx.user.id)
+    throw new HttpError(403, 'Faculty can name only themselves as an event mentor.')
   return input
 }
 
@@ -284,10 +296,12 @@ async function listEvents(ctx: Context) {
               (SELECT count(*)::int FROM event_registrations r WHERE r.event_id = e.id)
                 AS "registeredCount",
               EXISTS (SELECT 1 FROM event_registrations r
-                       WHERE r.event_id = e.id AND r.user_id = $1) AS registered
+                       WHERE r.event_id = e.id AND r.user_id = $1) AS registered,
+              ($2 = 'admin' OR ($2 = 'faculty' AND (e.created_by = $1 OR e.mentor_id = $1)))
+                AS "canManage"
          FROM events e LEFT JOIN users m ON m.id = e.mentor_id
         ORDER BY e.event_date, e.start_time, e.title`,
-      [ctx.user.id],
+      [ctx.user.id, ctx.user.role],
     ),
   }
 }
@@ -317,6 +331,7 @@ async function createEvent(ctx: Context) {
 
 async function updateEvent(ctx: Context) {
   const id = ctx.params[0]
+  await manageableEvent(ctx, id)
   const input = await parseEvent(ctx, await readBody(ctx.request))
   const updated = await ctx.db.one(
     `UPDATE events SET title = $2, kind = $3, event_date = $4, start_time = $5, end_time = $6,
@@ -334,7 +349,7 @@ async function updateEvent(ctx: Context) {
     ],
   )
   if (!updated) throw new HttpError(404, 'Event not found.')
-  if (ctx.user.role === 'admin') await audit(ctx, 'event.update', 'event', id, input)
+  await audit(ctx, 'event.update', 'event', id, input)
   return { id }
 }
 
@@ -373,8 +388,7 @@ async function cancelRegistration(ctx: Context) {
 
 async function eventRoster(ctx: Context) {
   const id = ctx.params[0]
-  if (!(await ctx.db.one('SELECT 1 FROM events WHERE id = $1', [id])))
-    throw new HttpError(404, 'Event not found.')
+  await manageableEvent(ctx, id)
   return {
     roster: await ctx.db.query(
       `SELECT u.id, u.name, u.email, u.role, u.department, r.created_at AS "registeredAt"

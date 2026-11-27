@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           # The secret scan reads every commit, not only the newest tree.
           fetch-depth: 0
@@ -37,7 +37,7 @@ jobs:
 
       # npm audit reads only the lockfile, so this job installs nothing.
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: '.node-version'
 
@@ -45,30 +45,15 @@ jobs:
         run: npm audit --audit-level=high
 
   validate:
-    name: Lint, Typecheck, Build & Test
+    name: Lint, Typecheck & Build
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
-    # The portal browser tests run the API against a real Postgres database.
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: elc
-          POSTGRES_PASSWORD: elc
-          POSTGRES_DB: elc
-        ports:
-          - 54329:5432
-        options: >-
-          --health-cmd "pg_isready -U elc -d elc"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: '.node-version'
           cache: 'npm'
@@ -88,6 +73,41 @@ jobs:
       - name: Test the Turso SQL adapter
         run: node --test backend/tests/turso-sql.test.mjs
 
+  # The browser suite is slow, so it runs only on pushes to main (and on demand). Deploys wait for
+  # this whole workflow on main, so nothing reaches production without passing it.
+  e2e:
+    name: Browser Tests (Playwright)
+    needs: validate
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    # The portal browser tests run the API against a real Postgres database.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: elc
+          POSTGRES_PASSWORD: elc
+          POSTGRES_DB: elc
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U elc -d elc"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version-file: '.node-version'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium
 
@@ -96,7 +116,7 @@ jobs:
 
       - name: Upload Playwright test results on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: playwright-test-results
           path: frontend/test-results/

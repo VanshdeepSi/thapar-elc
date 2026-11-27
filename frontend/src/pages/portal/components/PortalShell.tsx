@@ -2,14 +2,13 @@
  * The portal UI kit. Every signed-in page is built from these pieces so the workspace reads
  * as one application. Pages show data: no introductions, no helper paragraphs.
  */
-import { useCallback, useContext, useEffect, useId, useRef, useState } from 'react'
-import type { PointerEvent, ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { Link, useSearchParams } from 'react-router-dom'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 import { useSession } from '../../../hooks/useSession'
 import { ApiError, type UserRole } from '../../../utils/api'
-import { PortalPageContext } from './PortalContext'
 import { Readout, SkeletonRows, ToneDot, type StatusTone } from './PortalPrimitives'
 
 export {
@@ -41,7 +40,7 @@ export function RequireRole({ roles, children }: { roles: UserRole[]; children: 
   return children
 }
 
-/** One numbered drawing sheet; optional cycle context must come from data the page already has. */
+/** A page: its title, one line of real context, actions and content. */
 export function PortalShell({
   title,
   meta,
@@ -55,18 +54,13 @@ export function PortalShell({
   meta?: ReactNode
   actions?: ReactNode
   back?: { to: string; label: string; state?: { list: string } }
+  /** Optional cycle context; it must come from data the page already has. */
   cycle?: { name: string; status: string }
   children: ReactNode
 }) {
-  const { user } = useSession()
-  const page = useContext(PortalPageContext)
-  const [showContext, setShowContext] = useState(false)
-  const contextId = useId()
-  const staff = user?.role === 'faculty' || user?.role === 'admin'
   return (
     <main id="page-content" className="portal-main" tabIndex={-1}>
       <header className="portal-heading">
-        {!staff && <span className="portal-heading-glow" aria-hidden="true" />}
         <div className="portal-heading-title">
           {back && (
             <Link className="portal-back" to={back.to} state={back.state}>
@@ -75,51 +69,12 @@ export function PortalShell({
           )}
           <h1>{title}</h1>
           {meta && <p className="portal-meta">{meta}</p>}
+          {cycle && (
+            <p className="portal-heading-cycle">
+              Active cycle <b>{cycle.name}</b> {statusLabel(cycle.status)}
+            </p>
+          )}
         </div>
-        {staff && (
-          <>
-            <button
-              className="portal-context-toggle portal-button is-small is-quiet"
-              aria-controls={contextId}
-              aria-expanded={showContext}
-              onClick={() => setShowContext((value) => !value)}
-            >
-              Page details
-            </button>
-            <dl
-              className="portal-title-block"
-              aria-label="Sheet context"
-              id={contextId}
-              data-expanded={showContext || undefined}
-            >
-              {page && (
-                <>
-                  <div>
-                    <dt>Sheet</dt>
-                    <dd>{page.sheet}</dd>
-                  </div>
-                  <div>
-                    <dt>Section</dt>
-                    <dd>{page.section}</dd>
-                  </div>
-                </>
-              )}
-              {cycle && (
-                <div className="portal-title-cycle">
-                  <dt>Active cycle</dt>
-                  <dd>
-                    {cycle.name}
-                    <span>{statusLabel(cycle.status)}</span>
-                  </dd>
-                </div>
-              )}
-              <div>
-                <dt>Role</dt>
-                <dd>{user?.role === 'admin' ? 'Admin' : 'Faculty'}</dd>
-              </div>
-            </dl>
-          </>
-        )}
         {actions && <div className="portal-actions">{actions}</div>}
       </header>
       {children}
@@ -210,38 +165,6 @@ export function Tabs<T extends string>({
   )
 }
 
-/** Counts up to a plain number when it first appears; anything else renders as given. */
-function AnimatedValue({ value }: { value: ReactNode }) {
-  const reduced = useReducedMotion()
-  const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value : null
-  const numeric = text !== null && /^\d+(\.\d+)?$/.test(text)
-  const target = numeric ? Number(text) : 0
-  const decimals = numeric ? (text.split('.')[1]?.length ?? 0) : 0
-  const [shown, setShown] = useState(reduced || !numeric ? target : 0)
-  useEffect(() => {
-    if (!numeric || reduced) return setShown(target)
-    let frame = 0
-    const start = performance.now()
-    const tick = (now: number) => {
-      const progress = Math.min((now - start) / 600, 1)
-      setShown(target * (1 - (1 - progress) ** 3))
-      if (progress < 1) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(frame)
-  }, [numeric, reduced, target])
-  if (!numeric) return value
-  // The final frame is exactly the source value, so what is read matches the data.
-  return shown === target ? text : shown.toFixed(decimals)
-}
-
-/** Lights the card under the pointer. Purely decorative. */
-function trackPointer(event: PointerEvent<HTMLElement>) {
-  const box = event.currentTarget.getBoundingClientRect()
-  event.currentTarget.style.setProperty('--px', `${event.clientX - box.left}px`)
-  event.currentTarget.style.setProperty('--py', `${event.clientY - box.top}px`)
-}
-
 /** A row of headline numbers. */
 export function Stats({
   items,
@@ -253,22 +176,16 @@ export function Stats({
     tone?: 'default' | StatusTone
   }[]
 }) {
-  const { user } = useSession()
-  const staff = user?.role === 'faculty' || user?.role === 'admin'
   return (
     <dl className="portal-stats" data-count={items.length}>
       {items.map((item) => (
-        <div
-          key={item.label}
-          data-tone={item.tone}
-          onPointerMove={staff ? undefined : trackPointer}
-        >
+        <div key={item.label} data-tone={item.tone}>
           <dt>
-            {staff && item.tone && item.tone !== 'default' && <ToneDot tone={item.tone} />}
+            {item.tone && item.tone !== 'default' && <ToneDot tone={item.tone} />}
             {item.label}
           </dt>
           <dd>
-            {staff ? <Readout value={item.value} /> : <AnimatedValue value={item.value} />}
+            <Readout value={item.value} />
             {item.note && <small>{item.note}</small>}
           </dd>
         </div>
@@ -365,8 +282,6 @@ export const statusTone = (status: string): StatusTone | undefined => TONE[statu
 /** The label carries the meaning; colour only reinforces it. */
 export function StatusBadge({ status, label }: { status: string; label?: string }) {
   const tone = TONE[status] ?? 'idle'
-  const { user } = useSession()
-  const staff = user?.role === 'faculty' || user?.role === 'admin'
   const path =
     status === 'slot_booked' || status === 'scheduled'
       ? 'M3 5h10v8H3zM3 7h10M5 3v3M11 3v3M6 10l1 1 3-2'
@@ -381,17 +296,15 @@ export function StatusBadge({ status, label }: { status: string; label?: string 
               : 'M4 4h8v8H4z'
   return (
     <span className="portal-badge" data-status={status} data-tone={tone}>
-      {staff && (
-        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path
-            d={path}
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-      )}
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+        <path
+          d={path}
+          stroke="currentColor"
+          strokeWidth="1.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
       {label ?? statusLabel(status)}
     </span>
   )
@@ -425,8 +338,6 @@ export function Loadable({
   rows?: number
   children: ReactNode
 }) {
-  const { user } = useSession()
-  const staff = user?.role === 'faculty' || user?.role === 'admin'
   if (error)
     return (
       <Notice tone="error">
@@ -442,11 +353,7 @@ export function Loadable({
     return (
       <div className="portal-loading" role="status">
         <span className="portal-sr">Loading…</span>
-        {staff ? (
-          <SkeletonRows rows={rows} />
-        ) : (
-          [0, 1, 2, 3].map((row) => <i key={row} aria-hidden="true" />)
-        )}
+        <SkeletonRows rows={rows} />
       </div>
     )
   return children

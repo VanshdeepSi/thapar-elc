@@ -58,9 +58,29 @@ export function route(
 
 const MAX_BODY_BYTES = 64 * 1024
 
-export async function readBody(request: Request): Promise<Body> {
-  const text = await request.text()
-  if (text.length > MAX_BODY_BYTES) throw new HttpError(413, 'Request body is too large.')
+export async function readBody(request: Request, limit = MAX_BODY_BYTES): Promise<Body> {
+  const tooLarge = () => new HttpError(413, 'Request body is too large.')
+  if (Number(request.headers.get('Content-Length')) > limit) throw tooLarge()
+  if (!request.body) return {}
+  const reader = request.body.getReader()
+  const decoder = new TextDecoder()
+  let bytes = 0
+  let text = ''
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      bytes += value.byteLength
+      if (bytes > limit) {
+        void reader.cancel().catch(() => undefined)
+        throw tooLarge()
+      }
+      text += decoder.decode(value, { stream: true })
+    }
+    text += decoder.decode()
+  } finally {
+    reader.releaseLock()
+  }
   if (!text) return {}
   let value: unknown
   try {

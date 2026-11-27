@@ -47,7 +47,7 @@ const operations: Operation[] = [
     path: '/api/auth/dev-login',
     tag: 'Authentication',
     access: 'public',
-    summary: 'Development-only sign-in; returns 404 unless DEV_LOGIN is enabled outside production',
+    summary: 'Local sign-in on loopback with DEV_LOGIN enabled and a seeded development database',
     body: { email: '@thapar.edu address', name: 'Display name for a new account (optional)' },
   },
   {
@@ -412,7 +412,9 @@ function buildPaths(all: Operation[]) {
       responses: {
         '200': {
           description: 'Success',
-          content: { 'application/json': { schema: { $ref: '#/components/schemas/Success' } } },
+          content: operation.path.endsWith('/resume')
+            ? { 'application/pdf': { schema: { type: 'string', format: 'binary' } } }
+            : { 'application/json': { schema: { $ref: '#/components/schemas/Success' } } },
         },
         ...(operation.body
           ? { '400': errorResponse('Invalid input; `error` names the field') }
@@ -458,7 +460,12 @@ export const buildOpenApi = (routes: Route[]) => ({
   paths: buildPaths([...operations, ...fromRoutes(routes)]),
   components: {
     securitySchemes: {
-      sessionCookie: { type: 'apiKey', in: 'cookie', name: 'elc_session' },
+      sessionCookie: {
+        type: 'apiKey',
+        in: 'cookie',
+        name: '__Host-elc_session',
+        description: 'Local HTTP development uses elc_session.',
+      },
     },
     schemas: {
       Success: {
