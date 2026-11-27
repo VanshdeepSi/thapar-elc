@@ -360,6 +360,8 @@ test('an opening moves from draft through review to the approved list', async ({
   await expect(findOpening).toHaveValue(title)
   await expect(row(page, title).locator('.portal-badge')).toHaveText('Awaiting review')
   await findOpening.fill('')
+  // The cleared search leaves the URL before the view links are rebuilt; wait for it.
+  await expect(page).not.toHaveURL(/[?&]q=/)
   await page.getByRole('navigation', { name: 'Openings views' }).getByRole('link').first().click()
   await expect(page).toHaveURL(/\/portal\/openings$/)
   await expect(page.getByRole('region', { name: 'Openings', exact: true })).toBeVisible()
