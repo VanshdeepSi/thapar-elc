@@ -11,6 +11,7 @@ import './pages/about/about.css'
 import './styles/portfolio.css'
 import './pages/activities/activities.css'
 import './pages/activities/activityDirectory.css'
+import './pages/contact/contact.css'
 import './styles/editorial.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(

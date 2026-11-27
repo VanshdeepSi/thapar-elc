@@ -45,18 +45,35 @@ test('archive year filters persist and open the right case study', async ({ page
   await expect(page).toHaveURL('/projects/thar-ev')
 })
 
-test('enquiry topics create correctly addressed emails and retain faculty links', async ({
+test('enquiry topics prefill the subject and the page links to the institute portal', async ({
   page,
 }) => {
   await page.goto('/contact')
-  await page.getByRole('button', { name: 'Project collaboration', exact: true }).click()
-  await expect(page.getByRole('status')).toContainText('Share your organisation')
-  await expect(page.getByRole('link', { name: /rkduvedi@thapar.edu/ })).toHaveAttribute(
-    'href',
-    'mailto:rkduvedi@thapar.edu?subject=ELC%20project%20collaboration',
+  await expect(page.getByRole('button', { name: 'General enquiry', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
   )
-  await page.getByRole('link', { name: 'Faculty profile ↗' }).first().click()
-  await expect(page).toHaveURL('/people/r-k-duvedi')
+  await expect(page.locator('.contact-topic-guidance')).toContainText(
+    'Tell us a little about yourself',
+  )
+  await expect(page.getByLabel('Subject', { exact: false })).toHaveValue('')
+  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0)
+  const portal = page.locator('.contact-portal-cta')
+  await expect(portal).toHaveAttribute('href', 'https://coefs.thapar.edu/contact')
+  await expect(portal).toHaveAttribute('target', '_blank')
+  await expect(portal).toHaveAttribute('rel', 'noopener noreferrer')
+  const mapLink = page.getByRole('link', {
+    name: 'Open ELC Building in Google Maps (opens in a new tab)',
+  })
+  await expect(mapLink).toHaveAttribute('href', 'https://maps.google.com/?cid=1249579167908243363')
+  await expect(page.getByRole('link', { name: /Get directions/ })).toHaveAttribute(
+    'href',
+    /maps\/dir\/.+destination=ELC\+Building/,
+  )
+  await expect(page.locator('iframe[title*="ELC Building"]')).toHaveAttribute(
+    'src',
+    /maps\/embed\?pb=.*ELC%20Building/,
+  )
 })
 
 test('discipline shortcuts combine with search and survive reload', async ({ page }) => {
