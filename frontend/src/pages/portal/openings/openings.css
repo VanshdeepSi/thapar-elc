@@ -26,7 +26,7 @@
 }
 
 /* Staff Drawing Office sheets. Student geometry remains in the shared student theme. */
-.portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+.portal-app {
   .openings-readouts .portal-stats > div {
     justify-content: flex-start;
   }
@@ -111,9 +111,11 @@
     top: 110px;
   }
   .openings-facts-panel {
+    overflow: hidden;
     border: 1px solid var(--p-line);
-    border-top: 2px solid var(--p-navy);
+    border-radius: var(--p-radius);
     background: var(--p-surface);
+    box-shadow: var(--p-shadow);
   }
   .openings-facts {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -163,7 +165,7 @@
     max-width: none;
     padding: 20px;
     border: 1px solid var(--p-line);
-    border-top: 2px solid var(--p-navy);
+    border-radius: var(--p-radius);
     background: var(--p-surface);
   }
   .openings-decisions {
@@ -181,7 +183,7 @@
     align-items: center;
     padding: 10px 12px;
     border: 1px solid var(--p-line-strong);
-    border-radius: 3px;
+    border-radius: 10px;
   }
   .openings-decisions label:has(input:checked) {
     border-color: var(--p-navy);
@@ -197,8 +199,9 @@
   }
   .openings-draft-sections {
     min-width: 0;
+    overflow: hidden;
     border: 1px solid var(--p-line);
-    border-top: 2px solid var(--p-navy);
+    border-radius: var(--p-radius);
     background: var(--p-surface);
   }
   .openings-draft-section {
@@ -248,9 +251,10 @@
     top: 110px;
     min-width: 0;
     padding: 22px;
-    border: 1px solid var(--p-line-strong);
-    border-top: 3px solid var(--p-navy);
+    border: 1px solid var(--p-line);
+    border-radius: var(--p-radius);
     background: var(--p-surface);
+    box-shadow: var(--p-shadow);
   }
   .openings-summary-heading {
     display: flex;
@@ -331,6 +335,7 @@
     padding: 20px 24px;
     border: 1px solid var(--p-line);
     border-left: 3px solid var(--p-ok);
+    border-radius: 12px;
     background: var(--p-surface);
     animation: openings-receipt-in 220ms var(--p-ease) both;
   }
@@ -369,7 +374,6 @@
   .openings-answers {
     gap: 0;
     counter-reset: opening-answer;
-    border-top: 2px solid var(--p-navy);
   }
   .openings-answers > div {
     padding: 20px 0;
@@ -399,7 +403,7 @@
   }
 }
 @media (max-width: 1100px) {
-  .portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+  .portal-app {
     .openings-detail[data-review] {
       grid-template-columns: minmax(0, 1fr) 320px;
     }
@@ -420,7 +424,7 @@
   }
 }
 @media (max-width: 820px) {
-  .portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+  .portal-app {
     .openings-editor,
     .openings-detail[data-review] {
       grid-template-columns: 1fr;
@@ -492,8 +496,7 @@
   }
 }
 
-.portal-app:is([data-portal-role='faculty'], [data-portal-role='admin'])
-  :is(.openings-mobile-status, .openings-applicant-review) {
+.portal-app :is(.openings-mobile-status, .openings-applicant-review) {
   display: none;
 }
 
@@ -507,7 +510,7 @@
   html:has(.openings-editor) {
     scroll-padding-top: 150px;
   }
-  .portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+  .portal-app {
     .openings-editor .openings-summary {
       display: contents;
     }
@@ -585,4 +588,89 @@
 }
 .openings-readiness ul {
   padding-left: 20px;
+}
+
+/* Staff workspace: proposals awaiting review and seat bars in the approved ledger. */
+.portal-app {
+  .openings-callout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px 16px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    border: 1px solid color-mix(in srgb, var(--p-wait-edge) 45%, var(--p-line));
+    border-radius: var(--p-radius);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--p-wait-soft) 70%, var(--p-surface)),
+      var(--p-surface) 65%
+    );
+    box-shadow: var(--p-shadow);
+    animation: openings-callout-in 420ms var(--p-ease) both;
+  }
+  .openings-callout-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    background: var(--p-wait-soft);
+    color: var(--p-wait);
+  }
+  .openings-callout-text {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+  .openings-callout-kicker {
+    color: var(--p-wait);
+    font: 400 11px/1.5 var(--font-note);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .openings-callout-text b {
+    display: block;
+    color: var(--p-ink);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .openings-callout-text small {
+    color: var(--p-muted);
+    font-size: 13px;
+  }
+  .openings-seats,
+  .openings-number {
+    white-space: nowrap;
+  }
+  .openings-seat-bar {
+    display: flex;
+    gap: 3px;
+    width: 120px;
+    height: 8px;
+    margin: 6px 0 6px;
+  }
+  .openings-seat-bar i {
+    flex: 1;
+    border-radius: 3px;
+    background: var(--p-track);
+  }
+  .openings-seat-bar i[data-taken] {
+    background: var(--p-navy);
+  }
+  .openings-seat-bar[data-continuous] {
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--p-track);
+  }
+  .openings-seat-bar[data-continuous] i {
+    flex: none;
+    border-radius: 0;
+  }
+}
+@keyframes openings-callout-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
 }

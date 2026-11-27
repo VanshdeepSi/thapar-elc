@@ -33,8 +33,9 @@ interface Doubt {
   resolvedAt: string | null
   resolvedByName: string | null
   createdAt: string
-  studentId: string
-  studentName: string
+  /** Hidden (null) when a student reads another student's resolved doubt. */
+  studentId: string | null
+  studentName: string | null
   projectId: string | null
   projectTitle: string | null
   mine: boolean
@@ -121,7 +122,7 @@ export default function DoubtsPage() {
                       <td>{CATEGORY_LABEL[doubt.category]}</td>
                       <td>{doubt.projectTitle ?? '—'}</td>
                       <td>
-                        {doubt.studentName}
+                        {doubt.studentName ?? 'A student'}
                         {doubt.mine && <small>You</small>}
                       </td>
                       <td>{formatDate(doubt.createdAt)}</td>
@@ -215,7 +216,7 @@ function DoubtFacts({ doubt }: { doubt: Doubt }) {
         <li>
           <div className="support-doubt-thread-head">
             <h3>Question</h3>
-            <span>{doubt.studentName}</span>
+            <span>{doubt.studentName ?? 'A student'}</span>
             <time dateTime={doubt.createdAt}>{formatDateTime(doubt.createdAt)}</time>
           </div>
           <p className="support-text">{doubt.body}</p>
@@ -383,7 +384,7 @@ function ResolveForm({
       <dl className="portal-facts">
         <div>
           <dt>Filed by</dt>
-          <dd>{doubt.studentName}</dd>
+          <dd>{doubt.studentName ?? 'A student'}</dd>
         </div>
         <div>
           <dt>Category</dt>

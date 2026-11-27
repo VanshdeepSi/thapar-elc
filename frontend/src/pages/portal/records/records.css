@@ -1,5 +1,5 @@
 /* Certificate numbers stay visible while the issuing ledger scrolls on a phone. */
-.portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+.portal-app {
   .records-filters {
     align-items: end;
   }
@@ -18,7 +18,7 @@
     width: 23%;
   }
   .records-certificates :is(th, td) {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .records-certificates tbody th a {
     font: 14px/24px var(--font-note);

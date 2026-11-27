@@ -51,6 +51,8 @@ interface ProgrammeEvent {
   period: Period
   registeredCount: number
   registered: boolean
+  /** Admins manage every event; faculty only events they created or mentor. */
+  canManage: boolean
 }
 
 interface RosterEntry {
@@ -75,6 +77,7 @@ function EventForm({
   onSaved: () => void
   onChanged: () => void
 }) {
+  const { user } = useSession()
   const [title, setTitle] = useState(event?.title ?? '')
   const [kind, setKind] = useState<string>(event?.kind ?? 'workshop')
   const [eventDate, setEventDate] = useState(event?.eventDate ?? '')
@@ -198,7 +201,12 @@ function EventForm({
             onChange={(change) => setLocation(change.target.value)}
           />
         </div>
-        <MentorSelect label="Mentor" value={mentorId} onChange={setMentorId} />
+        <MentorSelect
+          label="Mentor"
+          value={mentorId}
+          onChange={setMentorId}
+          onlyId={user?.role === 'faculty' ? user.id : undefined}
+        />
       </div>
       {validation.message || <ActionMessage message={message} />}
       <div className="portal-actions programme-form-actions">
@@ -361,22 +369,27 @@ export default function EventsPage() {
                       </td>
                       {isStaff && (
                         <td className="is-actions">
-                          <button
-                            type="button"
-                            className="portal-button is-small"
-                            aria-label={`Roster for ${event.title}`}
-                            onClick={() => setOpen({ view: 'roster', eventId: event.id })}
-                          >
-                            Roster
-                          </button>
-                          <button
-                            type="button"
-                            className="portal-button is-small is-quiet"
-                            aria-label={`Edit ${event.title}`}
-                            onClick={() => setOpen({ view: 'edit', eventId: event.id })}
-                          >
-                            Edit
-                          </button>
+                          {!event.canManage && '—'}
+                          {event.canManage && (
+                            <>
+                              <button
+                                type="button"
+                                className="portal-button is-small"
+                                aria-label={`Roster for ${event.title}`}
+                                onClick={() => setOpen({ view: 'roster', eventId: event.id })}
+                              >
+                                Roster
+                              </button>
+                              <button
+                                type="button"
+                                className="portal-button is-small is-quiet"
+                                aria-label={`Edit ${event.title}`}
+                                onClick={() => setOpen({ view: 'edit', eventId: event.id })}
+                              >
+                                Edit
+                              </button>
+                            </>
+                          )}
                         </td>
                       )}
                     </tr>

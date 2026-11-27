@@ -2,6 +2,7 @@ import { useContext, useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import useApi from '../../../hooks/useApi'
+import useFormDraft from '../../../hooks/useFormDraft'
 import { api, type ProjectInput } from '../../../utils/api'
 import {
   ActionMessage,
@@ -54,23 +55,44 @@ function Editor() {
   const [values, setValues] = useState<Values>(empty)
   const [seats, setSeats] = useState('5')
   const [errors, setErrors] = useState<Errors>({})
+  const [loaded, setLoaded] = useState(false)
 
   const project = existing.data?.project
+  const original = (): { values: Values; seats: string } =>
+    project
+      ? {
+          values: {
+            title: project.title,
+            kind: project.kind,
+            description: project.description,
+            department: project.department,
+            prerequisites: project.prerequisites,
+            reward: project.reward,
+            applicationDeadline: project.applicationDeadline ?? '',
+            coMentorEmails: project.coMentors.map((mentor) => mentor.email),
+            screeningInstructions: project.screeningInstructions,
+            screeningQuestions: project.screeningQuestions,
+          },
+          seats: String(project.seatsTotal),
+        }
+      : { values: empty, seats: '5' }
+  // Unsaved edits survive an expired session or reload in this tab.
+  const draft = useFormDraft(
+    id ? `opening-edit:${id}` : 'opening-new',
+    { values, seats },
+    (saved) => {
+      setValues(saved.values)
+      setSeats(saved.seats)
+    },
+    !id || loaded,
+  )
   useEffect(() => {
     if (!project) return
-    setValues({
-      title: project.title,
-      kind: project.kind,
-      description: project.description,
-      department: project.department,
-      prerequisites: project.prerequisites,
-      reward: project.reward,
-      applicationDeadline: project.applicationDeadline ?? '',
-      coMentorEmails: project.coMentors.map((mentor) => mentor.email),
-      screeningInstructions: project.screeningInstructions,
-      screeningQuestions: project.screeningQuestions,
-    })
-    setSeats(String(project.seatsTotal))
+    const start = original()
+    setLoaded(true)
+    setValues(start.values)
+    setSeats(start.seats)
+    // `original` reads only `project`.
   }, [project])
 
   const set = <K extends keyof Values>(key: K, value: Values[K]) =>
@@ -138,7 +160,10 @@ function Editor() {
       )
       savedId = result.id
     })
-    if (saved) navigate(`/portal/openings/${savedId}`, { state: { saved: true, list } })
+    if (saved) {
+      draft.clear()
+      navigate(`/portal/openings/${savedId}`, { state: { saved: true, list } })
+    }
   }
 
   return (
@@ -154,6 +179,23 @@ function Editor() {
           </Notice>
         ) : (
           <form className="portal-form openings-editor" onSubmit={save} noValidate>
+            {draft.restored && (
+              <Notice tone="info">
+                <p>Your unsaved changes from earlier were restored.</p>
+                <button
+                  type="button"
+                  className="portal-button is-small"
+                  onClick={() => {
+                    const start = original()
+                    setValues(start.values)
+                    setSeats(start.seats)
+                    draft.dismiss()
+                  }}
+                >
+                  Discard them
+                </button>
+              </Notice>
+            )}
             <div className="openings-draft-sections">
               <section className="openings-draft-section" aria-labelledby="opening-identity">
                 <h2 id="opening-identity">

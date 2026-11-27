@@ -112,13 +112,122 @@ function Toolbar({ filters, departments }: { filters: Filters; departments: stri
   )
 }
 
+/** Seats as blocks (or one bar past 12): taken seats filled, open seats empty. */
+export function SeatBar({ open, total }: { open: number; total: number }) {
+  const taken = Math.max(0, total - open)
+  if (total <= 0) return null
+  return (
+    <span
+      className="openings-seat-bar"
+      data-continuous={total > 12 || undefined}
+      aria-hidden="true"
+    >
+      {total > 12 ? (
+        <i data-taken style={{ width: `${(taken / total) * 100}%` }} />
+      ) : (
+        Array.from({ length: total }, (_, index) => (
+          <i key={index} data-taken={index < taken || undefined} />
+        ))
+      )}
+    </span>
+  )
+}
+
+/** Proposals waiting for an admin decision, with the existing preview and review flow. */
+function ReviewCallout({ onDecided }: { onDecided: () => void }) {
+  const queue = useApi<{ projects: ReviewedOpening[] }>('/api/admin/projects?status=submitted')
+  const [preview, setPreview] = useState<string | null>(null)
+  const [receipt, setReceipt] = useState<{
+    record: DecisionRecord
+    title: string
+    id: string
+  } | null>(null)
+  const waiting = queue.data?.projects ?? []
+  const first = waiting[0]
+  return (
+    <>
+      {receipt && <DecisionReceipt {...receipt} />}
+      {first && (
+        <section className="openings-callout" aria-label="Awaiting review">
+          <span className="openings-callout-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path
+                d="M5 4h10l4 4v12H5zM15 4v4h4M8.5 13l2 2 4-4"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+          <div className="openings-callout-text">
+            <p className="openings-callout-kicker">
+              {waiting.length === 1 ? '1 proposal' : `${waiting.length} proposals`} awaiting review
+            </p>
+            <b>{first.title}</b>
+            <small>
+              {[
+                first.leadMentorName,
+                first.department,
+                `${first.seatsTotal} ${first.seatsTotal === 1 ? 'seat' : 'seats'}`,
+                first.submittedAt && `submitted ${formatDate(first.submittedAt)}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </small>
+          </div>
+          <div className="portal-actions">
+            {waiting.length > 1 && (
+              <OpeningListLink className="portal-button is-small" to="/portal/openings/review">
+                Review queue
+              </OpeningListLink>
+            )}
+            <button
+              type="button"
+              className="portal-button is-small is-primary"
+              aria-label={`Review ${first.title}`}
+              onClick={() => setPreview(first.id)}
+            >
+              Review
+            </button>
+          </div>
+        </section>
+      )}
+      {preview && (
+        <OpeningPreview
+          key={preview}
+          id={preview}
+          onClose={() => setPreview(null)}
+          reload={() => {
+            queue.reload()
+            onDecided()
+          }}
+          onRecorded={(record, title) => {
+            setReceipt({ record, title, id: preview })
+            setPreview(null)
+          }}
+        />
+      )}
+    </>
+  )
+}
+
 const departmentsOf = (openings: { department: string }[]) =>
   [...new Set(openings.map((opening) => opening.department).filter(Boolean))].sort()
 
 const countLabel = (count: number) => `${count} ${count === 1 ? 'opening' : 'openings'}`
 
-function Approved({ filters, student }: { filters: Filters; student: boolean }) {
+function Approved({
+  filters,
+  student,
+  admin,
+}: {
+  filters: Filters
+  student: boolean
+  admin: boolean
+}) {
   const listing = useApi<Listing>('/api/projects')
+  const [preview, setPreview] = useState<string | null>(null)
   const applied = useApi<{ applications: Application[] }>(
     student ? '/api/student/applications' : null,
   )
@@ -135,6 +244,7 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
         applied.reload()
       }}
     >
+      {admin && <ReviewCallout onDecided={listing.reload} />}
       {!student && (
         <Stats
           items={[
@@ -171,6 +281,11 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
                 <th scope="col">Deadline</th>
                 <th scope="col">Reward</th>
                 {student && <th scope="col">Application</th>}
+                {admin && (
+                  <th scope="col">
+                    <span className="portal-sr">Preview</span>
+                  </th>
+                )}
               </tr>
             </thead>
             <tbody>
@@ -178,7 +293,7 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
                 const mine = application(opening.id)
                 return (
                   <tr key={opening.id}>
-                    {student && <td>{opening.projectNumber ?? '—'}</td>}
+                    {student && <td className="openings-number">{opening.projectNumber ?? '—'}</td>}
                     <th scope="row">
                       {!student && opening.projectNumber && (
                         <span className="openings-record-code">{opening.projectNumber}</span>
@@ -190,7 +305,8 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
                     </th>
                     <td>{KIND_LABEL[opening.kind]}</td>
                     <td>{opening.department || '—'}</td>
-                    <td className="is-number">
+                    <td className={student ? 'is-number' : 'openings-seats'}>
+                      {!student && <SeatBar open={opening.seatsOpen} total={opening.seatsTotal} />}
                       {seatsLabel(opening.seatsOpen, opening.seatsTotal)}
                     </td>
                     <td>{formatDate(opening.applicationDeadline)}</td>
@@ -206,12 +322,33 @@ function Approved({ filters, student }: { filters: Filters; student: boolean }) 
                         )}
                       </td>
                     )}
+                    {admin && (
+                      <td className="is-actions">
+                        <button
+                          type="button"
+                          className="portal-button is-small is-quiet"
+                          aria-label={`Preview ${opening.title}`}
+                          onClick={() => setPreview(opening.id)}
+                        >
+                          Preview
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 )
               })}
             </tbody>
           </table>
         </TableWrap>
+      )}
+      {preview && (
+        <OpeningPreview
+          key={preview}
+          id={preview}
+          onClose={() => setPreview(null)}
+          reload={listing.reload}
+          onRecorded={() => setPreview(null)}
+        />
       )}
     </Loadable>
   )
@@ -390,7 +527,7 @@ export default function OpeningsPage() {
         ) : view === 'mine' ? (
           <Mine filters={filters} />
         ) : (
-          <Approved filters={filters} student={!staff} />
+          <Approved filters={filters} student={!staff} admin={user.role === 'admin'} />
         )}
       </div>
     </PortalShell>

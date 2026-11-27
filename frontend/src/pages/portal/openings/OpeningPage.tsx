@@ -151,7 +151,7 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
               )
             )}
             {receipt && <DecisionReceipt record={receipt} title={project.title} id={id} />}
-            {project.status === 'approved' && project.access !== 'viewer' && (
+            {project.status === 'approved' && (
               <div className="openings-readouts">
                 <Stats
                   items={[
@@ -201,7 +201,7 @@ function StaffOpening({ id, admin }: { id: string; admin: boolean }) {
               )}
             </div>
             <div className="openings-ledger">
-              {project.status === 'approved' && project.access !== 'viewer' && (
+              {project.status === 'approved' && (
                 <>
                   <OpeningApplicants detail={detail.data} action={action} />
                   <OpeningSlots detail={detail.data} run={run} busy={busy} reload={detail.reload} />

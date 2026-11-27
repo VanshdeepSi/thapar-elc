@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
-import { api, type Applicant } from '../../../utils/api'
+import useApi from '../../../hooks/useApi'
+import { api, apiUrl, type Applicant } from '../../../utils/api'
 import {
   Sheet,
+  Loadable,
   Dialog,
   ActionMessage,
   type useAction,
@@ -15,16 +17,13 @@ import {
 } from '../components/PortalShell'
 import { applicationLabel, type StaffDetail } from './types'
 
-type ApplicantWithProfile = Applicant & {
-  applicantName?: string
+interface ApplicantProfile {
   applicantPhone?: string
-  applicantEmail?: string
   applicantSkills?: string
   githubUrl?: string
   linkedinUrl?: string
   projectDetails?: string
   resumeFilename?: string
-  resumeData?: string
 }
 
 const expiryFormat = new Intl.DateTimeFormat('en-IN', {
@@ -58,14 +57,14 @@ export default function OpeningApplicants({
   const [reviewId, setReviewId] = useState<string | null>(null)
   const [offerId, setOfferId] = useState<string | null>(null)
   const { project, applicants, slots } = detail
-  const [answersOf, setAnswersOf] = useState<ApplicantWithProfile | null>(null)
-  const reviewing = applicants.find((person) => person.id === reviewId) as
-    ApplicantWithProfile | undefined
+  const [answersOf, setAnswersOf] = useState<Applicant | null>(null)
+  const reviewing = applicants.find((person) => person.id === reviewId)
   const offering = applicants.find((person) => person.id === offerId)
   const interview = slots.find((slot) => slot.id === reviewing?.slotId)
   const mentor = project.access === 'lead' || project.access === 'co_mentor'
   const lead = project.access === 'lead'
   const base = `/api/faculty/projects/${project.id}`
+  const profile = useApi<ApplicantProfile>(reviewing ? `${base}/applicants/${reviewing.id}` : null)
   const pending = applicants.filter((applicant) => applicant.offer?.status === 'pending').length
   const canOffer = lead && pending < project.seatsOpen
   const post = (path: string, body?: unknown) => () => api(path, { method: 'POST', body })
@@ -77,7 +76,7 @@ export default function OpeningApplicants({
     }
   }
 
-  function controls(applicant: ApplicantWithProfile, inSheet = false) {
+  function controls(applicant: Applicant, inSheet = false) {
     const { student, offer } = applicant
     const open = ['submitted', 'slot_booked', 'screened'].includes(applicant.status)
     const path = `${base}/applicants/${applicant.id}`
@@ -167,7 +166,7 @@ export default function OpeningApplicants({
     )
   }
 
-  function answers(person: ApplicantWithProfile) {
+  function answers(person: Applicant) {
     return (
       <dl className="openings-answers">
         {person.answers.map((answer, index) => (
@@ -202,8 +201,7 @@ export default function OpeningApplicants({
               </tr>
             </thead>
             <tbody>
-              {applicants.map((rawApplicant) => {
-                const applicant = rawApplicant as ApplicantWithProfile
+              {applicants.map((applicant) => {
                 const { student, offer } = applicant
                 const slot = slots.find((item) => item.id === applicant.slotId)
                 return (
@@ -282,7 +280,7 @@ export default function OpeningApplicants({
         onClose={() => setReviewId(null)}
       >
         {reviewing && (
-          <>
+          <Loadable loading={profile.loading} error={profile.error} onRetry={profile.reload}>
             <p className="portal-meta">{project.title}</p>
             <dl className="portal-facts">
               <div>
@@ -300,7 +298,7 @@ export default function OpeningApplicants({
               </div>
               <div>
                 <dt>Phone Number</dt>
-                <dd>{reviewing.applicantPhone || '—'}</dd>
+                <dd>{profile.data?.applicantPhone || '—'}</dd>
               </div>
               <div>
                 <dt>Thapar Email</dt>
@@ -312,32 +310,32 @@ export default function OpeningApplicants({
               </div>
               <div>
                 <dt>Skills</dt>
-                <dd>{reviewing.applicantSkills || '—'}</dd>
+                <dd>{profile.data?.applicantSkills || '—'}</dd>
               </div>
               <div>
                 <dt>GitHub</dt>
-                <dd>{reviewing.githubUrl || '—'}</dd>
+                <dd>{profile.data?.githubUrl || '—'}</dd>
               </div>
               <div>
                 <dt>LinkedIn</dt>
-                <dd>{reviewing.linkedinUrl || '—'}</dd>
+                <dd>{profile.data?.linkedinUrl || '—'}</dd>
               </div>
-              {reviewing.projectDetails && (
+              {profile.data?.projectDetails && (
                 <div>
                   <dt>Projects</dt>
-                  <dd style={{ whiteSpace: 'pre-wrap' }}>{reviewing.projectDetails}</dd>
+                  <dd style={{ whiteSpace: 'pre-wrap' }}>{profile.data?.projectDetails}</dd>
                 </div>
               )}
               <div>
                 <dt>Resume (PDF)</dt>
                 <dd>
-                  {reviewing.resumeData ? (
+                  {profile.data?.resumeFilename ? (
                     <a
-                      href={reviewing.resumeData}
-                      download={reviewing.resumeFilename || 'resume.pdf'}
+                      href={apiUrl(`${base}/applicants/${reviewing.id}/resume`)}
+                      download
                       className="portal-button is-small is-primary"
                     >
-                      Download Resume ({reviewing.resumeFilename || 'PDF'})
+                      Download Resume ({profile.data?.resumeFilename})
                     </a>
                   ) : (
                     'No resume attached'
@@ -367,7 +365,7 @@ export default function OpeningApplicants({
             {answers(reviewing)}
             <ActionMessage message={action.message} />
             <div className="portal-actions">{controls(reviewing, true)}</div>
-          </>
+          </Loadable>
         )}
       </Sheet>
       <Dialog title="Send 24-hour offer" open={Boolean(offering)} onClose={() => setOfferId(null)}>

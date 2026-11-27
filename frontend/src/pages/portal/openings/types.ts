@@ -19,8 +19,8 @@ export interface Opening extends Project {
   applicationDeadline: string | null
 }
 
-/** `admin` and `viewer` read; only `lead` and `co_mentor` act on the opening. */
-export type Access = 'lead' | 'co_mentor' | 'admin' | 'viewer'
+/** `admin` reads; only `lead` and `co_mentor` act on the opening. Other faculty get a 404. */
+export type Access = 'lead' | 'co_mentor' | 'admin'
 
 export interface StaffDetail {
   project: Opening & { coMentors: Mentor[]; access: Access; reviewedByName: string | null }

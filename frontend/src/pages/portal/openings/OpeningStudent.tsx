@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import useFormDraft from '../../../hooks/useFormDraft'
 import type { ChangeEvent, FormEvent } from 'react'
 import useApi from '../../../hooks/useApi'
 import { api, type Slot } from '../../../utils/api'
@@ -50,6 +51,22 @@ function ApplyForm({
   const [answers, setAnswers] = useState<string[]>(() => questions.map(() => ''))
   const [slotId, setSlotId] = useState('')
   const [error, setError] = useState('')
+  // Typed answers survive an expired session or reload in this tab; the resume file does not.
+  const draft = useFormDraft(
+    `apply:${opening.id}`,
+    { name, phone, email, skills, githubId, linkedinId, projects, answers, slotId },
+    (saved) => {
+      setName(saved.name)
+      setPhone(saved.phone)
+      setEmail(saved.email)
+      setSkills(saved.skills)
+      setGithubId(saved.githubId)
+      setLinkedinId(saved.linkedinId)
+      setProjects(saved.projects)
+      if (saved.answers.length === questions.length) setAnswers(saved.answers)
+      setSlotId(saved.slotId)
+    },
+  )
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0] ?? null
@@ -121,11 +138,21 @@ function ApplyForm({
         },
       }),
     )
-    if (applied) onApplied()
+    if (applied) {
+      draft.clear()
+      onApplied()
+    }
   }
 
   return (
     <form className="portal-form" onSubmit={submit} noValidate>
+      {draft.restored && (
+        <Notice tone="info">
+          <p>
+            Your answers from earlier were restored. Attach your resume again before submitting.
+          </p>
+        </Notice>
+      )}
       {opening.screeningInstructions && (
         <p className="portal-prose">{opening.screeningInstructions}</p>
       )}

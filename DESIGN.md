@@ -100,6 +100,22 @@ It never shows the public dock or footer and does not use the editorial page sty
   open in `Dialog` unless the form is a page of its own.
 - New pages are added to `SECTIONS` in `PortalLayout.tsx` with the roles that may see them, and
   routed in `App.tsx` under the `portal` route.
+- A professor sees only the openings they lead or co-mentor: the openings list, opening pages,
+  faculty profiles, the student directory's opening column and the finder are all scoped by the
+  API (`mentorScope` in `backend/src/routes/faculty.ts`); another professor's opening is a 404.
+  Students and admins see every approved opening.
+- Only an admin issues certificates (`POST /api/pipeline/:id/certify` is admin-only); faculty see
+  their students' document progress but no Certify control or "Ready to certify" filter. The
+  cohort registry stays visible to all staff.
+- The same per-professor rule covers the rest of the portal: faculty see the certificates ledger,
+  doubts (plus general doubts with no opening) and student records only for their own openings or
+  the teams they lead; they edit an event or read its roster only when they created it or are its
+  mentor, and name only themselves as an event mentor. Students read other students' resolved
+  doubts without the asker's name.
+- Sessions end after 10 idle minutes. While someone types or clicks, the page checks in with the
+  server at most every 4 minutes, so working is never "idle". Long forms (`useFormDraft`) keep
+  their unsaved values in the tab per account and restore them after signing in again, with a
+  notice and a Discard action; files are never stored.
 - Hiding a control is a convenience only; the API enforces every role and state rule. Show the
   server's message when it refuses an action, then reload the data.
 - A status is always a text label; colour only reinforces it. Staff views use one status key:
@@ -113,37 +129,46 @@ It never shows the public dock or footer and does not use the editorial page sty
 - Views and filters live in the URL (`?tab=`, `?status=`, `?q=`).
 - Every list has loading, empty and failure states. Each row's buttons name their subject
   (`aria-label="Certify <name>"`).
-- **Visual quality is a requirement.** Faculty and admin use the Drawing Office kit below.
-  Review desktop and mobile screenshots before calling UI done. Student presentation remains
-  in `components/portal-student.css`; keep public and student visual changes out of staff work.
-- The dock offers a page finder (`Ctrl`/`⌘` + `K`). On phones the sections move to a bottom tab
-  bar. Both are covered in `portal-shell.spec.ts`.
-- **Side dock (staff, 821px and wider).** A slim navy rail (68px) holds the finder, six section
-  icons and the account; section names stay in each link and appear as a tooltip on hover or
-  focus. From 1101px a paper panel is joined to the rail: the section name, its pages (the
-  review queue shows its live awaiting count), the active cycle's deadlines and the signed-in
-  account with Sign out. Panel data comes from `/api/admin/dashboard` or `/api/faculty/overview`
-  and refreshes when the section changes. The panel collapses from the rail (state kept in
-  `sessionStorage`, never `localStorage`); collapsed, and from 821 to 1100px, the pages return to
-  a row above the content and Sign out moves to the rail. Keep `Portal sections` and `<Section>
-pages` as separate navigation landmarks and exactly one visible Sign out button. Ledgers are
-  sized to fit beside the open panel at 1440px (desktop table minimums of about 1040px).
+- **Visual quality is a requirement.** Every role (student, faculty, admin) uses the workspace
+  kit below; there is no separate student theme. Review desktop and mobile screenshots for a
+  student and a staff account before calling UI done, and keep public-site changes out of portal
+  work.
+- The sidebar's finder button opens a finder (`Ctrl`/`⌘` + `K`) for pages and, from two typed
+  characters, records the role may read: openings, faculty and (staff) students, five per group,
+  loaded the first time it opens. On phones the sections move to a bottom tab bar (a 3 × 2 grid
+  under 390px). Both are covered in `portal-shell.spec.ts`.
+- On the Approved openings view, admins see proposals awaiting review above the ledger; Review opens
+  the existing preview with its decision flow. Staff ledgers show seats as a bar beside the text.
+- **Sidebar.** From 1101px a navy sidebar (264px) holds the ELC mark with "Portal" and the role's
+  workspace, the finder, the role's sections with names, the current section's pages (the review
+  queue shows its live awaiting count), for staff the active cycle with its next deadline as a
+  countdown, and the account with Sign out. Cycle data comes from `/api/admin/dashboard` or `/api/faculty/overview`
+  and refreshes when the section changes. The sidebar collapses to an icon rail (state kept in
+  `sessionStorage`, never `localStorage`); collapsed, and from 821 to 1100px (`data-rail`), section
+  names become hover/focus tooltips and the pages move to a row above the page. Phones get a top
+  bar (mark, finder, account) and the bottom tab bar. Keep `Portal sections` and `<Section> pages`
+  as separate navigation landmarks (the pages nav renders in the sidebar and as the row; CSS shows
+  exactly one) and exactly one Sign out button.
 - The layout and visual design are the ELC's own. The centre's earlier demo portal informs which
   data and actions exist, not how they look.
 
 ## Portal kit
 
-The faculty/admin **Drawing Office** uses warm paper, a solid navy floating dock numbered from
-`SECTIONS`, a sliding paper selection with a red datum, and a ruled title block. Source Serif 4
-(600) titles, IBM Plex Sans controls and Plex Mono readouts use the existing self-hosted fonts.
-Tokens live on `.portal-app[data-portal-role]` in `portal.css`; module styles use those `--p-*`
-variables and their own prefix. Keep native tables, 14px reading text, tabular figures, strong
-control boundaries, visible focus and the six mobile navigation destinations.
+The **workspace** (all roles) uses white cards on warm paper (`--p-bg`), a navy sidebar
+with a white sliding selection and a red datum, 14px card radii and soft shadows. Inter (the
+self-hosted `/fonts/inter-latin.woff2`) sets titles, text and controls; IBM Plex Mono is kept for
+small uppercase labels, record numbers and ledger headers. Tokens live on
+`.portal-app` in `portal.css` (the role is still exposed as `data-portal-role`); module styles use those `--p-*` variables and
+their own prefix. Keep native tables, 14px reading text, tabular figures in ledgers, control
+boundaries of at least 3:1 (`--p-line-strong`), visible focus and the six mobile destinations.
+Charts use the ordinal navy ramp `--p-r1`…`--p-r5` (validated: one hue, monotone lightness) and
+always print their figures beside the marks.
 
 Import primitives from `components/PortalShell`: existing names and props remain compatible.
 
-- `PortalShell` supplies the sheet number and section from the canonical navigation order; its
-  optional `cycle={{ name, status }}` must use existing page data, never a new shell request.
+- `PortalShell` renders the page heading: title, one `.portal-meta` line of real context, an
+  optional cycle chip (`cycle={{ name, status }}`, from existing page data, never a new shell
+  request) and actions. There is no decorative title block.
 - `Stats` renders separate paper readout tiles: an uppercase note-face label and one exact value.
   `tone` adds a dot beside the label and colours the value; never add dividers, accent bars or
   tally marks. `Readout` reveals the exact value through a mask; it never counts fake values.
@@ -169,15 +194,23 @@ Import primitives from `components/PortalShell`: existing names and props remain
 - `useToast()` returns `{ toast, dismiss }`: call `toast('Saved.', { tone: 'success' })` after the
   API succeeds. `PortalLayout` owns the provider and one `Toaster` live region. Hover/focus pauses
   dismissal; errors remain inline. Do not mount another toaster in a module.
-- `FlowSchematic({ nodes, active, onSelect, label? })` accepts `{ id, label, count }` nodes and
-  buttons named by the visible stage label and count. Use the same URL filter as `Segmented` and derive every count
-  from actual records. Connectors draw once on mount and do not replay when selection changes.
+- The staff dashboard's Pipeline view opens with `dashboard/StaffOverview.tsx`: cycle phases built
+  only from recorded dates (no invented start date), headline cards (applications with a 14-day
+  trend from `appliedAt`, needs screening, seats taken, enrolled), the signed-in person's actions
+  (proposals to review, applications to screen, interviews, pending offers, certificates ready),
+  stages reached (chart with a table view), seats by opening and the latest applications. Every
+  figure is derived from loaded records; nothing is estimated.
+- `FlowSchematic({ nodes, active, onSelect, label? })` remains available for stage filters that
+  need counts; derive every count from actual records.
 
 Motion is 140–240ms (connectors 400ms), disabled by the reduced-motion hook and CSS kill switch.
 Do not remount readouts or the schematic on query changes. Pattern references:
 [21st.dev Dock Tabs](https://21st.dev/community/components/aliimam/dock-tabs/default) for the moving
-field, and [React Bits Animated Content](https://reactbits.dev/animations/animated-content) for
-short transform/opacity acquisition and cleanup. Only interaction ideas were reimplemented with
+field, [React Bits Animated Content](https://reactbits.dev/animations/animated-content) for
+short transform/opacity acquisition and cleanup, React Bits Spotlight Card and Animated List for
+the overview cards and action list, and 21st.dev Border Beam and bento dashboards for the action
+card's edge light and the overview grid. Endless decorative motion (the edge light, loading
+shimmer) is CSS only and stops under reduced motion. Only interaction ideas were reimplemented with
 existing Motion/CSS; no source or dependencies were copied (21st's licence was unspecified;
 React Bits source is MIT plus Commons Clause).
 

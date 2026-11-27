@@ -68,15 +68,14 @@
 }
 
 /* Drawing Office: continuous registers and a paper transcript, scoped to staff. */
-.portal-app:is([data-portal-role='faculty'], [data-portal-role='admin']) {
+.portal-app {
   .support-community {
     max-width: 960px;
   }
   .support-thread {
     max-height: min(54dvh, 480px);
     margin-bottom: 0;
-    border-top: 2px solid var(--p-navy);
-    border-radius: 0;
+    border-radius: var(--p-radius) var(--p-radius) 0 0;
     scrollbar-color: var(--p-line-strong) var(--p-surface);
     overscroll-behavior: contain;
   }
@@ -119,7 +118,9 @@
     padding: 20px 24px;
     border: 1px solid var(--p-line);
     border-top: 0;
+    border-radius: 0 0 var(--p-radius) var(--p-radius);
     background: var(--p-surface);
+    box-shadow: var(--p-shadow);
   }
   .support-compose-bar {
     font: 12px/20px var(--font-note);
@@ -279,17 +280,4 @@
       min-height: 160px;
     }
   }
-}
-
-/* Student previews retain a simple readable question/answer sequence. */
-.portal-app[data-portal-role='student'] .support-doubt-thread {
-  display: grid;
-  gap: 20px;
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.portal-app[data-portal-role='student'] .support-doubt-thread-head {
-  display: grid;
-  gap: 4px;
 }
