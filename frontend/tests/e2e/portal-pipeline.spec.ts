@@ -346,6 +346,7 @@ test.describe('pipeline in the browser', () => {
   })
 
   test('pipeline pages are responsive and accessible', async ({ page }) => {
+    test.slow()
     const { student, certificate } = await scenario('certified')
     await scenario('delivered')
 

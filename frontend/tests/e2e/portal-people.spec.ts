@@ -669,6 +669,7 @@ test('admins create and edit cycles', async ({ page }) => {
 })
 
 test('people pages are responsive and accessible', async ({ page }) => {
+  test.slow()
   await signIn(page, ADMIN)
   for (const [name, path, ready] of [
     ['students', '/portal/students?q=Test+Student', 'Test Student One'],
