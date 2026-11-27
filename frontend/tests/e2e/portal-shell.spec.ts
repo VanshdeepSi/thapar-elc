@@ -12,11 +12,14 @@ import {
   signIn,
 } from './portal-helpers'
 
-test('the development server refuses Worker credential files', async ({ request }) => {
-  const backend = fileURLToPath(new URL('../../../backend/', import.meta.url))
-  const folder = await mkdtemp(join(backend, '.credential-test-'))
+test('the development server serves frontend files and denies backend files and credentials', async ({
+  request,
+}) => {
+  const frontend = fileURLToPath(new URL('../../', import.meta.url))
+  const folder = await mkdtemp(join(frontend, '.credential-test-'))
   try {
-    // A readable sibling proves these files are blocked by the deny rule, not the root allow list.
+    const workerSource = fileURLToPath(new URL('../../../backend/src/http.ts', import.meta.url))
+    expect((await request.get(`/@fs${workerSource}`)).status()).toBe(403)
     const publicFile = join(folder, 'public.txt')
     await writeFile(publicFile, 'Public fixture')
     expect((await request.get(`/@fs${publicFile}`)).status()).toBe(200)
