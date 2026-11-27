@@ -4151,7 +4151,7 @@ main[tabindex='-1']:focus {
 
 .team-masthead-title h1 {
   margin: 0;
-  font-size: clamp(32px, 4vw, 52px);
+  font-size: clamp(28px, 3.4vw, 44px);
 }
 
 .team-masthead-logo {

@@ -5,22 +5,136 @@ const teamBatches = [
   {
     year: '2028',
     members: [
-      { id: 'member-01', name: 'Ojasvi Jain', initials: 'OJ' },
-      { id: 'member-02', name: 'Abhinav Kumar Singh', initials: 'AK' },
+      {
+        id: 'member-01',
+        name: 'Ojasvi Jain',
+        photo: '/images/team/ojasvi-jain.jpg',
+        linkedin: 'https://www.linkedin.com/in/ojasvi-jain-5950182a0/',
+      },
+      {
+        id: 'member-02',
+        name: 'Abhinav Kumar Singh',
+        photo: '/images/team/abhinav-kumar-singh.jpg',
+        linkedin: 'https://www.linkedin.com/in/bigboyaks/',
+      },
     ],
   },
   {
     year: '2029',
     members: [
-      { id: 'member-03', name: 'Athrv', initials: 'A' },
-      { id: 'member-04', name: 'Maatrik Aggarwal', initials: 'MA' },
-      { id: 'member-05', name: 'Sanwra', initials: 'S' },
-      { id: 'member-06', name: 'Shaurya Kochhar', initials: 'SK' },
-      { id: 'member-07', name: 'Trishitaa Sharma', initials: 'TS' },
-      { id: 'member-08', name: 'Vanshdeep Singh', initials: 'VS' },
+      {
+        id: 'member-03',
+        name: 'Athrv Aggarwal',
+        photo: '/images/team/athrv.jpg',
+        linkedin: 'https://www.linkedin.com/in/athrv-aggarwal',
+      },
+      {
+        id: 'member-04',
+        name: 'Maatrik Aggarwal',
+        photo: '/images/team/maatrik-aggarwal.jpg',
+        linkedin: 'https://www.linkedin.com/in/maatrik-agrawal/',
+      },
+      {
+        id: 'member-05',
+        name: 'Sanwra Watts',
+        photo: '/images/team/sanwra-watts.jpg',
+        linkedin: 'https://www.linkedin.com/in/sanwra-watts-9914b837a/',
+      },
+      {
+        id: 'member-06',
+        name: 'Shaurya Kochhar',
+        photo: '/images/team/shaurya-kochhar.jpg',
+        linkedin: 'https://www.linkedin.com/in/shaurya-kochhar/',
+      },
+      {
+        id: 'member-07',
+        name: 'Trishitaa Sharma',
+        photo: '/images/team/trishitaa-sharma.jpg',
+        linkedin: 'https://www.linkedin.com/in/trishitaa-sharma-5620063b8/',
+      },
+      {
+        id: 'member-08',
+        name: 'Vanshdeep Singh',
+        photo: '/images/team/vanshdeep-singh.jpg',
+        linkedin: 'https://www.linkedin.com/in/vanshdeepsi/',
+      },
     ],
   },
 ]
+
+function TeamMemberCard({
+  member,
+  year,
+}: {
+  member: (typeof teamBatches)[number]['members'][number]
+  year: string
+}) {
+  const handleMouseMove = (event: React.MouseEvent<HTMLElement>) => {
+    const card = event.currentTarget
+    const rect = card.getBoundingClientRect()
+
+    const x = (event.clientX - rect.left) / rect.width
+    const y = (event.clientY - rect.top) / rect.height
+
+    const rotateY = (x - 0.5) * 12
+    const rotateX = (0.5 - y) * 12
+
+    card.style.setProperty('--tilt-x', `${rotateX}deg`)
+    card.style.setProperty('--tilt-y', `${rotateY}deg`)
+  }
+
+  const handleMouseLeave = (event: React.MouseEvent<HTMLElement>) => {
+    event.currentTarget.style.setProperty('--tilt-x', '0deg')
+    event.currentTarget.style.setProperty('--tilt-y', '0deg')
+  }
+
+  return (
+    <article
+      className="team-member-card"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+    >
+      <div className="team-member-photo">
+        <img
+          src={member.photo}
+          alt={member.name}
+          onError={(event) => {
+            event.currentTarget.style.display = 'none'
+          }}
+        />
+        <span className="team-photo-placeholder" aria-hidden="true">
+          {member.name
+            .split(' ')
+            .map((part) => part[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase()}
+        </span>
+      </div>
+
+      <div className="team-member-info">
+        <h3>{member.name}</h3>
+        <p className="team-member-role">TEAM MEMBER · BATCH {year}</p>
+
+        <a
+          className="team-member-linkedin"
+          href={member.linkedin}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={`${member.name}'s LinkedIn profile`}
+        >
+          <span className="team-linkedin-mark" aria-hidden="true">
+            in
+          </span>
+          LinkedIn Profile
+          <span className="team-linkedin-arrow" aria-hidden="true">
+            ↗
+          </span>
+        </a>
+      </div>
+    </article>
+  )
+}
 
 export default function TeamPage() {
   return (
@@ -31,51 +145,14 @@ export default function TeamPage() {
     >
       <div className="team-directory">
         {teamBatches.map((batch) => (
-          <section className="team-batch" key={batch.year} aria-labelledby={`batch-${batch.year}`}>
-            <div className="team-batch-heading">
-              <span className="team-batch-kicker">Batch of</span>
-              <h2 id={`batch-${batch.year}`} className="team-batch-year">
-                {batch.year.split('').map((digit, index) => (
-                  <span key={index} className={digit === '8' ? 'team-year-eight' : ''}>
-                    {digit}
-                  </span>
-                ))}
-              </h2>
-            </div>
-
+          <section
+            className={`team-batch team-batch-${batch.year}`}
+            key={batch.year}
+            aria-label={`Batch ${batch.year}`}
+          >
             <div className={`team-card-grid team-card-grid-${batch.year}`}>
               {batch.members.map((member) => (
-                <article className="team-member-card" key={member.id}>
-                  <div className="team-card-topbar">
-                    <span className="team-card-mark" aria-hidden="true">
-                      E
-                    </span>
-                    <span>Experiential Learning Centre</span>
-                    <span className="team-card-topbar-mark" aria-hidden="true" />
-                  </div>
-
-                  <div className="team-card-content">
-                    <div
-                      className="team-member-avatar"
-                      aria-label={`Placeholder for ${member.name}`}
-                    >
-                      {member.initials}
-                    </div>
-                    <div className="team-member-details">
-                      <span className="team-detail-label">Name</span>
-                      <h3>{member.name}</h3>
-                      <span className="team-detail-label team-batch-label">Batch</span>
-                      <p>{batch.year}</p>
-                    </div>
-                  </div>
-
-                  <div className="team-card-social" aria-label="LinkedIn profile to be added later">
-                    <span className="team-linkedin-mark" aria-hidden="true">
-                      in
-                    </span>
-                    <span>LinkedIn profile</span>
-                  </div>
-                </article>
+                <TeamMemberCard key={member.id} member={member} year={batch.year} />
               ))}
             </div>
           </section>
