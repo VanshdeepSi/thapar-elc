@@ -10,7 +10,7 @@ The system consists of a single repository organized into clear workspaces:
 
 ```
 elc/
-├── frontend/             # Single-Page Application (React 19, TypeScript, React Router 7, Vite 7)
+├── frontend/             # Single-Page Application (React 19, TypeScript, React Router 7, Vite 8)
 │   ├── src/              # Application pages, components, hooks, shared styles
 │   ├── public/           # Static assets, fonts, icons, _redirects, _headers
 │   └── tests/e2e/        # Playwright end-to-end integration test suites
