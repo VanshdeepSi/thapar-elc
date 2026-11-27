@@ -248,14 +248,16 @@ test('working in a form keeps the session alive', async ({ page }) => {
   const professor = await freshProfessor()
   await page.clock.install()
   await signIn(page, professor.email)
-  await page.goto('/portal/openings/new')
+  // Let the page's own first requests finish: any real request also counts as activity.
+  await page.goto('/portal/openings/new', { waitUntil: 'networkidle' })
+  await expect(page.getByLabel(/^Description/)).toBeVisible()
   const checks: string[] = []
   page.on('request', (request) => {
     if (new URL(request.url()).pathname === '/api/auth/me') checks.push(request.url())
   })
   const description = page.getByLabel(/^Description/)
-  // Five minutes of typing with no other request: the page checks in before the idle limit.
-  for (let minute = 0; minute < 5; minute += 1) {
+  // Six minutes of typing with no other request: the page checks in before the idle limit.
+  for (let minute = 0; minute < 6; minute += 1) {
     await page.clock.fastForward(60_000)
     await description.pressSequentially('x')
   }
