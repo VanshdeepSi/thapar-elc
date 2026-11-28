@@ -13,7 +13,7 @@ import { routes as peopleRoutes } from './routes/portal/people.js'
 import { routes as pipelineRoutes } from './routes/portal/pipeline.js'
 import { routes as programmeRoutes } from './routes/portal/programme.js'
 import { routes as supportRoutes } from './routes/portal/support.js'
-import { currentUser } from './session.js'
+import { adminEmails, currentUser } from './session.js'
 import { renderSwaggerUi } from './swagger-ui.js'
 import type { Env, SessionUser } from './types.js'
 
@@ -22,9 +22,18 @@ const routes: Route[] = [
   route('POST', '/api/auth/google', null, auth.googleLogin),
   route('POST', '/api/auth/dev-login', null, auth.devLogin),
   route('POST', '/api/auth/logout', null, auth.logout),
-  route('GET', '/api/auth/me', null, async (ctx) => ({
-    user: await currentUser(ctx.db, ctx.request),
-  })),
+  route('GET', '/api/auth/me', null, async (ctx) => {
+    const user = await currentUser(ctx.db, ctx.request)
+    return {
+      user: user
+        ? {
+            ...user,
+            canSwitchRole: adminEmails(ctx.env).includes(user.email.toLowerCase()),
+          }
+        : null,
+    }
+  }),
+  route('POST', '/api/auth/switch-role', null, auth.switchRole),
 
   route('GET', '/api/projects', null, publicProjects),
   route('GET', '/api/verify/:number', null, verifyCertificate),

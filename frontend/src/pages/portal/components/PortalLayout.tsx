@@ -6,7 +6,7 @@ import PageBoundary, { PageLoading } from '../../../components/layout/PageBounda
 import useApi from '../../../hooks/useApi'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 import { useSession } from '../../../hooks/useSession'
-import type { UserRole } from '../../../utils/api'
+import { api, type SessionUser, type UserRole } from '../../../utils/api'
 import { Dialog, formatDate } from './PortalShell'
 import { PortalPageContext } from './PortalContext'
 import { inDays, nextDeadline } from './cycle'
@@ -317,13 +317,15 @@ function CommandPalette({
  * a floating dock of sections, that section's pages, account controls and workspace data.
  */
 export default function PortalLayout() {
-  const { status, user, signedOut, signOut } = useSession()
+  const { status, user, signedOut, signOut, setUser } = useSession()
   const { pathname } = useLocation()
+  const navigate = useNavigate()
   const reduced = useReducedMotion()
   const [leaving, setLeaving] = useState(false)
   const [logoutFailed, setLogoutFailed] = useState(false)
   const [palette, setPalette] = useState(false)
   const [collapsed, setCollapsed] = useState(readCollapsed)
+  const [switchingRole, setSwitchingRole] = useState(false)
   // Under 1101px the sidebar is always the icon rail; the collapse control only acts above it.
   const narrow = useMediaQuery('(max-width: 1100px)')
   const main = useRef<HTMLDivElement>(null)
@@ -337,6 +339,23 @@ export default function PortalLayout() {
       }
       return !value
     })
+  }
+
+  async function handleSwitchRole(targetRole: UserRole) {
+    if (!user || user.role === targetRole || switchingRole) return
+    setSwitchingRole(true)
+    try {
+      const res = await api<{ user: SessionUser }>('/api/auth/switch-role', {
+        method: 'POST',
+        body: JSON.stringify({ role: targetRole }),
+      })
+      setUser(res.user)
+      navigate('/portal/dashboard')
+    } catch {
+      // Ignore network failures gracefully
+    } finally {
+      setSwitchingRole(false)
+    }
   }
 
   const sections = useMemo(
@@ -621,6 +640,25 @@ export default function PortalLayout() {
                     </div>
                   </dl>
                 </section>
+              )}
+              {user.canSwitchRole && (
+                <div className="portal-side-role-switch">
+                  <p className="portal-side-role-kicker font-mono">Workspace Role</p>
+                  <div className="portal-side-role-chips" role="group" aria-label="Simulate role">
+                    {(['student', 'faculty', 'admin'] as const).map((r) => (
+                      <button
+                        key={r}
+                        type="button"
+                        className={`portal-role-chip ${user.role === r ? 'is-active' : ''}`}
+                        disabled={switchingRole || user.role === r}
+                        onClick={() => void handleSwitchRole(r)}
+                        title={`Switch to ${ROLE_LABEL[r]} workspace`}
+                      >
+                        {collapsed ? r[0].toUpperCase() : ROLE_LABEL[r]}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               )}
               <div className="portal-side-account">
                 <span className="portal-avatar" aria-hidden="true">

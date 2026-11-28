@@ -1,5 +1,12 @@
-import { HttpError, audit, readBody, text, thaparEmail, type Context } from '../http.js'
-import { endSession, signInUser, startSession, verifyGoogleIdToken } from '../session.js'
+import { HttpError, audit, oneOf, readBody, text, thaparEmail, type Context } from '../http.js'
+import {
+  adminEmails,
+  currentUser,
+  endSession,
+  signInUser,
+  startSession,
+  verifyGoogleIdToken,
+} from '../session.js'
 
 async function devLoginEnabled({ env, url, db }: Context): Promise<boolean> {
   return (
@@ -61,4 +68,29 @@ export async function logout(ctx: Context): Promise<Response> {
     JSON.stringify({ success: true, data: { user: null }, timestamp: new Date().toISOString() }),
     { status: 200, headers: { 'Content-Type': 'application/json', 'Set-Cookie': setCookie } },
   )
+}
+
+export async function switchRole(ctx: Context) {
+  const user = await currentUser(ctx.db, ctx.request)
+  if (!user) throw new HttpError(401, 'Sign in first.')
+  if (!adminEmails(ctx.env).includes(user.email.toLowerCase())) {
+    throw new HttpError(403, 'Only configured administrators can switch roles.')
+  }
+  const body = await readBody(ctx.request)
+  const role = oneOf(body, 'role', 'Role', ['admin', 'faculty', 'student'] as const)
+  await ctx.db.query('UPDATE users SET role = $1, updated_at = now() WHERE id = $2', [
+    role,
+    user.id,
+  ])
+  await audit({ ...ctx, user }, 'auth.switch_role', 'user', user.id, {
+    from: user.role,
+    to: role,
+  })
+  return {
+    user: {
+      ...user,
+      role,
+      canSwitchRole: true,
+    },
+  }
 }

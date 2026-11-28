@@ -34,6 +34,7 @@ export interface SessionUser {
   name: string
   role: UserRole
   department: string | null
+  canSwitchRole?: boolean
 }
 
 export type ProjectStatus = 'draft' | 'submitted' | 'changes_requested' | 'approved' | 'rejected'

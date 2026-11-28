@@ -64,6 +64,13 @@ const operations: Operation[] = [
     access: 'public',
     summary: 'End the session and clear the cookie',
   },
+  {
+    method: 'post',
+    path: '/api/auth/switch-role',
+    tag: 'Authentication',
+    access: 'admin',
+    summary: 'Switch active workspace role (admin, faculty, or student)',
+  },
 
   {
     method: 'get',
