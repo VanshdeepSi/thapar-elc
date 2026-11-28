@@ -139,7 +139,7 @@ Metadata is client-rendered; server rendering or prerendering would be needed fo
 
 ## Content and assets
 
-Logo artwork, focus domains and leadership details come from the [public ELC portal](https://elc-portal.pages.dev/). History, academic integration, facilities, the design process and project descriptions come from the supplied ELCWebsite.docx. Project photographs and student posters are extracted directly from that document, not generated or replaced with stock imagery. Student-team, faculty-mentored and faculty-led work are labelled separately; inclusion means documented in the supplied brief, not independently certified. Mentor credits are shown only when provided by the source. The activity catalogue uses the same brief and includes Computer Science, Chemical Engineering, Electronics & Communication and Electronics & Instrumentation. Two records placed ambiguously between department headings are omitted rather than assigned an unverified department. Centre photographs are the Thapar images used on that page (`p3.jpg`, `p7.jpg`, `p9.jpg`, `p2.jpg`, `p4.jpg`, `p6.jpg`), downloaded from `https://www.thapar.edu/upload/images/`. The original photograph content was inspected before writing descriptive alternative text; the older portal’s image captions are not reused because some do not match the photographed subject. Unverified numerical claims are omitted.
+Logo artwork, focus domains and leadership details come from the [public ELC portal](https://elc.mlsctiet.com/). History, academic integration, facilities, the design process and project descriptions come from the supplied ELCWebsite.docx. Project photographs and student posters are extracted directly from that document, not generated or replaced with stock imagery. Student-team, faculty-mentored and faculty-led work are labelled separately; inclusion means documented in the supplied brief, not independently certified. Mentor credits are shown only when provided by the source. The activity catalogue uses the same brief and includes Computer Science, Chemical Engineering, Electronics & Communication and Electronics & Instrumentation. Two records placed ambiguously between department headings are omitted rather than assigned an unverified department. Centre photographs are the Thapar images used on that page (`p3.jpg`, `p7.jpg`, `p9.jpg`, `p2.jpg`, `p4.jpg`, `p6.jpg`), downloaded from `https://www.thapar.edu/upload/images/`. The original photograph content was inspected before writing descriptive alternative text; the older portal’s image captions are not reused because some do not match the photographed subject. Unverified numerical claims are omitted.
 
 Project artwork provenance, including retained projects hidden from the homepage, using paths within the supplied DOCX archive:
 
@@ -162,7 +162,7 @@ Playwright covers sign-in restrictions, the portal shell for each role, and ever
 
 ## Hosting
 
-[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Cloudflare Pages](https://elc-portal.pages.dev) · [Custom domain](https://elc.mlsctiet.com)
+[GitHub repository](https://github.com/MicrosoftStudentChapter/elc) · [Custom domain](https://elc.mlsctiet.com)
 
 ### Cloudflare Pages
 

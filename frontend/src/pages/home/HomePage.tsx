@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { Link } from 'react-router'
 import EngineeringHero from './components/EngineeringHero'
 import PhotoGallery from './components/PhotoGallery'
 import LearningSection from './components/LearningSection'
@@ -6,7 +7,7 @@ import ProjectShowcase from './components/ProjectShowcase'
 import FacultyProfiles from './components/FacultyProfiles'
 import FacultyProfileDialog from './components/FacultyProfileDialog'
 import Reveal from '../../components/ui/Reveal'
-import { centreFacts, portalUrl } from '../../data/content'
+import { centreFacts } from '../../data/content'
 import { faculty } from '../../data/faculty'
 
 export default function HomePage() {
@@ -108,9 +109,9 @@ export default function HomePage() {
             </div>
             <h2 className="font-display">Verify &amp; Visit</h2>
             <p className="side-note font-body">
-              <a href={`${portalUrl}/verify`} className="action-card-arrow font-mono">
-                Verify credential ledger ↗
-              </a>
+              <Link to="/verify" className="action-card-arrow font-mono">
+                Verify credential ledger →
+              </Link>
             </p>
           </div>
 

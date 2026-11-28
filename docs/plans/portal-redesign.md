@@ -6,7 +6,7 @@ were built in parallel; it is not a standing rule.
 The first portal build rendered inside the public site and explained itself in prose. The owner
 rejected that. The signed-in portal is now its own application with its own dock, and it shows
 data only. The working model follows the centre's existing demo portal
-(`https://elc-portal.pages.dev/dashboard`); its tabs, data fields and flow were captured to
+(`https://elc.mlsctiet.com/portal`); its tabs, data fields and flow were captured to
 `/tmp/elcref/<Admin|Sharad|Abhinav>/*.txt` (admin, faculty, student) with screenshots beside them.
 Use those dumps for **what data and actions exist**. Do not reproduce their layout, wording,
 component shapes or visual style: design every screen from the kit described here.

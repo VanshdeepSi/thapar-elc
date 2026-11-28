@@ -33,7 +33,7 @@ On small screens, side-by-side sections stack, project stories become a single c
 ## Content sources and limits
 
 - **Supplied `ELCWebsite.docx`**: January 2018 establishment; semesters 1–5; three activity spaces, 60 workbenches, capacity 240, three makerspaces; activity records; faculty directory; six project descriptions, milestones, images and posters. The brief was structured in `frontend/src/data/content.ts` and `frontend/src/data/` during the earlier implementation. The document itself is not published.
-- **[Public ELC portal](https://elc-portal.pages.dev/)**: leadership expertise and email addresses, learning domains and gallery references. This is an existing public portal, not independent institutional certification. The page and its JavaScript were retrieved for the content review on 9 November 2026.
+- **[Public ELC portal](https://elc.mlsctiet.com/)**: leadership expertise and email addresses, learning domains and gallery references. This is an existing public portal, not independent institutional certification. The page and its JavaScript were retrieved for the content review on 9 November 2026.
 - **[Thapar image host](https://www.thapar.edu/upload/images/)**: the local ELC gallery photographs. Image identities and sources are retained in `frontend/src/data/content.ts`; project and faculty images come from the brief.
 - **[User-supplied visual reference](https://thapar-elc.vercel.app/)**: design direction for the engineering hero, not authority for additional rankings, awards or facilities claims.
 

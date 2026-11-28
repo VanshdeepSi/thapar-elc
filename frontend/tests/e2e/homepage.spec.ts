@@ -35,7 +35,7 @@ test('navigation leads to the introduction and existing portal destinations', as
   ).toHaveAttribute('href', '/signin')
   await expect(page.getByRole('link', { name: 'Verify credential ledger' })).toHaveAttribute(
     'href',
-    'https://elc-portal.pages.dev/verify',
+    '/verify',
   )
   await expect(page.getByRole('link', { name: 'Explore all activities' })).toHaveAttribute(
     'href',

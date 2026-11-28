@@ -1,6 +1,6 @@
-// Logo, domains, leadership expertise and gallery photographs: https://elc-portal.pages.dev/.
+// Logo, domains, leadership expertise and gallery photographs: https://elc.mlsctiet.com/.
 // History, academic integration, facilities, project details and faculty portraits: supplied ELCWebsite.docx.
-export const portalUrl = 'https://elc-portal.pages.dev'
+export const portalUrl = 'https://elc.mlsctiet.com'
 
 // Source: ELCWebsite.docx, Centre and Facilities. These are documented figures, not live counters.
 // Source: ELCWebsite.docx, Centre and Facilities. These are documented figures, not live counters.
