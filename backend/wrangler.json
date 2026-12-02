@@ -42,7 +42,7 @@
     "TURSO_DATABASE_URL": "libsql://elc-celestial-sagittarius-tmzvwf.aws-ap-south-1.turso.io",
     "PORTAL_ORIGIN": "https://elc.mlsctiet.com",
     "GOOGLE_CLIENT_ID": "678000986643-5kvquru76pkrr7vvi0061iovjtm9h121.apps.googleusercontent.com",
-    "ADMIN_EMAILS": "asingh3_be24@thapar.edu,aaggarwal9_be25@thapar.edu,rkduvedi@thapar.edu,sharad.saxena@thapar.edu"
+    "ADMIN_EMAILS": "asingh3_be24@thapar.edu,ojain_be24@thapar.edu,aaggarwal9_be25@thapar.edu,rkduvedi@thapar.edu,sharad.saxena@thapar.edu"
   },
   "env": {
     "dev": {
@@ -52,7 +52,7 @@
         "TURSO_DATABASE_URL": "",
         "PORTAL_ORIGIN": "http://localhost:5173",
         "GOOGLE_CLIENT_ID": "678000986643-5kvquru76pkrr7vvi0061iovjtm9h121.apps.googleusercontent.com",
-        "ADMIN_EMAILS": "asingh3_be24@thapar.edu,aaggarwal9_be25@thapar.edu,rkduvedi@thapar.edu,sharad.saxena@thapar.edu",
+        "ADMIN_EMAILS": "asingh3_be24@thapar.edu,ojain_be24@thapar.edu,aaggarwal9_be25@thapar.edu,rkduvedi@thapar.edu,sharad.saxena@thapar.edu",
         "DEV_LOGIN": "true",
         "DATABASE_URL": "postgres://elc:elc@127.0.0.1:54329/elc"
       }
