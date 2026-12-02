@@ -347,7 +347,7 @@ export default function PortalLayout() {
     try {
       const res = await api<{ user: SessionUser }>('/api/auth/switch-role', {
         method: 'POST',
-        body: JSON.stringify({ role: targetRole }),
+        body: { role: targetRole },
       })
       setUser(res.user)
       navigate('/portal/dashboard')
