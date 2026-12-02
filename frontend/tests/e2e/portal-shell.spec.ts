@@ -70,7 +70,7 @@ test('sign-in is limited to Thapar accounts and protects portal routes', async (
 test('an untrusted next parameter cannot redirect away from the portal', async ({ page }) => {
   await signIn(page, FACULTY)
   await page.goto('/signin?next=//evil.example/portal')
-  await expect(page).toHaveURL(/\/portal\/dashboard$/)
+  await expect(page).toHaveURL(/\/portal\/openings$/)
 })
 
 test('the portal is its own application with a dock for each role', async ({ page }) => {
@@ -111,10 +111,11 @@ test('the portal is its own application with a dock for each role', async ({ pag
   await page.goBack()
   await expect(page).toHaveURL(/\/portal\/certificates$/)
 
-  // Faculty have no admin pages; students have no staff pages.
+  // Faculty only see Openings (to add openings and view drafts/all); students have no staff pages.
   await page.context().clearCookies()
   await signIn(page, FACULTY)
   await page.goto('/portal/openings')
+  await expect(dock.getByRole('link')).toHaveText(['Openings'])
   await expect(
     page.getByRole('navigation', { name: 'Openings pages' }).getByRole('link'),
   ).toHaveText(['Openings', 'New opening'])

@@ -515,8 +515,8 @@ export default function OpeningsPage() {
           parameter="view"
           active={view}
           tabs={[
-            { id: 'all', label: 'Approved' },
-            { id: 'mine', label: 'Mine' },
+            { id: 'all', label: user.role === 'faculty' ? 'All' : 'Approved' },
+            { id: 'mine', label: user.role === 'faculty' ? 'My drafts' : 'Mine' },
             ...(user.role === 'admin' ? [{ id: 'registry' as const, label: 'All openings' }] : []),
           ]}
         />

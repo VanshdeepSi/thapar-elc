@@ -86,7 +86,15 @@ export default function App() {
           </Suspense>
         }
       >
-        <Route index element={<Navigate to="/portal/dashboard" replace />} />
+        <Route
+          index
+          element={
+            <Navigate
+              to={user?.role === 'faculty' ? '/portal/openings' : '/portal/dashboard'}
+              replace
+            />
+          }
+        />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="openings" element={<OpeningsPage />} />
         <Route path="openings/review" element={<OpeningsReview />} />
@@ -106,7 +114,15 @@ export default function App() {
         <Route path="facilities" element={<FacilitiesPage />} />
         <Route path="community" element={<CommunityPage />} />
         <Route path="certificates" element={<CertificatesPage />} />
-        <Route path="*" element={<Navigate to="/portal/dashboard" replace />} />
+        <Route
+          path="*"
+          element={
+            <Navigate
+              to={user?.role === 'faculty' ? '/portal/openings' : '/portal/dashboard'}
+              replace
+            />
+          }
+        />
       </Route>
     </Routes>
   )

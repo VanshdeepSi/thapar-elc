@@ -20,6 +20,7 @@ interface Page {
 }
 
 const ALL = ['student', 'faculty', 'admin'] as const
+const STUDENT_ADMIN = ['student', 'admin'] as const
 const STAFF = ['faculty', 'admin'] as const
 const ADMIN = ['admin'] as const
 
@@ -36,7 +37,7 @@ export const SECTIONS: { label: string; icon: ReactNode; pages: Page[] }[] = [
   {
     label: 'Dashboard',
     icon: icon(<path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z" />),
-    pages: [{ to: '/portal/dashboard', label: 'Dashboard', roles: ALL }],
+    pages: [{ to: '/portal/dashboard', label: 'Dashboard', roles: STUDENT_ADMIN }],
   },
   {
     label: 'Openings',
@@ -55,8 +56,8 @@ export const SECTIONS: { label: string; icon: ReactNode; pages: Page[] }[] = [
       <path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM2.5 20a6.5 6.5 0 0 1 13 0M16.5 4.4a3.5 3.5 0 0 1 0 6.4M18 14.2a6.5 6.5 0 0 1 3.5 5.8" />,
     ),
     pages: [
-      { to: '/portal/students', label: 'Students', roles: STAFF },
-      { to: '/portal/faculty', label: 'Faculty', roles: ALL },
+      { to: '/portal/students', label: 'Students', roles: ADMIN },
+      { to: '/portal/faculty', label: 'Faculty', roles: STUDENT_ADMIN },
       { to: '/portal/profile', label: 'My profile', roles: ['student'] },
     ],
   },
@@ -64,8 +65,8 @@ export const SECTIONS: { label: string; icon: ReactNode; pages: Page[] }[] = [
     label: 'Programme',
     icon: icon(<path d="M4 6h16v14H4zM4 10h16M8.5 3.5v4M15.5 3.5v4M8 14h3M8 17h6" />),
     pages: [
-      { to: '/portal/teams', label: 'Teams', roles: ALL },
-      { to: '/portal/events', label: 'Events', roles: ALL },
+      { to: '/portal/teams', label: 'Teams', roles: STUDENT_ADMIN },
+      { to: '/portal/events', label: 'Events', roles: STUDENT_ADMIN },
     ],
   },
   {
@@ -74,9 +75,9 @@ export const SECTIONS: { label: string; icon: ReactNode; pages: Page[] }[] = [
       <path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7ZM5.7 5.7l3.8 3.8M14.5 14.5l3.8 3.8M18.3 5.7l-3.8 3.8M9.5 14.5l-3.8 3.8" />,
     ),
     pages: [
-      { to: '/portal/doubts', label: 'Doubt desk', roles: ALL },
-      { to: '/portal/facilities', label: 'Facilities', roles: ALL },
-      { to: '/portal/community', label: 'Community', roles: ALL },
+      { to: '/portal/doubts', label: 'Doubt desk', roles: STUDENT_ADMIN },
+      { to: '/portal/facilities', label: 'Facilities', roles: STUDENT_ADMIN },
+      { to: '/portal/community', label: 'Community', roles: STUDENT_ADMIN },
     ],
   },
   {
@@ -85,7 +86,7 @@ export const SECTIONS: { label: string; icon: ReactNode; pages: Page[] }[] = [
       <path d="M12 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11ZM8.6 13.4 7.5 21l4.5-2.5 4.5 2.5-1.1-7.6" />,
     ),
     pages: [
-      { to: '/portal/certificates', label: 'Certificates', roles: ALL },
+      { to: '/portal/certificates', label: 'Certificates', roles: STUDENT_ADMIN },
       { to: '/portal/cycles', label: 'Cycles', roles: ADMIN },
       { to: '/portal/audit', label: 'Audit log', roles: ADMIN },
     ],
@@ -350,7 +351,7 @@ export default function PortalLayout() {
         body: { role: targetRole },
       })
       setUser(res.user)
-      navigate('/portal/dashboard')
+      navigate(targetRole === 'faculty' ? '/portal/openings' : '/portal/dashboard')
     } catch {
       // Ignore network failures gracefully
     } finally {
@@ -403,12 +404,14 @@ export default function PortalLayout() {
                 section: 'Openings',
                 action: true,
               },
-              ...['Pipeline', 'Attendance', 'Schedule', 'Cohort'].map((label) => ({
-                to: '/portal/dashboard?tab=' + label.toLowerCase(),
-                label,
-                section: 'Dashboard',
-                action: false,
-              })),
+              ...(user?.role === 'admin'
+                ? ['Pipeline', 'Attendance', 'Schedule', 'Cohort'].map((label) => ({
+                    to: '/portal/dashboard?tab=' + label.toLowerCase(),
+                    label,
+                    section: 'Dashboard',
+                    action: false,
+                  }))
+                : []),
             ]
           : []),
       ].sort((a, b) => Number(b.action) - Number(a.action)),
@@ -543,7 +546,10 @@ export default function PortalLayout() {
           <header className="portal-side">
             <div className="portal-side-inner">
               <div className="portal-side-top">
-                <Link className="portal-side-brand" to="/portal/dashboard">
+                <Link
+                  className="portal-side-brand"
+                  to={user.role === 'faculty' ? '/portal/openings' : '/portal/dashboard'}
+                >
                   <span className="portal-side-logo">
                     <img src="/images/elc-header-mark.png" alt="ELC" width="46" height="18" />
                   </span>
