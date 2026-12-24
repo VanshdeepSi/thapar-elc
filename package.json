@@ -30,7 +30,7 @@
     "db:reset:local": "node database/setup.mjs --reset --seed"
   },
   "devDependencies": {
-    "prettier": "^3.10.1",
-    "vite": "^8.3.8"
+    "prettier": "^3.10.3",
+    "vite": "^8.4.5"
   }
 }
