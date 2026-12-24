@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { Link } from 'react-router-dom'
 import EngineeringHero from './components/EngineeringHero'
 import PhotoGallery from './components/PhotoGallery'
 import LearningSection from './components/LearningSection'
@@ -7,8 +7,31 @@ import ProjectShowcase from './components/ProjectShowcase'
 import FacultyProfiles from './components/FacultyProfiles'
 import FacultyProfileDialog from './components/FacultyProfileDialog'
 import Reveal from '../../components/ui/Reveal'
-import { centreFacts } from '../../data/content'
 import { faculty } from '../../data/faculty'
+import './home-editorial.css'
+
+const impactFacts = [
+  {
+    value: '2018',
+    label: 'Founded in Patiala',
+    detail: 'Open undergraduate studio at TIET.',
+  },
+  {
+    value: '60',
+    label: 'Networked workbenches',
+    detail: 'Power and internet at every station.',
+  },
+  {
+    value: '240',
+    label: 'Concurrent builders',
+    detail: 'Four-student teams across three studios.',
+  },
+  {
+    value: 'Sem 1–5',
+    label: 'Required curriculum',
+    detail: 'Hands-on building from the first term.',
+  },
+]
 
 export default function HomePage() {
   const [selectedFaculty, setSelectedFaculty] = useState<string | null>(null)
@@ -25,131 +48,141 @@ export default function HomePage() {
       <EngineeringHero />
 
       <article className="reading-page" aria-labelledby="about-title" tabIndex={-1}>
-        {/* B0: QUICK STATS */}
-        <Reveal className="centre-facts">
-          <div className="facts-introduction">
-            <h2>ELC at a glance</h2>
-            <p>Learning spaces and academic reach.</p>
-          </div>
-          <dl className="facts-grid">
-            {centreFacts.map((fact) => (
-              <div className="centre-fact" key={fact.label}>
-                <dt>{fact.label}</dt>
-                <dd className="fact-value">{fact.value}</dd>
-                <dd className="fact-detail">{fact.detail}</dd>
-              </div>
-            ))}
-          </dl>
-        </Reveal>
-
-        {/* B1: CONCISE OVERVIEW + GALLERY */}
-        <Reveal id="about" className="overview layout-row">
-          <div className="reading-label">
-            <h2 id="about-title">About the centre</h2>
-            <p className="side-note">
-              Experiential Learning Centre
-              <br />
-              TIET, Patiala
-            </p>
-          </div>
-          <div className="introduction">
-            <p className="lead-copy">
-              The Experiential Learning Centre connects engineering theory with the experience of
-              designing, building and testing something real.
-            </p>
-            <p>
-              From Semester 1 to 5 and summer internships, students tackle open-ended industrial and
-              societal problems in small teams, supported by faculty research and hands-on practice.
-            </p>
-          </div>
-        </Reveal>
-
-        <svg
-          width="0"
-          height="0"
-          style={{ position: 'absolute', pointerEvents: 'none' }}
-          aria-hidden="true"
-        >
-          <defs>
-            <filter id="elc-optical-crisp">
-              <feConvolveMatrix
-                order="3"
-                kernelMatrix="0 -0.18 0 -0.18 1.72 -0.18 0 -0.18 0"
-                preserveAlpha="true"
-              />
-            </filter>
-          </defs>
-        </svg>
-
-        <Reveal>
-          <PhotoGallery />
-        </Reveal>
-
-        {/* B2: LEARNING AT ELC */}
-        <Reveal className="learning-layout-wrapper">
-          <LearningSection />
-        </Reveal>
-
-        {/* B3: PROJECTS (CIRCULAR WHEEL) */}
-        <Reveal id="projects" className="projects-layout-wrapper">
-          <ProjectShowcase onFacultySelect={selectFaculty} />
-        </Reveal>
-
-        {/* B4: LEADERSHIP (2 Leaders) */}
-        <Reveal className="leadership-layout-wrapper">
-          <FacultyProfiles onSelect={selectFaculty} />
-        </Reveal>
-
-        {/* B5: COMPACT PORTAL VERIFY & COLOPHON */}
-        <Reveal className="portal-closing-band layout-row">
-          <div className="reading-label">
-            <div className="centre-kicker font-mono">
-              <span aria-hidden="true" />
-              PORTAL &amp; CAMPUS
+        {/* BAND 1: DEEP NAVY IMPACT STRIP */}
+        <section className="home-band home-band--navy" aria-labelledby="glance-heading">
+          <Reveal className="home-band-inner home-band-inner--tight">
+            <div className="home-impact-header">
+              <h2 id="glance-heading">ELC at a glance</h2>
+              <p>Learning spaces &amp; academic reach</p>
             </div>
-            <h2 className="font-display">Verify &amp; Visit</h2>
-            <p className="side-note font-body">
-              <Link to="/verify" className="action-card-arrow font-mono">
-                Verify credential ledger →
+            <dl className="home-impact-grid">
+              {impactFacts.map((fact) => (
+                <div className="home-impact-item" key={fact.label}>
+                  <dt>{fact.label}</dt>
+                  <dd className="home-impact-value">{fact.value}</dd>
+                  <dd className="home-impact-detail">{fact.detail}</dd>
+                </div>
+              ))}
+            </dl>
+          </Reveal>
+        </section>
+
+        {/* BAND 2: PAPER ABOUT TEASER SPLIT */}
+        <section id="about" className="home-band home-band--paper" aria-labelledby="about-title">
+          <Reveal className="home-band-inner home-about-split">
+            <div className="home-about-copy">
+              <p className="home-kicker">Where theory meets the workbench</p>
+              <h2 id="about-title" className="home-band-title">
+                About the centre
+              </h2>
+              <p className="home-about-lead">
+                Students turn course fundamentals into working hardware, tackling open-ended
+                industrial and societal problems in small interdisciplinary teams.
+              </p>
+              <Link to="/about" className="home-action-link">
+                Read our story <span aria-hidden="true">→</span>
               </Link>
-            </p>
-          </div>
+            </div>
+            <figure className="home-about-media">
+              <div className="home-about-frame">
+                <img
+                  src="/images/studio-open-hall.jpg"
+                  alt="Sunlit collaborative workbenches and prototyping rigs inside an ELC-style university makerspace"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <figcaption className="home-about-caption">
+                <span>Experiential Learning Centre · TIET Patiala</span>
+                <span>3 studios · 60 benches</span>
+              </figcaption>
+            </figure>
+          </Reveal>
+        </section>
 
-          <div className="portal-closing-content">
-            <div className="portal-colophon-grid">
-              <div className="colophon-col">
-                <span className="colophon-label font-mono">CAMPUS LOCATION</span>
-                <p className="colophon-value font-body">
-                  Experiential Learning Centre,
-                  <br />
-                  Thapar Institute of Engineering &amp; Technology,
-                  <br />
-                  Bhadson Road, Patiala, Punjab 147004
+        {/* BAND 3: WARM STONE MAKERSPACES SHOWCASE + 6-PHOTO STRIP */}
+        <section
+          className="home-band home-band--stone"
+          aria-labelledby="inside-elc-heading"
+        >
+          <Reveal className="home-band-inner">
+            <PhotoGallery />
+          </Reveal>
+        </section>
+
+        {/* BAND 4: PAPER LEARNING AT ELC (4-STEP JOURNEY + VISUAL DOMAINS) */}
+        <section className="home-band home-band--paper" aria-labelledby="learning-heading">
+          <Reveal className="home-band-inner">
+            <LearningSection />
+          </Reveal>
+        </section>
+
+        {/* BAND 5: DEEP NAVY FLAGSHIP PROJECTS SPOTLIGHT */}
+        <section id="projects" className="home-band home-band--navy" aria-labelledby="projects-heading">
+          <Reveal className="home-band-inner">
+            <ProjectShowcase onFacultySelect={selectFaculty} />
+          </Reveal>
+        </section>
+
+        {/* BAND 6: PAPER LEADERSHIP SPOTLIGHT */}
+        <section className="home-band home-band--paper" aria-labelledby="leadership-heading">
+          <Reveal className="home-band-inner">
+            <FacultyProfiles onSelect={selectFaculty} />
+          </Reveal>
+        </section>
+
+        {/* BAND 7: WARM STONE VISIT & VERIFY CLOSING BAND */}
+        <section className="home-band home-band--stone" aria-labelledby="visit-verify-heading">
+          <Reveal className="home-band-inner">
+            <div className="home-closing-grid">
+              <div>
+                <p className="home-kicker">Portal &amp; campus</p>
+                <h2 id="visit-verify-heading" className="home-band-title">
+                  Verify &amp; Visit
+                </h2>
+                <p className="home-band-lead">
+                  Check issued student certificates or plan a visit to the ELC studios on campus.
                 </p>
+                <Link to="/verify" className="home-closing-cta">
+                  Verify credential ledger <span aria-hidden="true">→</span>
+                </Link>
               </div>
 
-              <div className="colophon-col">
-                <span className="colophon-label font-mono">OPERATIONAL HOURS</span>
-                <p className="colophon-value font-body">
-                  Monday to Saturday
-                  <br />
-                  09:00 to 18:00 IST
-                  <br />
-                  <span className="colophon-sub">Closed Sundays &amp; University Holidays</span>
-                </p>
-              </div>
+              <div className="home-colophon-grid">
+                <div>
+                  <span className="home-colophon-label">Campus location</span>
+                  <p className="home-colophon-value">
+                    Experiential Learning Centre,
+                    <br />
+                    TIET, Bhadson Road,
+                    <br />
+                    Patiala, Punjab 147004
+                  </p>
+                </div>
 
-              <div className="colophon-col">
-                <span className="colophon-label font-mono">COORDINATOR CONTACTS</span>
-                <p className="colophon-value font-mono">
-                  <a href="mailto:rkduvedi@thapar.edu">rkduvedi@thapar.edu</a>
-                  <br />
-                  <a href="mailto:sharad.saxena@thapar.edu">sharad.saxena@thapar.edu</a>
-                </p>
+                <div>
+                  <span className="home-colophon-label">Studio hours</span>
+                  <p className="home-colophon-value">
+                    Monday to Saturday
+                    <br />
+                    09:00 – 18:00 IST
+                    <br />
+                    Closed Sundays &amp; Holidays
+                  </p>
+                </div>
+
+                <div>
+                  <span className="home-colophon-label">Coordinator emails</span>
+                  <p className="home-colophon-value">
+                    <a href="mailto:rkduvedi@thapar.edu">rkduvedi@thapar.edu</a>
+                    <br />
+                    <a href="mailto:sharad.saxena@thapar.edu">sharad.saxena@thapar.edu</a>
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        </Reveal>
+          </Reveal>
+        </section>
       </article>
 
       {selectedMember && (

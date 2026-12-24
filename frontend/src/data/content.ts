@@ -88,8 +88,8 @@ export const gallery: CentrePhoto[] = [
     kind: 'photo',
   },
   {
-    src: '/images/elc-arm-team.webp',
-    alt: 'Students and a mentor discussing a red robotic-arm assembly at a workbench',
+    src: '/images/elc-arm-closeup.webp',
+    alt: 'Close-up of a red articulated robotic-arm assembly with wiring at an ELC workbench',
     title: 'Designing a robotic arm',
     description:
       'A team examines a robotic-arm assembly with a mentor. Mechanical joints, wiring and control decisions come together at the workbench, where the design can be discussed and tested.',

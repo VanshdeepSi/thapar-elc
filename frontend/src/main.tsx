@@ -13,6 +13,7 @@ import './pages/activities/activities.css'
 import './pages/activities/activityDirectory.css'
 import './pages/contact/contact.css'
 import './styles/editorial.css'
+import './styles/inner-bands.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

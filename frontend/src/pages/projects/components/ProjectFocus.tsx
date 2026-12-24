@@ -10,12 +10,18 @@ const focusProjects = [
   projects.find((p) => p.id === 'jee-1-mechanical-ventilator'),
 ].filter((p): p is (typeof projects)[0] => Boolean(p))
 
+const hiResFocusSrc: Record<string, string> = {
+  'thar-ev': '/images/project-thar-ev.jpg',
+  'outdoor-autonomous-vehicle': '/images/project-dbw-rover.jpg',
+}
+
 export default function ProjectFocus() {
   const [active, setActive] = useState(0)
   const reduced = useReducedMotion()
   const project = focusProjects[active] || focusProjects[0]
 
   if (!project) return null
+  const heroSrc = hiResFocusSrc[project.id] ?? project.photo.src
 
   return (
     <section className="project-focus" aria-label="Project showcase">
@@ -47,7 +53,7 @@ export default function ProjectFocus() {
             aria-label={`Explore ${project.name}`}
           >
             <img
-              src={project.photo.src}
+              src={heroSrc}
               alt={project.photo.alt}
               width={project.photo.width}
               height={project.photo.height}

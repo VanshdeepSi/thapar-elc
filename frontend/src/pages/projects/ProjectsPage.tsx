@@ -108,7 +108,7 @@ export default function ProjectsPage() {
         )}
       </section>
       <Source>
-        All six projects, original photographs and student posters are documented in the ELC centre
+        All five projects, original photographs and student posters are documented in the ELC centre
         brief. Dates refer to the recorded development period or internship.
       </Source>
       <EndLink to="/people" label="Explore the centre" title="Faculty & leadership." />

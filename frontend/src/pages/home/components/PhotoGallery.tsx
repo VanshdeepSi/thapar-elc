@@ -6,10 +6,12 @@ import PhotoViewer from '../../../components/media/PhotoViewer'
 export interface StudioInfo {
   id: string
   name: string
-  kicker: string
+  shortLabel: string
   summary: string
   equipment: string[]
   hours: string
+  image: string
+  imageAlt: string
   link: string
 }
 
@@ -17,49 +19,52 @@ export const STUDIOS: StudioInfo[] = [
   {
     id: 'mechanical',
     name: 'Mechanical makerspace',
-    kicker: 'STUDIO 01 • PHYSICAL FABRICATION',
+    shortLabel: 'Mechanical Makerspace',
     summary:
-      'A dedicated space for fabrication, assembly, machining and materials testing. Students turn mechanical assemblies into working prototypes including vehicle chassis, suspension rigs and custom tensile testing apparatus.',
+      'Fabrication, machining, and materials testing where CAD assemblies become working vehicle chassis and load rigs.',
     equipment: [
-      'Multi-axis CNC laser cutting system',
-      'High-precision FDM 3D printing farm',
-      'Precision benchtop lathe & milling tools',
-      'Fabrication & assembly workbenches',
-      'Materials tensile and compression testing rigs',
+      'Multi-axis CNC laser cutting',
+      'FDM 3D printing farm',
+      'Benchtop lathes & milling rigs',
+      'Tensile & compression testers',
     ],
-    hours: '09:00 – 18:00 IST (Mon–Sat)',
+    hours: 'Mon–Sat · 09:00–18:00 IST',
+    image: '/images/studio-mechanical-wide.jpg',
+    imageAlt: 'Pneumatic gantry fabrication rig inside the Mechanical makerspace',
     link: '/infrastructure',
   },
   {
     id: 'electrical',
     name: 'Electrical & electronics makerspace',
-    kicker: 'STUDIO 02 • CIRCUITS & CONTROL',
+    shortLabel: 'Electrical & Electronics',
     summary:
-      'A specialised laboratory for circuit prototyping, sensor interfacing, and power electronic validation. Students design and test microcontroller boards, linear power supplies and switch-mode motor drives.',
+      'Circuit prototyping, PCB etching, and power validation for embedded boards, sensor nodes, and motor drives.',
     equipment: [
-      'Digital storage oscilloscopes (4-channel, 100MHz)',
-      'Temperature-controlled soldering and rework stations',
-      'Regulated dual-channel DC power supplies (0-30V, 5A)',
-      'Chemical PCB etching and prototyping tanks',
-      'Signal generators and digital multimeter suites',
+      '4-channel digital oscilloscopes',
+      'Soldering & rework stations',
+      'Dual-channel DC power supplies',
+      'Chemical PCB etching bay',
     ],
-    hours: '09:00 – 18:00 IST (Mon–Sat)',
+    hours: 'Mon–Sat · 09:00–18:00 IST',
+    image: '/images/studio-electronics-bench.jpg',
+    imageAlt: 'Dark-blue PCB prototype, jumper wires, and oscilloscope on an ESD electronics bench',
     link: '/infrastructure',
   },
   {
     id: 'robotics',
     name: 'Robotics makerspace',
-    kicker: 'STUDIO 03 • KINEMATICS & AUTONOMY',
+    shortLabel: 'Robotics Makerspace',
     summary:
-      'An integration studio bringing mechanisms, actuators, vision systems and real-time control algorithms together. Students assemble 6-DOF robotic arms, autonomous drive-by-wire rovers and aerial quadcopter testbeds.',
+      'Integration studio combining actuators, edge vision, and control software for arms, autonomous rovers, and drones.',
     equipment: [
-      '6-DOF articulated robotic arms & servo actuators',
-      'NVIDIA Jetson edge AI computing platforms',
-      'Stereo depth cameras & OpenCV vision rigs',
-      'Autonomous drive-by-wire rover development chassis',
-      'Indoor netted quadcopter & flight-testing cage',
+      '6-DOF robotic arms & servos',
+      'NVIDIA Jetson edge AI kits',
+      'Stereo depth vision rigs',
+      'Drive-by-wire & drone test area',
     ],
-    hours: '09:00 – 18:00 IST (Mon–Sat)',
+    hours: 'Mon–Sat · 09:00–18:00 IST',
+    image: '/images/studio-robotics-wide.jpg',
+    imageAlt: 'Robo Sahayak autonomous delivery robot built in the Robotics makerspace',
     link: '/infrastructure',
   },
 ]
@@ -73,156 +78,130 @@ export default function PhotoGallery() {
 
   return (
     <>
-      <section
-        className="centre-photographs inside-elc-section"
-        aria-labelledby="inside-elc-heading"
+      <div className="home-studios-header">
+        <div>
+          <p className="home-kicker">Makerspaces &amp; workspaces</p>
+          <h2 id="inside-elc-heading" className="home-band-title">
+            Inside ELC
+          </h2>
+          <p className="home-band-lead">
+            Three dedicated studios built for turning sketches into tested hardware.
+          </p>
+        </div>
+        <Link to="/infrastructure" className="home-action-link">
+          Explore facilities <span aria-hidden="true">→</span>
+        </Link>
+      </div>
+
+      {/* HYUNDAI-STYLE TABBED VISUAL SHOWCASE */}
+      <div className="home-studio-tabs" role="tablist" aria-label="ELC Maker Studios">
+        {STUDIOS.map((stg, idx) => {
+          const isActive = activeStudio === stg.id
+          return (
+            <button
+              key={stg.id}
+              type="button"
+              role="tab"
+              id={`tab-${stg.id}`}
+              aria-selected={isActive}
+              aria-controls={`panel-${stg.id}`}
+              className={`home-studio-tab ${isActive ? 'is-active' : ''}`}
+              tabIndex={isActive ? 0 : -1}
+              onKeyDown={(event) => {
+                const next =
+                  event.key === 'ArrowRight'
+                    ? (idx + 1) % STUDIOS.length
+                    : event.key === 'ArrowLeft'
+                      ? (idx + STUDIOS.length - 1) % STUDIOS.length
+                      : event.key === 'Home'
+                        ? 0
+                        : event.key === 'End'
+                          ? STUDIOS.length - 1
+                          : null
+                if (next !== null) {
+                  event.preventDefault()
+                  setActiveStudio(STUDIOS[next].id)
+                  document.getElementById(`tab-${STUDIOS[next].id}`)?.focus()
+                }
+              }}
+              onClick={() => setActiveStudio(stg.id)}
+            >
+              <span className="home-studio-tab-num">0{idx + 1}</span>
+              <span>{stg.shortLabel}</span>
+            </button>
+          )
+        })}
+      </div>
+
+      <div
+        key={currentStudio.id}
+        id={`panel-${currentStudio.id}`}
+        role="tabpanel"
+        aria-labelledby={`tab-${currentStudio.id}`}
+        className="home-studio-stage"
       >
-        <div className="gallery-introduction">
-          <div className="gallery-header-main">
-            <div className="centre-kicker font-mono">
-              <span aria-hidden="true" />
-              MAKERSPACES &amp; WORKSPACES
-            </div>
-            <h2 id="inside-elc-heading" className="font-display">
-              Inside ELC
-            </h2>
-          </div>
-          <p className="font-body">From the first tool session to a prototype on the workbench.</p>
+        <div className="home-studio-visual">
+          <img src={currentStudio.image} alt={currentStudio.imageAlt} loading="lazy" />
         </div>
-
-        {/* EQUAL-HEIGHT 3x2 ARCHIVAL CONTACT SHEET */}
-        <div
-          className="mosaic-grid-12"
-          role="region"
-          aria-label="ELC makerspace photo contact sheet"
-        >
-          {gallery.map((photo, index) => {
-            const spanClass =
-              index === 0
-                ? 'mosaic-span-6 mosaic-hero-tile'
-                : index === 1
-                  ? 'mosaic-span-3'
-                  : index === 2
-                    ? 'mosaic-span-3'
-                    : 'mosaic-span-4'
-
-            return (
-              <button
-                key={photo.src}
-                type="button"
-                className={`mosaic-tile ${spanClass}`}
-                aria-label={`Inspect photo: ${photo.title}. ${photo.description}`}
-                onClick={(event) => {
-                  opener.current = event.currentTarget
-                  setSelectedPhoto(index)
-                }}
-              >
-                <div className="mosaic-image-frame">
-                  <img
-                    src={photo.src}
-                    alt={photo.alt}
-                    width={photo.width}
-                    height={photo.height}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </div>
-                <div className="mosaic-hover-caption">
-                  <span className="mosaic-caption-num font-mono">FIG 0{index + 1}</span>
-                  <span className="mosaic-caption-title font-display">{photo.title}</span>
-                  <span className="mosaic-action-tag font-mono">Inspect ↗</span>
-                </div>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* THREE STUDIO TABS UNDER MOSAIC */}
-        <div
-          className="inside-studios-panel"
-          role="region"
-          aria-label="ELC Specialized Maker Studios"
-        >
-          <div className="studio-tabs-bar" role="tablist" aria-label="ELC Maker Studios">
-            {STUDIOS.map((stg) => {
-              const isActive = activeStudio === stg.id
-              return (
-                <button
-                  key={stg.id}
-                  type="button"
-                  role="tab"
-                  id={`tab-${stg.id}`}
-                  aria-selected={isActive}
-                  aria-controls={`panel-${stg.id}`}
-                  className={`studio-tab-btn font-mono ${isActive ? 'is-active' : ''}`}
-                  tabIndex={isActive ? 0 : -1}
-                  onKeyDown={(event) => {
-                    const index = STUDIOS.findIndex((studio) => studio.id === stg.id)
-                    const next =
-                      event.key === 'ArrowRight'
-                        ? (index + 1) % STUDIOS.length
-                        : event.key === 'ArrowLeft'
-                          ? (index + STUDIOS.length - 1) % STUDIOS.length
-                          : event.key === 'Home'
-                            ? 0
-                            : event.key === 'End'
-                              ? STUDIOS.length - 1
-                              : null
-                    if (next !== null) {
-                      event.preventDefault()
-                      setActiveStudio(STUDIOS[next].id)
-                      document.getElementById(`tab-${STUDIOS[next].id}`)?.focus()
-                    }
-                  }}
-                  onClick={() => setActiveStudio(stg.id)}
-                >
-                  <span className="studio-tab-dot" aria-hidden="true" />
-                  <span>{stg.name}</span>
-                </button>
-              )
-            })}
+        <div className="home-studio-info">
+          <div>
+            <h3 className="home-studio-name">{currentStudio.name}</h3>
+            <p className="home-studio-summary">{currentStudio.summary}</p>
+            <ul className="home-studio-specs">
+              {currentStudio.equipment.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
           </div>
+          <div className="home-studio-footer">
+            <span className="home-studio-hours">{currentStudio.hours}</span>
+            <Link to={currentStudio.link} className="home-action-link">
+              View studio <span aria-hidden="true">→</span>
+            </Link>
+          </div>
+        </div>
+      </div>
 
-          <div
-            id={`panel-${currentStudio.id}`}
-            role="tabpanel"
-            aria-labelledby={`tab-${currentStudio.id}`}
-            className="studio-detail-card"
-          >
-            <div className="studio-card-header">
-              <div className="studio-title-group">
-                <span className="studio-kicker font-mono">{currentStudio.kicker}</span>
-                <h3 className="studio-name font-display">{currentStudio.name}</h3>
+      {/* COMPACT 6-PHOTO WORKSHOP CONTACT STRIP */}
+      <div className="centre-photographs" role="region" aria-label="ELC workbench photo gallery">
+        <div className="home-gallery-strip-header">
+          <h3>Workbench moments</h3>
+          <span>Click any photo to inspect</span>
+        </div>
+        <div className="home-gallery-strip">
+          {gallery.map((photo, index) => (
+            <button
+              key={photo.src}
+              type="button"
+              className="home-gallery-tile"
+              aria-label={`Inspect photo: ${photo.title}. ${photo.description}`}
+              onClick={(event) => {
+                opener.current = event.currentTarget
+                setSelectedPhoto(index)
+              }}
+            >
+              <div className="home-gallery-thumb">
+                <img
+                  src={photo.src}
+                  alt={photo.alt}
+                  width={photo.width}
+                  height={photo.height}
+                  loading="lazy"
+                  decoding="async"
+                />
+                <span className="home-gallery-fig" aria-hidden="true">
+                  FIG 0{index + 1}
+                </span>
+                <span className="home-gallery-inspect" aria-hidden="true">
+                  Inspect ↗
+                </span>
               </div>
-            </div>
-
-            <p className="studio-summary font-body">{currentStudio.summary}</p>
-
-            <div className="studio-equipment-section">
-              <h4 className="equipment-heading font-mono">SOURCED APPARATUS &amp; EQUIPMENT:</h4>
-              <ul className="studio-equipment-grid font-body">
-                {currentStudio.equipment.map((item) => (
-                  <li key={item} className="equipment-item">
-                    <span className="equipment-bullet" aria-hidden="true">
-                      ■
-                    </span>
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="studio-card-footer">
-              <span className="studio-hours-note font-mono">HOURS: {currentStudio.hours}</span>
-              <Link to="/infrastructure" className="studio-explore-link font-mono">
-                Explore all facilities &amp; makerspaces →
-              </Link>
-            </div>
-          </div>
+              <span className="home-gallery-label">{photo.title}</span>
+            </button>
+          ))}
         </div>
-      </section>
+      </div>
 
-      {/* LIGHTBOX FOR HIGH-RESOLUTION PHOTO INSPECTION */}
       {selectedPhoto !== null && (
         <PhotoViewer
           photos={gallery}

@@ -1,119 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { activities, departments, type Activity } from '../../data/activities'
+import { getActivityPresentation } from '../../data/activityPresentation'
 import ActivityDrawer from './components/ActivityDrawer'
 import ActivitySpine, { ACTIVITIES_SPINE_ITEMS } from './components/ActivitySpine'
 import RocketAscentCurve, { STAGES } from './components/RocketAscentCurve'
-import HardwarePictogram, {
-  getPictogramKeyForActivity,
-} from '../../components/media/HardwarePictogram'
-
-/* ==========================================================================
-   HARDWARE STACK AUDIT & DOCX DISCREPANCIES (Bug 7 & QA Report)
-
-   1. air-thermodynamics (Chemical Engineering, Semester 1):
-      Documented in ELC docx as Energy Technology Laboratory (B119). Uses benchtop
-      apparatus (syringes, water bath, digital temperature/pressure sensors, glass wool).
-      Categorized under 'Process & Power', NOT digital embedded IoT.
-
-   2. design-tools (Computer Science, Semester 1):
-      Documented in ELC docx as online introductory lecture sessions introducing students
-      to cross-disciplinary software tools (Android Studio, Xcode, Flutter, React Native,
-      Tableau, Power BI, Python, MATLAB, firewalls, Arduino, Raspberry Pi, AWS, GitHub, Spark).
-      This is a cross-disciplinary tools survey lecture, NOT physical hardware fabrication.
-   ========================================================================== */
-
-export const HARDWARE_LENSES = [
-  'All Hardware',
-  'Robotics & Control',
-  'Embedded & IoT',
-  'AI & Vision',
-  'Process & Power',
-] as const
-
-export type HardwareLens = (typeof HARDWARE_LENSES)[number]
-
-export function matchesHardwareLens(activity: Activity, lens: HardwareLens): boolean {
-  if (lens === 'All Hardware') return true
-  const text = `${activity.title} ${activity.equipment} ${activity.summary}`.toLowerCase()
-  if (lens === 'Robotics & Control') {
-    return /robot|arm|actuator|motor|servo|kinematics|control|stepper|pneumatic/.test(text)
-  }
-  if (lens === 'Embedded & IoT') {
-    if (activity.slug === 'air-thermodynamics') return false
-    return /arduino|iot|edge|mqtt|raspberry|fpga|verilog|pcb|etching|microcontroller|firmware|circuit/.test(
-      text,
-    )
-  }
-  if (lens === 'AI & Vision') {
-    return /opencv|vision|camera|ml|machine learning|wearable|matlab|data|analytics/.test(text)
-  }
-  if (lens === 'Process & Power') {
-    return /power|inverter|thermodynamics|pvt|isobaric|pressure|stator|winding|energy|chemical|biotech|syringe|water bath/.test(
-      text,
-    )
-  }
-  return true
-}
-
-export function getHardwareBlueprintTags(activity: Activity): string[] {
-  const equip = activity.equipment.toLowerCase()
-  const title = activity.title.toLowerCase()
-  const tags: string[] = []
-
-  if (equip.includes('robot') || title.includes('robot') || equip.includes('arm'))
-    tags.push('Robotics / 6-DOF Arm')
-  if (equip.includes('actuator') || equip.includes('motor') || equip.includes('servo'))
-    tags.push('Servo Actuators / PWM')
-  if (title.includes('kinematics') || equip.includes('kinematics'))
-    tags.push('Forward/Inv Kinematics')
-  if (title.includes('stator') || equip.includes('rewinding') || equip.includes('stator'))
-    tags.push('DC Stator / Coil Winding')
-
-  if (equip.includes('arduino') || title.includes('arduino'))
-    tags.push('Arduino / Microcontrollers')
-  if (equip.includes('raspberry') || equip.includes('pi')) tags.push('Raspberry Pi / Linux')
-  if (equip.includes('pcb') || equip.includes('etching') || title.includes('pcb'))
-    tags.push('Chemical PCB Etching')
-  if (equip.includes('fpga') || equip.includes('verilog') || title.includes('fpga'))
-    tags.push('FPGA / Verilog HDL')
-  if (equip.includes('iot') || equip.includes('mqtt') || equip.includes('edge'))
-    tags.push('Edge IoT / MQTT')
-
-  if (equip.includes('opencv') || equip.includes('vision') || title.includes('vision'))
-    tags.push('OpenCV / Vision')
-  if (equip.includes('ml') || title.includes('ml') || equip.includes('wearable'))
-    tags.push('Wearable ML / Sensors')
-  if (equip.includes('matlab')) tags.push('MATLAB / Simulation')
-  if (equip.includes('tableau') || equip.includes('power bi')) tags.push('Data Analytics / Tableau')
-
-  if (
-    equip.includes('pvt') ||
-    equip.includes('isobaric') ||
-    equip.includes('syringe') ||
-    title.includes('pressure')
-  )
-    tags.push('PVT / Thermodynamics')
-  if (equip.includes('power supply') || equip.includes('inverter') || title.includes('inverter'))
-    tags.push('Switch-Mode Inverter')
-  if (equip.includes('firewall') || equip.includes('security') || title.includes('firewall'))
-    tags.push('Firewall / Packet Filter')
-  if (equip.includes('water bath') || equip.includes('conical flask'))
-    tags.push('Process Instrumentation')
-  if (title.includes('cad') || equip.includes('cad')) tags.push('CAD / Parametric Solid')
-
-  if (tags.length === 0) {
-    if (activity.semester === 1) tags.push('Precision Hand Tools', 'Benchtop CAD')
-    else if (activity.semester === 2) tags.push('Microcontroller I/O', 'Sensor Interfacing')
-    else if (activity.semester === 3) tags.push('Closed-Loop Control', 'Signal Conditioning')
-    else if (activity.semester === 4) tags.push('Embedded Firmware', 'Embedded Kinematics')
-    else tags.push('System Synthesis', 'Hardware Validation')
-  } else if (tags.length === 1) {
-    tags.push(activity.department.replace('Engineering', '').trim() + ' Tools')
-  }
-
-  return tags.slice(0, 3)
-}
 
 function parseFacultySummary(text: string) {
   const lines = text
@@ -130,65 +21,55 @@ function parseFacultySummary(text: string) {
   const cleanedNames = lines.map(clean).filter(Boolean)
   return {
     names: cleanedNames,
-    firstTwo: cleanedNames.slice(0, 2).join(', '),
-    extraCount: Math.max(0, cleanedNames.length - 2),
-    lead: leads.length > 0 ? clean(leads[0]) : null,
+    first: cleanedNames[0] ?? null,
+    extraCount: Math.max(0, cleanedNames.length - 1),
+    lead: leads.length > 0 ? clean(leads[0]) : (cleanedNames[0] ?? null),
   }
+}
+
+function conciseSummary(text: string, maxWords = 16): string {
+  const clean = text.replace(/\s+/g, ' ').trim()
+  const firstSentence = clean.split(/(?<=[.!?])\s+/)[0] || clean
+  const words = firstSentence.split(' ')
+  if (words.length <= maxWords) return firstSentence
+  return `${words.slice(0, maxWords).join(' ').replace(/[,;:]$/, '')}…`
 }
 
 export default function ActivitiesPage() {
   const [parameters, setParameters] = useSearchParams()
   const previewOpener = useRef<HTMLButtonElement | null>(null)
   const [isDepartmentMenuOpen, setIsDepartmentMenuOpen] = useState(false)
+  const [layoutMode, setLayoutMode] = useState<'grid' | 'list'>('grid')
   const departmentMenuRef = useRef<HTMLDivElement | null>(null)
 
   const query = parameters.get('q') ?? ''
   const department = parameters.get('department') ?? ''
   const semester = parameters.get('semester') ?? ''
-  const hardwareParam = parameters.get('hardware') ?? ''
   const viewSlug = parameters.get('view') ?? ''
   const requestedGroup = parameters.get('group') ?? 'semester'
   const groupBy = ['semester', 'department', 'matrix'].includes(requestedGroup)
     ? requestedGroup
     : 'semester'
 
-  const hardwareLens: HardwareLens = HARDWARE_LENSES.includes(hardwareParam as HardwareLens)
-    ? (hardwareParam as HardwareLens)
-    : 'All Hardware'
-
-  // Dynamic sticky stacking calculation (BUG 1)
+  // Measure floating header height for fixed paper shield, sticky rocket ribbon & left spine
   useEffect(() => {
     const updateStackVars = () => {
       const headerEl = document.querySelector('.site-header') as HTMLElement | null
       const headerBottom = headerEl ? Math.ceil(headerEl.getBoundingClientRect().bottom) : 94
-      const isMobile = window.innerWidth <= 768
-      const telemetryH = isMobile ? 116 : 88
-      const stack = headerBottom + telemetryH
+      const telemetryH = window.innerWidth <= 768 ? 116 : 88
       document.documentElement.style.setProperty('--header-bottom', `${headerBottom}px`)
       document.documentElement.style.setProperty('--header-h', `${headerBottom}px`)
       document.documentElement.style.setProperty('--telemetry-h', `${telemetryH}px`)
-      document.documentElement.style.setProperty('--stack', `${stack}px`)
+      document.documentElement.style.setProperty('--stack', `${headerBottom + telemetryH}px`)
     }
-
     updateStackVars()
-    const headerEl = document.querySelector('.site-header')
-    let observer: ResizeObserver | null = null
-    if (headerEl && typeof ResizeObserver !== 'undefined') {
-      observer = new ResizeObserver(updateStackVars)
-      observer.observe(headerEl)
-    }
     window.addEventListener('resize', updateStackVars, { passive: true })
-
-    return () => {
-      if (observer) observer.disconnect()
-      window.removeEventListener('resize', updateStackVars)
-    }
+    return () => window.removeEventListener('resize', updateStackVars)
   }, [])
 
-  // Department dropdown dismissal (outside click / Escape)
+  // Dismiss department menu on outside click or Escape
   useEffect(() => {
     if (!isDepartmentMenuOpen) return
-
     const handlePointerDown = (event: MouseEvent | TouchEvent) => {
       if (!departmentMenuRef.current?.contains(event.target as Node)) {
         setIsDepartmentMenuOpen(false)
@@ -197,11 +78,9 @@ export default function ActivitiesPage() {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setIsDepartmentMenuOpen(false)
     }
-
     document.addEventListener('mousedown', handlePointerDown)
     document.addEventListener('touchstart', handlePointerDown)
     document.addEventListener('keydown', handleKeyDown)
-
     return () => {
       document.removeEventListener('mousedown', handlePointerDown)
       document.removeEventListener('touchstart', handlePointerDown)
@@ -209,7 +88,6 @@ export default function ActivitiesPage() {
     }
   }, [isDepartmentMenuOpen])
 
-  // Term and semester matching
   const normalized = query.trim().toLowerCase()
   const searchedSemesters = [...normalized.matchAll(/\bsem(?:ester)?\s*([1-5])\b/g)].map((match) =>
     Number(match[1]),
@@ -229,19 +107,17 @@ export default function ActivitiesPage() {
         terms.every((term) => text.includes(term)) &&
         searchedSemesters.every((value) => value === activity.semester) &&
         (!department || activity.department === department) &&
-        (!semester || String(activity.semester) === semester) &&
-        matchesHardwareLens(activity, hardwareLens)
+        (!semester || String(activity.semester) === semester)
       )
     })
-  }, [terms, searchedSemesters, department, semester, hardwareLens])
+  }, [terms, searchedSemesters, department, semester])
 
-  // Deep-linkable side drawer
   const drawerActivity = useMemo(() => {
     if (!viewSlug) return null
     return activities.find((a) => a.slug === viewSlug) || null
   }, [viewSlug])
 
-  const hasFilters = Boolean(query || department || semester || hardwareLens !== 'All Hardware')
+  const hasFilters = Boolean(query || department || semester)
   const detailParameters = new URLSearchParams(window.location.search)
   detailParameters.delete('view')
   const suffix = detailParameters.size ? `?${detailParameters.toString()}` : ''
@@ -279,39 +155,30 @@ export default function ActivitiesPage() {
     setParameters(next, { replace: true })
   }
 
-  // Dynamic H1 heading
   const headingText = useMemo(() => {
-    if (!hasFilters) {
-      return `${activities.length} activities across semesters 1 to 5`
-    }
-    if (semester && !department && !query && hardwareLens === 'All Hardware') {
+    if (!hasFilters) return `${activities.length} activities across semesters 1 to 5`
+    if (semester && !department && !query) {
       return `${filtered.length} ${filtered.length === 1 ? 'activity' : 'activities'} in semester ${semester}`
     }
-    if (department && !semester && !query && hardwareLens === 'All Hardware') {
+    if (department && !semester && !query) {
       return `${filtered.length} ${filtered.length === 1 ? 'activity' : 'activities'} in ${department}`
     }
     return `${filtered.length} ${filtered.length === 1 ? 'activity' : 'activities'} matched`
-  }, [hasFilters, semester, department, query, hardwareLens, filtered.length])
+  }, [hasFilters, semester, department, query, filtered.length])
 
-  // Grouped by semester with stage metadata
   const semesterGroups = useMemo(() => {
     return STAGES.map((stg) => {
       const items = filtered.filter((a) => String(a.semester) === stg.sem)
       return {
         id: `sem-${stg.sem}`,
         sem: stg.sem,
-        numeral: `0${stg.sem}`,
         title: stg.title,
         topics: stg.topics,
         items,
-        count: items.length,
-        cumulative: stg.cumulative,
-        percent: Math.round((stg.cumulative / 26) * 100),
       }
     }).filter((g) => g.items.length > 0)
   }, [filtered])
 
-  // Grouped by department
   const departmentGroups = useMemo(() => {
     return departments
       .map((name, idx) => ({
@@ -324,506 +191,369 @@ export default function ActivitiesPage() {
       .filter((g) => g.items.length > 0)
   }, [filtered])
 
+  function renderCard(activity: Activity, showSemBadge = true) {
+    const faculty = parseFacultySummary(activity.faculty)
+    const { tools, photo } = getActivityPresentation(activity)
+    const topTools = tools.slice(0, 2)
+
+    return (
+      <article
+        key={activity.slug}
+        className={`activity-visual-card activity-spec-row ${layoutMode === 'list' ? 'is-list' : ''}`}
+        aria-labelledby={`title-${activity.slug}`}
+      >
+        <div className="act-card-media">
+          <img
+            src={photo.src}
+            alt={photo.alt}
+            width={photo.width}
+            height={photo.height}
+            loading="lazy"
+            decoding="async"
+          />
+          {showSemBadge && (
+            <span className="act-sem-badge activity-spec-sem-tag">Sem {activity.semester}</span>
+          )}
+        </div>
+
+        <div className="act-card-body">
+          <p className="act-card-dept">{activity.department}</p>
+          <h3 id={`title-${activity.slug}`} className="act-card-title">
+            <Link to={`/activities/${activity.slug}${suffix}`}>{activity.title}</Link>
+          </h3>
+          <p className="act-card-summary">{conciseSummary(activity.summary)}</p>
+          {topTools.length > 0 && (
+            <p className="act-card-tools" aria-label="Primary tools">
+              {topTools.join(' · ')}
+            </p>
+          )}
+          <div className="act-card-footer">
+            <span className="act-card-lead">
+              {faculty.lead ? `Lead: ${faculty.lead}` : 'Faculty-mentored'}
+            </span>
+            <button
+              className="act-card-preview"
+              type="button"
+              aria-label={`Preview ${activity.title}`}
+              onClick={(event) => openDrawer(activity, event.currentTarget)}
+            >
+              Preview +
+            </button>
+          </div>
+        </div>
+      </article>
+    )
+  }
+
   return (
     <main id="page-content" className="activities-page activity-directory inner-page" tabIndex={-1}>
-      {/* 1. LEFT SPINE PAGE-POSITION SLIDER (Matches Image 2 reference; >= 1360px) */}
-      <ActivitySpine items={ACTIVITIES_SPINE_ITEMS} />
-
-      {/* 2. OVERVIEW / INTRODUCTION */}
-      <div id="activities-hero" className="directory-introduction">
-        <div className="directory-intro-col">
-          <h1 className="font-display">{headingText}</h1>
-        </div>
-        <p className="directory-lead font-body">
-          Every undergraduate discipline completes required experiential coursework each term,
-          moving systematically from precision hand tools to advanced multi-disciplinary robotics,
-          machine learning, and autonomous power systems.
-        </p>
-      </div>
-
-      {/* 3. DIRECTORY SEARCH & STICKY FILTERS BAR */}
-      <div
-        id="directory-search-section"
-        className="directory-search"
-        role="search"
-        aria-label="Find learning activities"
-      >
-        <div className="directory-search-row">
-          <div className="directory-search-field">
-            <label className="visually-hidden" htmlFor="activity-search">
-              Search activities
-            </label>
-            <input
-              id="activity-search"
-              type="search"
-              value={query}
-              placeholder="Search by activity, faculty, skill or hardware..."
-              onChange={(event) => changeFilter('q', event.target.value)}
-            />
+      {/* WARM STONE EDITORIAL HEADER BAND */}
+      <section className="act-hero-band" aria-label="Activities catalog">
+        <div className="act-container">
+          <p className="act-kicker">Curricular catalogue · Sem 1–5</p>
+          <div className="act-hero-grid">
+            <h1>{headingText}</h1>
+            <p className="act-hero-lead">
+              Required studio builds moving from first-year tools to autonomous systems, power
+              electronics, and applied AI.
+            </p>
           </div>
 
-          {/* Department Filter Dropdown */}
-          <div className="department-dropdown" ref={departmentMenuRef}>
-            <button
-              type="button"
-              className="dept-pill-btn department-dropdown-trigger font-mono"
-              aria-label={`Department: ${department || 'All Departments'}`}
-              aria-haspopup="menu"
-              aria-expanded={isDepartmentMenuOpen}
-              aria-controls="department-menu"
-              data-active={department ? 'true' : 'false'}
-              onClick={() => setIsDepartmentMenuOpen((open) => !open)}
-            >
-              <span className="department-dropdown-value">{department || 'All Departments'}</span>
-              <span className="department-dropdown-caret" aria-hidden="true">
-                ▾
-              </span>
-            </button>
+          {/* SINGLE-ROW CLEAN FILTER & VIEW BAR */}
+          <div className="act-toolbar" role="search" aria-label="Find learning activities">
+            <div className="act-toolbar-top">
+              <div className="act-search-wrap">
+                <label className="visually-hidden" htmlFor="activity-search">
+                  Search activities
+                </label>
+                <input
+                  id="activity-search"
+                  type="search"
+                  value={query}
+                  placeholder="Search activity, faculty, or tool…"
+                  onChange={(event) => changeFilter('q', event.target.value)}
+                />
+              </div>
 
-            {isDepartmentMenuOpen && (
-              <div
-                id="department-menu"
-                className="department-dropdown-menu"
-                role="menu"
-                aria-label="Filter by department"
-              >
+              <div className="department-dropdown" ref={departmentMenuRef}>
                 <button
                   type="button"
-                  role="menuitemradio"
-                  aria-checked={!department}
-                  className="department-dropdown-option font-mono"
-                  onClick={() => {
-                    changeFilter('department', '')
-                    setIsDepartmentMenuOpen(false)
-                  }}
+                  className="act-dropdown-btn"
+                  aria-label={`Department: ${department || 'All Departments'}`}
+                  aria-haspopup="menu"
+                  aria-expanded={isDepartmentMenuOpen}
+                  aria-controls="department-menu"
+                  data-active={department ? 'true' : 'false'}
+                  onClick={() => setIsDepartmentMenuOpen((open) => !open)}
                 >
-                  All Departments
+                  <span>{department || 'All Departments'}</span>
+                  <span aria-hidden="true">▾</span>
                 </button>
-                {departments.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    role="menuitemradio"
-                    aria-checked={department === name}
-                    className="department-dropdown-option font-mono"
-                    onClick={() => {
-                      changeFilter('department', name)
-                      setIsDepartmentMenuOpen(false)
-                    }}
+                {isDepartmentMenuOpen && (
+                  <div
+                    id="department-menu"
+                    className="department-dropdown-menu"
+                    role="menu"
+                    aria-label="Filter by department"
                   >
-                    {name}
+                    <button
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={!department}
+                      className="department-dropdown-option"
+                      onClick={() => {
+                        changeFilter('department', '')
+                        setIsDepartmentMenuOpen(false)
+                      }}
+                    >
+                      All Departments
+                    </button>
+                    {departments.map((name) => (
+                      <button
+                        key={name}
+                        type="button"
+                        role="menuitemradio"
+                        aria-checked={department === name}
+                        className="department-dropdown-option"
+                        onClick={() => {
+                          changeFilter('department', name)
+                          setIsDepartmentMenuOpen(false)
+                        }}
+                      >
+                        {name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <label className="act-sem-select-wrap">
+                <span className="visually-hidden">Filter by semester</span>
+                <select
+                  aria-label="Filter by semester"
+                  value={semester}
+                  onChange={(event) => changeFilter('semester', event.target.value)}
+                >
+                  <option value="">All semesters</option>
+                  {[1, 2, 3, 4, 5].map((value) => (
+                    <option key={value} value={value}>
+                      Semester {value}
+                    </option>
+                  ))}
+                </select>
+              </label>
+
+              <div className="act-layout-toggle" role="group" aria-label="Card layout">
+                <button
+                  type="button"
+                  aria-pressed={layoutMode === 'grid'}
+                  onClick={() => setLayoutMode('grid')}
+                >
+                  Grid
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={layoutMode === 'list'}
+                  onClick={() => setLayoutMode('list')}
+                >
+                  List
+                </button>
+              </div>
+            </div>
+
+            {/* 5-SEMESTER QUICK FILTER STRIP + GROUPING + STATUS */}
+            <div className="act-toolbar-bottom">
+              <div className="act-sem-tabs" role="group" aria-label="Semester tabs">
+                {['', '1', '2', '3', '4', '5'].map((semVal) => (
+                  <button
+                    key={semVal || 'all'}
+                    type="button"
+                    className={`act-sem-tab ${semester === semVal ? 'is-active' : ''}`}
+                    aria-pressed={semester === semVal}
+                    onClick={() => changeFilter('semester', semVal)}
+                  >
+                    {semVal ? `Sem ${semVal}` : 'All'}
                   </button>
                 ))}
               </div>
-            )}
+
+              <div className="act-meta-controls">
+                <p role="status" className="act-status-text">
+                  {filtered.length} {filtered.length === 1 ? 'activity' : 'activities'} shown
+                </p>
+                {hasFilters && (
+                  <button type="button" className="act-clear-btn" onClick={clearFilters}>
+                    Clear all
+                  </button>
+                )}
+                <div className="act-group-toggle" role="group" aria-label="Display mode">
+                  <button
+                    type="button"
+                    aria-pressed={groupBy === 'semester'}
+                    onClick={() => changeFilter('group', 'semester')}
+                  >
+                    Semester
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={groupBy === 'department'}
+                    onClick={() => changeFilter('group', 'department')}
+                  >
+                    Department
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={groupBy === 'matrix'}
+                    onClick={() => changeFilter('group', 'matrix')}
+                  >
+                    Matrix
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
+      </section>
 
-        {/* Active Filter Chips & View Mode Controls */}
-        <div className="directory-filter-summary">
-          <div className="directory-status">
-            <p role="status" className="font-mono">
-              {filtered.length} {filtered.length === 1 ? 'activity' : 'activities'} shown
-            </p>
-            {hasFilters && (
-              <div className="active-filter-chips">
-                {semester && (
-                  <button
-                    type="button"
-                    className="active-chip font-mono"
-                    onClick={() => changeFilter('semester', '')}
-                    aria-label={`Remove Semester ${semester} filter`}
-                  >
-                    Sem {semester} <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {department && (
-                  <button
-                    type="button"
-                    className="active-chip font-mono"
-                    onClick={() => changeFilter('department', '')}
-                    aria-label={`Remove ${department} filter`}
-                  >
-                    {department} <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {hardwareLens !== 'All Hardware' && (
-                  <button
-                    type="button"
-                    className="active-chip font-mono"
-                    onClick={() => changeFilter('hardware', '')}
-                    aria-label={`Remove ${hardwareLens} filter`}
-                  >
-                    {hardwareLens} <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                {query && (
-                  <button
-                    type="button"
-                    className="active-chip font-mono"
-                    onClick={() => changeFilter('q', '')}
-                    aria-label="Remove search query filter"
-                  >
-                    "{query}" <span aria-hidden="true">×</span>
-                  </button>
-                )}
-                <button className="directory-clear font-mono" type="button" onClick={clearFilters}>
-                  Clear all
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Group View Mode Selector */}
-          <div className="directory-view-toggle" role="group" aria-label="Display mode">
-            <span className="view-toggle-label font-mono">GROUP BY:</span>
-            <button
-              type="button"
-              className={`view-mode-btn font-mono ${groupBy === 'semester' ? 'is-active' : ''}`}
-              onClick={() => changeFilter('group', 'semester')}
-              aria-pressed={groupBy === 'semester'}
-            >
-              Semester
-            </button>
-            <button
-              type="button"
-              className={`view-mode-btn font-mono ${groupBy === 'department' ? 'is-active' : ''}`}
-              onClick={() => changeFilter('group', 'department')}
-              aria-pressed={groupBy === 'department'}
-            >
-              Department
-            </button>
-            <button
-              type="button"
-              className={`view-mode-btn font-mono ${groupBy === 'matrix' ? 'is-active' : ''}`}
-              onClick={() => changeFilter('group', 'matrix')}
-              aria-pressed={groupBy === 'matrix'}
-            >
-              Matrix
-            </button>
-          </div>
+      {/* STICKY SCROLL-DRIVEN ROCKET ASCENT TELEMETRY RIBBON */}
+      <div className="act-telemetry-dock">
+        <div className="act-container">
+          <RocketAscentCurve
+            selectedSemester={semester}
+            visibleSemesters={semesterGroups.map((g) => g.sem)}
+            groupBy={groupBy}
+          />
         </div>
       </div>
 
-      {/* 4. UNIFIED STICKY TELEMETRY RIBBON (BUG 2 & 3) */}
-      <label className="semester-filter">
-        Filter by semester
-        <select
-          aria-label="Filter by semester"
-          value={semester}
-          onChange={(event) => changeFilter('semester', event.target.value)}
-        >
-          <option value="">All semesters</option>
-          {[1, 2, 3, 4, 5].map((value) => (
-            <option key={value} value={value}>
-              Semester {value}
-            </option>
-          ))}
-        </select>
-      </label>
-      <RocketAscentCurve
-        selectedSemester={semester}
-        onSelectSemester={(sem) => changeFilter('semester', sem)}
-        visibleSemesters={semesterGroups.map((g) => g.sem)}
-        groupBy={groupBy}
-      />
-
-      {/* 5. CURRICULUM MATRIX VIEW */}
-      {groupBy === 'matrix' && (
-        <section className="activity-matrix-section" aria-label="Curriculum Matrix View">
-          <table className="curriculum-matrix-table">
-            <thead>
-              <tr>
-                <th className="font-mono matrix-dept-th">Department</th>
-                {[1, 2, 3, 4, 5].map((s) => (
-                  <th key={s} className="font-mono matrix-sem-th">
-                    Sem {s}
-                  </th>
-                ))}
-                <th className="font-mono matrix-total-th">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {departments.map((deptName) => {
-                const deptActivities = activities.filter((a) => a.department === deptName)
-                return (
-                  <tr key={deptName}>
-                    <td className="matrix-dept-cell font-body">
-                      <strong>{deptName}</strong>
-                    </td>
-                    {[1, 2, 3, 4, 5].map((s) => {
-                      const matchesInCell = deptActivities.filter((a) => a.semester === s)
-                      const isCellActive = department === deptName && semester === String(s)
-                      return (
-                        <td key={s} className="matrix-count-cell">
-                          {matchesInCell.length > 0 ? (
-                            <button
-                              type="button"
-                              className={`matrix-cell-btn font-mono ${isCellActive ? 'is-active' : ''}`}
-                              onClick={() => {
-                                const next = new URLSearchParams(window.location.search)
-                                next.set('department', deptName)
-                                next.set('semester', String(s))
-                                next.set('group', 'semester')
-                                setParameters(next, { replace: true })
-                              }}
-                              aria-label={`${matchesInCell.length} activities in ${deptName} Semester ${s}. Click to filter.`}
-                            >
-                              {matchesInCell.length}
-                            </button>
-                          ) : (
-                            <span className="matrix-empty font-mono">—</span>
-                          )}
-                        </td>
-                      )
-                    })}
-                    <td className="matrix-total-cell font-mono">{deptActivities.length}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </section>
+      {/* LEFT VERTICAL LERPED SPINE PROGRESS SCROLLER (>= 1360px) + 2px MOBILE TOP BAR */}
+      {groupBy === 'semester' && semesterGroups.length >= 2 && (
+        <ActivitySpine
+          items={ACTIVITIES_SPINE_ITEMS.filter((item) =>
+            semesterGroups.some((g) => g.id === item.id),
+          )}
+        />
       )}
 
-      {/* 6. SPLIT LAYOUT PER SEMESTER (A3 Specification: Left Sticky Panel + Right Hairline Pictogram Rows) */}
-      {groupBy !== 'matrix' && (
-        <div className="activity-directory-groups">
-          {filtered.length === 0 ? (
-            <div className="empty-state">
-              <h2 className="font-display">No activities match these filters</h2>
-              <p className="font-body">Try clearing search terms or selecting all departments.</p>
-              <button className="outline-button font-mono" type="button" onClick={clearFilters}>
+      {/* MAIN VISUAL CATALOG */}
+      <section className="act-catalog-band">
+        <div className="act-container">
+          {groupBy === 'matrix' ? (
+            <div className="activity-matrix-section" aria-label="Curriculum Matrix View">
+              <table className="curriculum-matrix-table">
+                <thead>
+                  <tr>
+                    <th>Department</th>
+                    {[1, 2, 3, 4, 5].map((s) => (
+                      <th key={s}>Sem {s}</th>
+                    ))}
+                    <th>Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {departments.map((deptName) => {
+                    const deptActivities = activities.filter((a) => a.department === deptName)
+                    return (
+                      <tr key={deptName}>
+                        <td>
+                          <strong>{deptName}</strong>
+                        </td>
+                        {[1, 2, 3, 4, 5].map((s) => {
+                          const matches = deptActivities.filter((a) => a.semester === s)
+                          const active = department === deptName && semester === String(s)
+                          return (
+                            <td key={s}>
+                              {matches.length > 0 ? (
+                                <button
+                                  type="button"
+                                  className={`matrix-cell-btn ${active ? 'is-active' : ''}`}
+                                  onClick={() => {
+                                    const next = new URLSearchParams(window.location.search)
+                                    next.set('department', deptName)
+                                    next.set('semester', String(s))
+                                    next.set('group', 'semester')
+                                    setParameters(next, { replace: true })
+                                  }}
+                                  aria-label={`${matches.length} activities in ${deptName} Semester ${s}. Click to filter.`}
+                                >
+                                  {matches.length}
+                                </button>
+                              ) : (
+                                <span className="matrix-empty">—</span>
+                              )}
+                            </td>
+                          )
+                        })}
+                        <td className="matrix-total-cell">{deptActivities.length}</td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
+            </div>
+          ) : filtered.length === 0 ? (
+            <div className="act-empty">
+              <h2>No activities match these filters</h2>
+              <p>Try clearing search terms or switching back to all semesters.</p>
+              <button type="button" className="act-empty-btn" onClick={clearFilters}>
                 Show all 26 activities
               </button>
             </div>
           ) : groupBy === 'semester' ? (
-            // Split layout per semester
-            semesterGroups.map((group) => (
-              <section
-                className="semester-split-section"
-                key={group.id}
-                id={group.id}
-                aria-labelledby={`h-${group.id}`}
-              >
-                {/* LEFT STICKY STAGE PANEL */}
-                <div className="semester-sticky-panel">
-                  <span className="semester-numeral font-display">{group.numeral}</span>
-                  <div className="semester-panel-meta">
-                    <span className="semester-kicker font-mono">SEMESTER {group.sem}</span>
-                    <h2 id={`h-${group.id}`} className="semester-panel-title font-display">
-                      {group.title}
-                    </h2>
-                    <span className="semester-panel-count font-mono">
-                      {group.count} {group.count === 1 ? 'activity' : 'activities'}
+            <div className="act-groups-stack">
+              {semesterGroups.map((group) => (
+                <section
+                  className="semester-split-section act-group-section"
+                  key={group.id}
+                  id={group.id}
+                  aria-labelledby={`h-${group.id}`}
+                >
+                  <header className="act-group-header">
+                    <div>
+                      <span className="act-group-kicker">
+                        0{group.sem} · Semester {group.sem}
+                      </span>
+                      <h2 id={`h-${group.id}`}>{group.title}</h2>
+                    </div>
+                    <span className="act-group-count">
+                      {group.items.length} {group.items.length === 1 ? 'activity' : 'activities'}
                     </span>
+                  </header>
+                  <div className={layoutMode === 'list' ? 'act-cards-list' : 'act-cards-grid'}>
+                    {group.items.map((activity) => renderCard(activity, true))}
                   </div>
-
-                  {/* Cumulative Progress Bar */}
-                  <div
-                    className="semester-cumulative-box"
-                    aria-label={`Cumulative progression: ${group.cumulative} of 26 activities`}
-                  >
-                    <div className="cumulative-label-row font-mono">
-                      <span>CUMULATIVE</span>
-                      <span>{group.cumulative}</span>
-                    </div>
-                    <div className="cumulative-track">
-                      <div className="cumulative-fill" style={{ width: `${group.percent}%` }} />
-                    </div>
-                  </div>
-
-                  <p className="semester-panel-topics font-body">{group.topics}</p>
-                </div>
-
-                {/* RIGHT SPEC-SHEET ROWS LIST WITH HAIRLINE SVG PICTOGRAMS */}
-                <div className="semester-rows-list">
-                  {group.items.map((activity) => {
-                    const faculty = parseFacultySummary(activity.faculty)
-                    const hardwareTags = getHardwareBlueprintTags(activity)
-                    const pictogram = getPictogramKeyForActivity(activity)
-
-                    return (
-                      <article
-                        key={activity.slug}
-                        className="activity-spec-row"
-                        aria-labelledby={`title-${activity.slug}`}
-                      >
-                        {/* 120x90 Hairline SVG Pictogram Diagram Cover (NO generic repeated photos) */}
-                        <div className="activity-diagram-frame">
-                          <HardwarePictogram
-                            name={pictogram}
-                            width={120}
-                            height={90}
-                            strokeWidth={1.25}
-                          />
-                        </div>
-
-                        {/* Activity Copy & Specs */}
-                        <div className="activity-spec-copy">
-                          <div className="activity-spec-dept font-mono">{activity.department}</div>
-                          <h3
-                            id={`title-${activity.slug}`}
-                            className="activity-spec-title font-display"
-                          >
-                            <Link to={`/activities/${activity.slug}${suffix}`}>
-                              {activity.title}
-                            </Link>
-                          </h3>
-
-                          {/* Monospace Hardware Blueprint Tags */}
-                          <div
-                            className="activity-spec-tags"
-                            aria-label="Hardware blueprint specification"
-                          >
-                            {hardwareTags.map((tag) => (
-                              <span key={tag} className="hardware-tag-pill font-mono">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-
-                          {faculty.lead && (
-                            <p className="activity-spec-lead font-body">Lead: {faculty.lead}</p>
-                          )}
-                          <p className="activity-spec-faculty font-body">
-                            <span className="visually-hidden">Faculty: </span>
-                            {faculty.firstTwo}
-                            {faculty.extraCount > 0 && (
-                              <Link
-                                to="/people"
-                                className="faculty-extra-chip font-mono"
-                                title="View all faculty mentors"
-                              >
-                                +{faculty.extraCount}
-                              </Link>
-                            )}
-                          </p>
-                        </div>
-
-                        {/* Preview button with plain + icon (A3/Bug 8) */}
-                        <button
-                          className="directory-row-preview font-mono"
-                          type="button"
-                          aria-label={`Preview ${activity.title}`}
-                          onClick={(event) => openDrawer(activity, event.currentTarget)}
-                        >
-                          Preview <span aria-hidden="true">+</span>
-                        </button>
-                      </article>
-                    )
-                  })}
-                </div>
-              </section>
-            ))
+                </section>
+              ))}
+            </div>
           ) : (
-            // Grouped by Department
-            departmentGroups.map((group) => (
-              <section
-                className="activity-department"
-                key={group.id}
-                id={group.id}
-                aria-labelledby={`h-${group.id}`}
-              >
-                <div className="department-heading">
-                  <h2 id={`h-${group.id}`} className="font-display">
-                    {group.name}
-                  </h2>
-                  <span className="font-mono">
-                    {group.items.length} {group.items.length === 1 ? 'activity' : 'activities'}
-                  </span>
-                </div>
-                <div className="activity-rows-container">
-                  {group.items.map((activity) => {
-                    const faculty = parseFacultySummary(activity.faculty)
-                    const hardwareTags = getHardwareBlueprintTags(activity)
-                    const pictogram = getPictogramKeyForActivity(activity)
-
-                    return (
-                      <article
-                        key={activity.slug}
-                        className="activity-spec-row"
-                        aria-labelledby={`title-${activity.slug}`}
-                      >
-                        <div className="activity-diagram-frame">
-                          <HardwarePictogram
-                            name={pictogram}
-                            width={120}
-                            height={90}
-                            strokeWidth={1.25}
-                          />
-                        </div>
-
-                        <div className="activity-spec-copy">
-                          <span className="activity-spec-sem-tag font-mono">
-                            SEM {activity.semester}
-                          </span>
-                          <h3
-                            id={`title-${activity.slug}`}
-                            className="activity-spec-title font-display"
-                          >
-                            <Link to={`/activities/${activity.slug}${suffix}`}>
-                              {activity.title}
-                            </Link>
-                          </h3>
-
-                          <div
-                            className="activity-spec-tags"
-                            aria-label="Hardware blueprint specification"
-                          >
-                            {hardwareTags.map((tag) => (
-                              <span key={tag} className="hardware-tag-pill font-mono">
-                                {tag}
-                              </span>
-                            ))}
-                          </div>
-
-                          {faculty.lead && (
-                            <p className="activity-spec-lead font-body">Lead: {faculty.lead}</p>
-                          )}
-                          <p className="activity-spec-faculty font-body">
-                            <span className="visually-hidden">Faculty: </span>
-                            {faculty.firstTwo}
-                            {faculty.extraCount > 0 && (
-                              <Link
-                                to="/people"
-                                className="faculty-extra-chip font-mono"
-                                title="View all faculty mentors"
-                              >
-                                +{faculty.extraCount}
-                              </Link>
-                            )}
-                          </p>
-                        </div>
-
-                        <button
-                          className="directory-row-preview font-mono"
-                          type="button"
-                          aria-label={`Preview ${activity.title}`}
-                          onClick={(event) => openDrawer(activity, event.currentTarget)}
-                        >
-                          Preview <span aria-hidden="true">+</span>
-                        </button>
-                      </article>
-                    )
-                  })}
-                </div>
-              </section>
-            ))
+            <div className="act-groups-stack">
+              {departmentGroups.map((group) => (
+                <section
+                  className="activity-department act-group-section"
+                  key={group.id}
+                  id={group.id}
+                  aria-labelledby={`h-${group.id}`}
+                >
+                  <header className="department-heading act-group-header">
+                    <h2 id={`h-${group.id}`}>{group.name}</h2>
+                    <span className="act-group-count">
+                      {group.items.length} {group.items.length === 1 ? 'activity' : 'activities'}
+                    </span>
+                  </header>
+                  <div className={layoutMode === 'list' ? 'act-cards-list' : 'act-cards-grid'}>
+                    {group.items.map((activity) => renderCard(activity, true))}
+                  </div>
+                </section>
+              ))}
+            </div>
           )}
         </div>
-      )}
+      </section>
 
-      <p className="activity-source font-mono">
-        Activities and faculty are listed in the ELC programme brief. Diagrams illustrate underlying
-        hardware domains.
-      </p>
-
-      {/* 7. SIDE DRAWER (Deep-linkable via ?view=slug, keyboard accessible, genuine photos only) */}
       {drawerActivity && (
         <ActivityDrawer
           activity={drawerActivity}
-          allActivities={activities}
+          allActivities={filtered.length > 0 ? filtered : activities}
           suffix={suffix}
           onClose={closeDrawer}
           onNavigate={navigateDrawer}

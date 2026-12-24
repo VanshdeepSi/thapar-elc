@@ -3,7 +3,12 @@ import { projects } from '../../../data/content'
 import useReducedMotion from '../../../hooks/useReducedMotion'
 
 const thar = projects.find((project) => project.id === 'thar-ev')
-const CYCLE_DURATION = 32.0
+const AUTO_READY_END = 4.2
+const COUNTDOWN_END = 5.6
+const FLIGHT_DURATION = 5.0
+const FLIGHT_END = COUNTDOWN_END + FLIGHT_DURATION
+const EXITED_END = FLIGHT_END + 2.8
+const CYCLE_DURATION = EXITED_END + 2.2
 
 // Accelerating ease for rocket trajectory: cubic-bezier(.4, 0, .9, .5)
 function solveCubicBezier(t: number, p1x: number, p1y: number, p2x: number, p2y: number): number {
@@ -1771,63 +1776,62 @@ export default function EngineeringScene() {
         currentMode = 'ready'
       } else if (anim.manualControl) {
         // MANUAL INTERACTION: user clicked LAUNCH or RESET ROCKET
-        if (tCycle < 12.0) {
+        if (tCycle < AUTO_READY_END) {
           rocketOpacity = 1
-          towerBeaconOn = false
+          towerBeaconOn = Math.sin(tCycle * Math.PI * 1.4) > 0.65
           currentMode = 'ready'
-        } else if (tCycle < 13.2) {
+        } else if (tCycle < COUNTDOWN_END) {
           rocketOpacity = 1
-          const blinkPhase = (tCycle - 12.0) / 1.2
+          const blinkPhase = (tCycle - AUTO_READY_END) / (COUNTDOWN_END - AUTO_READY_END)
           towerBeaconOn = Math.sin(blinkPhase * Math.PI * 6) > 0
           currentMode = 'counting'
-        } else if (tCycle < 18.7) {
+        } else if (tCycle < FLIGHT_END) {
           rocketInFlight = true
           currentMode = 'flying'
-          tLaunch = tCycle - 13.2
-          const flightTau = tLaunch / 5.5
+          tLaunch = tCycle - COUNTDOWN_END
+          const flightTau = tLaunch / FLIGHT_DURATION
           flightProgress = solveCubicBezier(flightTau, 0.4, 0, 0.9, 0.5)
           rocketOpacity = flightProgress > 0.88 ? Math.max(0, (1 - flightProgress) / 0.12) : 1
           trailAlpha = 0.55
         } else {
-          // EXITED: Rocket stays exited waiting for user to click RESET ROCKET!
+          // EXITED: Rocket stays exited waiting for user to click RESET ROCKET, then auto-resumes
           rocketOpacity = 0
           currentMode = 'exited'
           if (shouldAnimate) anim.manualExitedTimer += dt
-          trailAlpha = Math.max(0.08, 0.55 * (1 - anim.manualExitedTimer / 8.0))
-          // Safety timeout: if untouched for 60s, revert to ambient cycle
-          if (anim.manualExitedTimer > 60.0) {
+          trailAlpha = Math.max(0.08, 0.55 * (1 - anim.manualExitedTimer / 6.0))
+          if (anim.manualExitedTimer > 18.0) {
             anim.manualControl = false
             anim.manualExitedTimer = 0
-            anim.elapsedSceneTime = 0.0
+            anim.elapsedSceneTime = EXITED_END
           }
         }
       } else {
-        // PASSIVE DEMO CYCLE (Ambient auto-launch and auto-respawn)
-        if (tCycle < 12.0) {
+        // PASSIVE DEMO CYCLE (Ambient auto-launch every ~15.6s and auto-respawn)
+        if (tCycle < AUTO_READY_END) {
           rocketOpacity = 1
-          towerBeaconOn = false
+          towerBeaconOn = Math.sin(tCycle * Math.PI * 1.4) > 0.65
           currentMode = 'ready'
-        } else if (tCycle < 13.2) {
+        } else if (tCycle < COUNTDOWN_END) {
           rocketOpacity = 1
-          const blinkPhase = (tCycle - 12.0) / 1.2
+          const blinkPhase = (tCycle - AUTO_READY_END) / (COUNTDOWN_END - AUTO_READY_END)
           towerBeaconOn = Math.sin(blinkPhase * Math.PI * 6) > 0
           currentMode = 'counting'
-        } else if (tCycle < 18.7) {
+        } else if (tCycle < FLIGHT_END) {
           rocketInFlight = true
           currentMode = 'flying'
-          tLaunch = tCycle - 13.2
-          const flightTau = tLaunch / 5.5
+          tLaunch = tCycle - COUNTDOWN_END
+          const flightTau = tLaunch / FLIGHT_DURATION
           flightProgress = solveCubicBezier(flightTau, 0.4, 0, 0.9, 0.5)
           rocketOpacity = flightProgress > 0.88 ? Math.max(0, (1 - flightProgress) / 0.12) : 1
           trailAlpha = 0.55
-        } else if (tCycle < 28.5) {
+        } else if (tCycle < EXITED_END) {
           rocketOpacity = 0
           currentMode = 'exited'
-          const fadeProgress = (tCycle - 18.7) / 9.8
+          const fadeProgress = (tCycle - FLIGHT_END) / (EXITED_END - FLIGHT_END)
           trailAlpha = Math.max(0.08, 0.55 * (1 - fadeProgress))
         } else {
           currentMode = 'ready'
-          rocketOpacity = (tCycle - 28.5) / 3.5
+          rocketOpacity = (tCycle - EXITED_END) / (CYCLE_DURATION - EXITED_END)
           trailAlpha = 0.08
         }
       }
@@ -1933,7 +1937,7 @@ export default function EngineeringScene() {
       }
 
       // 7. Active Rocket Exhaust Trail
-      if (trailAlpha > 0.01 && (rocketInFlight || tCycle >= 18.7)) {
+      if (trailAlpha > 0.01 && (rocketInFlight || tCycle >= FLIGHT_END)) {
         ctx.save()
         ctx.beginPath()
         ctx.strokeStyle = `rgba(190, 30, 45, ${trailAlpha})`
@@ -2142,7 +2146,7 @@ export default function EngineeringScene() {
       // User clicked LAUNCH: Start countdown immediately!
       anim.manualControl = true
       anim.manualExitedTimer = 0.0
-      anim.elapsedSceneTime = 12.0
+      anim.elapsedSceneTime = AUTO_READY_END
       anim.lastRocketMode = 'counting'
       setRocketState('counting')
       setAnnouncement('Rocket launch sequence initiated.')

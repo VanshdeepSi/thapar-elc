@@ -13,48 +13,32 @@ export default function FacultyProfiles({
   const leaders = useMemo(() => faculty.slice(0, 2), [])
 
   return (
-    <section className="leadership-section-wrapper" aria-labelledby="leadership-heading">
-      <div className="leadership-section-header">
-        <div className="centre-kicker font-mono">
-          <span aria-hidden="true" />
-          FACULTY MENTORSHIP &amp; GOVERNANCE
-        </div>
-        <h2 id="leadership-heading" className="font-display">
-          <Link
-            to="/people"
-            style={{
-              color: 'inherit',
-              textDecoration: 'none',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.color = '#be1e2d')}
-            onMouseLeave={(e) => (e.currentTarget.style.color = 'inherit')}
-            title="View all faculty & department coordinators"
-          >
+    <div>
+      <div className="home-leaders-header">
+        <div>
+          <p className="home-kicker">Faculty mentorship &amp; governance</p>
+          <h2 id="leadership-heading" className="home-band-title">
             Leadership and mentorship
-            <span style={{ fontSize: '0.7em', color: '#be1e2d' }} aria-hidden="true">
-              ↗
-            </span>
-          </Link>
-        </h2>
-        <p className="font-body">
-          Faculty expertise supports the work from its first idea to its practical application.
-        </p>
+          </h2>
+          <p className="home-band-lead">
+            Faculty guidance anchors every studio build from concept to tested hardware.
+          </p>
+        </div>
+        <Link to="/people" className="home-action-link">
+          Meet all {faculty.length} faculty <span aria-hidden="true">→</span>
+        </Link>
       </div>
 
-      {/* TWO PROMINENT CENTRE LEADERS */}
-      <div className="leadership-duo-grid" role="region" aria-label="ELC Leadership">
+      <div className="home-leaders-grid" role="region" aria-label="ELC Leadership">
         {leaders.map((leader) => (
           <button
             key={leader.id}
             type="button"
-            className="leader-spotlight-card"
+            className="home-leader-card"
             onClick={(e) => onSelect(leader.id, e.currentTarget)}
             aria-label={`View full leadership profile: ${leader.name}, ${leader.role}`}
           >
-            <div className="leader-portrait-frame">
+            <div className="home-leader-photo">
               <img
                 src={leader.photo}
                 alt={leader.name}
@@ -63,23 +47,19 @@ export default function FacultyProfiles({
                 loading="lazy"
                 decoding="async"
                 style={{ objectPosition: leader.photoPosition }}
-                className="leader-portrait-img"
               />
             </div>
-            <div className="leader-info-content">
-              <span className="leader-role-kicker font-mono">{leader.role}</span>
-              <h3 className="leader-name font-display">{leader.name}</h3>
-              <p className="leader-designation font-body">
+            <div className="home-leader-info">
+              <span className="home-leader-role">{leader.role}</span>
+              <h3>{leader.name}</h3>
+              <p className="home-leader-dept">
                 {leader.designation} · {leader.department}
               </p>
-              {leader.specialisation && (
-                <p className="leader-spec font-body">{leader.specialisation}</p>
-              )}
-              {leader.email && <span className="leader-email font-mono">{leader.email}</span>}
+              {leader.email && <span className="home-leader-email">{leader.email}</span>}
             </div>
           </button>
         ))}
       </div>
-    </section>
+    </div>
   )
 }

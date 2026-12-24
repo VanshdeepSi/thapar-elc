@@ -3,6 +3,11 @@ import type { projects } from '../../data/content'
 import SpotlightCard from '../ui/SpotlightCard'
 
 type Project = (typeof projects)[number]
+const hiResCardSrc: Record<string, string> = {
+  'thar-ev': '/images/project-thar-ev.jpg',
+  'outdoor-autonomous-vehicle': '/images/project-dbw-rover.jpg',
+}
+
 export default function ProjectCard({
   project,
   suffix = '',
@@ -10,6 +15,7 @@ export default function ProjectCard({
   project: Project
   suffix?: string
 }) {
+  const imageSrc = hiResCardSrc[project.id] ?? project.photo.preview
   return (
     <SpotlightCard className="work-card" id={`project-${project.id}`}>
       <Link
@@ -19,7 +25,7 @@ export default function ProjectCard({
       >
         <div className={`work-image ${project.photo.kind === 'poster' ? 'is-poster' : ''}`}>
           <img
-            src={project.photo.preview}
+            src={imageSrc}
             alt={project.photo.alt}
             width={project.photo.width}
             height={project.photo.height}

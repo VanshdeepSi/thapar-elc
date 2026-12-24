@@ -1,181 +1,251 @@
+import { useState, useRef, type KeyboardEvent } from 'react'
 import { Link } from 'react-router-dom'
-import PageFrame from '../../components/layout/PageFrame'
 import SourceNote from '../../components/ui/SourceNote'
-import { useState } from 'react'
-import { gallery, projects } from '../../data/content'
 import HardwarePictogram, { type PictogramKey } from '../../components/media/HardwarePictogram'
 
-const spaces = [
+const spaces: Array<{
+  id: string
+  code: string
+  name: string
+  tagline: string
+  diagram: PictogramKey
+  summary: string
+  tools: string[]
+  image: string
+  alt: string
+  link: string
+  action: string
+}> = [
   {
+    id: 'mechanical',
+    code: 'Studio 01',
     name: 'Mechanical makerspace',
-    subtitle: 'Give a design its physical form.',
-    detail:
-      'A space for mechanical fabrication, assembly and experimentation. Documented projects include the THAR-EV conversion and student-built materials-testing machines.',
-    photo: projects[2].photo,
-    link: '/projects/materials-testing-machines',
-    action: 'Explore materials-testing machines',
-  },
-  {
-    name: 'Electrical & electronics makerspace',
-    subtitle: 'Connect the parts. Understand the system.',
-    detail:
-      'A space for work with circuits, sensors and electronic control. The activity programme connects programming and electronics through Arduino, measurement and instrumentation.',
-    photo: gallery[0],
-    link: '/activities',
-    action: 'Browse the activity programme',
-  },
-  {
-    name: 'Robotics makerspace',
-    subtitle: 'Make sensing become movement.',
-    detail:
-      'A space for bringing mechanisms, actuators and control together. Robotic-arm activities introduce design, assembly, Arduino programming and iterative testing.',
-    photo: gallery[2],
-    link: '/activities/robotic-arm-arduino',
-    action: 'Explore the robotic-arm activity',
-  },
-]
-
-const studioTools: { diagram: PictogramKey; tools: string[]; label: string }[] = [
-  {
+    tagline: 'Turn sketches into working hardware.',
     diagram: 'cad-tools',
-    tools: ['Fabrication & assembly', 'Materials testing', 'Mechanical design'],
-    label: 'Design → fabricate → test',
+    summary:
+      'Fabrication, machining, and assembly turning CAD models into working chassis, suspension rigs, and materials-testing machines.',
+    tools: [
+      'Multi-axis CNC laser cutting system',
+      'FDM 3D printing farm & tooling bay',
+      'Benchtop lathes & milling machines',
+      'Tensile & compression testing rigs',
+    ],
+    image: '/images/gen-infra-mech.jpg',
+    alt: 'Precision milling machine handwheel and bed inside the mechanical fabrication bay',
+    link: '/projects/thar-ev',
+    action: 'Explore THAR-EV →',
   },
   {
+    id: 'electrical',
+    code: 'Studio 02',
+    name: 'Electrical & electronics makerspace',
+    tagline: 'Measure, wire, and debug real signals.',
     diagram: 'pcb',
-    tools: ['Sensors & measurement', 'Arduino programming', 'Electronic control'],
-    label: 'Connect → measure → refine',
+    summary:
+      'Dedicated benches for circuit prototyping, chemical PCB etching, sensor interfacing, and switch-mode power validation.',
+    tools: [
+      '4-channel digital storage oscilloscopes',
+      'Temperature-controlled soldering stations',
+      'Dual-channel DC power supplies (0–30V)',
+      'PCB etching tanks & multimeter suites',
+    ],
+    image: '/images/studio-electrical-wide.jpg',
+    alt: 'JEE-1 ventilator electronic control prototype built inside the electrical makerspace',
+    link: '/activities?department=Electronics+%26+Communication',
+    action: 'Browse ECE activities →',
   },
   {
+    id: 'robotics',
+    code: 'Studio 03',
+    name: 'Robotics makerspace',
+    tagline: 'Make sensing become movement.',
     diagram: 'robotic-arm',
-    tools: ['Mechanisms & actuators', 'Robotic-arm assembly', 'Motion control'],
-    label: 'Sense → compute → move',
+    summary:
+      'Integration studio combining mechanical arms, actuators, stereo vision, and control firmware for autonomous rovers and robots.',
+    tools: [
+      '6-DOF articulated robotic arms & servos',
+      'NVIDIA Jetson edge AI compute kits',
+      'Stereo depth cameras & OpenCV rigs',
+      'Drive-by-wire & robot testing space',
+    ],
+    image: '/images/gen-infra-robotics.jpg',
+    alt: 'Yellow articulated robotic arm operating on a steel beam inside the robotics bay',
+    link: '/activities/robotic-arm-arduino',
+    action: 'Explore robotic-arm activity →',
   },
 ]
 
 export default function InfrastructurePage() {
-  const [selected, setSelected] = useState(0)
-  const space = spaces[selected]
-  const studio = studioTools[selected]
+  const [activeIndex, setActiveIndex] = useState(0)
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
+  const activeSpace = spaces[activeIndex]
+
+  const selectTab = (nextIndex: number, moveFocus = false) => {
+    setActiveIndex(nextIndex)
+    if (moveFocus) tabRefs.current[nextIndex]?.focus()
+  }
+
+  const handleTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    const last = spaces.length - 1
+    if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      selectTab(index === last ? 0 : index + 1, true)
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      selectTab(index === 0 ? last : index - 1, true)
+    } else if (event.key === 'Home') {
+      event.preventDefault()
+      selectTab(0, true)
+    } else if (event.key === 'End') {
+      event.preventDefault()
+      selectTab(last, true)
+    }
+  }
+
   return (
-    <PageFrame
-      name="Infrastructure"
-      title="Room to think. Tools to make."
-      intro="Shared activity spaces and dedicated makerspaces support the journey from an early sketch to an assembled, tested prototype."
-    >
-      <div className="facility-overview">
-        <img src={gallery[5].src} alt={gallery[5].alt} width="400" height="266" />
-        <div>
-          <p className="centre-kicker">The shared workspace</p>
-          <h2>Built for working together.</h2>
-          <dl>
-            <div>
+    <main id="page-content" className="infra-editorial-page inner-page" tabIndex={-1}>
+      {/* FULL-BLEED STUDIO HERO */}
+      <section className="infra-hero" aria-label="Infrastructure overview">
+        <img
+          src="/images/gen-infra-hero.jpg"
+          alt="Bright open university makerspace hall with collaborative workbenches, prototyping tools, and shelving"
+        />
+        <div className="infra-hero-scrim" aria-hidden="true" />
+        <div className="infra-inner infra-hero-content">
+          <p className="infra-kicker infra-kicker--light">Infrastructure</p>
+          <h1>Room to think. Tools to make.</h1>
+          <p className="infra-hero-lead">
+            Shared activity spaces and three dedicated makerspaces carry every build from early
+            sketch to tested hardware.
+          </p>
+        </div>
+      </section>
+
+      {/* DEEP NAVY CAPACITY STRIP */}
+      <section className="infra-band infra-band--navy" aria-label="Facility capacity">
+        <div className="infra-inner infra-inner--tight">
+          <dl className="infra-metrics-grid">
+            <div className="infra-metric">
               <dt>Activity spaces</dt>
               <dd>3</dd>
             </div>
-            <div>
+            <div className="infra-metric">
               <dt>Powered workbenches with internet</dt>
               <dd>60</dd>
             </div>
-            <div>
+            <div className="infra-metric">
               <dt>Students accommodated</dt>
               <dd>240</dd>
             </div>
           </dl>
-          <p>
-            Documented activity-space capacity; access and availability are coordinated by the
-            centre.
-          </p>
         </div>
-      </div>
-      <section className="centre-section" aria-labelledby="makerspaces-heading">
-        <div className="centre-section-title">
-          <p className="centre-kicker">Three makerspaces</p>
-          <h2 id="makerspaces-heading">Different tools. A shared way of learning.</h2>
-        </div>
-        <div className="studio-workbench">
-          <div className="workbench-tabs" role="tablist" aria-label="Explore makerspaces">
-            {spaces.map((item, index) => (
-              <button
-                key={item.name}
-                id={`studio-tab-${index}`}
-                type="button"
-                role="tab"
-                aria-selected={selected === index}
-                aria-controls={`studio-panel-${index}`}
-                tabIndex={selected === index ? 0 : -1}
-                onClick={() => setSelected(index)}
-                onKeyDown={(event) => {
-                  const next =
-                    event.key === 'ArrowRight'
-                      ? (selected + 1) % spaces.length
-                      : event.key === 'ArrowLeft'
-                        ? (selected + spaces.length - 1) % spaces.length
-                        : event.key === 'Home'
-                          ? 0
-                          : event.key === 'End'
-                            ? spaces.length - 1
-                            : null
-                  if (next !== null) {
-                    event.preventDefault()
-                    setSelected(next)
-                    document.getElementById(`studio-tab-${next}`)?.focus()
-                  }
-                }}
-              >
-                <span>0{index + 1}</span>
-                {item.name}
-                <span aria-hidden="true">↗</span>
-              </button>
-            ))}
-          </div>
+      </section>
+
+      {/* INTERACTIVE STUDIO EXPLORER (SINGLE TABPANEL) + VISUAL OVERVIEW STRIP */}
+      <section className="infra-band infra-band--paper" aria-labelledby="makerspaces-heading">
+        <div className="infra-inner">
+          <p className="infra-kicker">Three makerspaces</p>
+          <h2 id="makerspaces-heading" className="about-section-h2" style={{ marginBottom: '28px' }}>
+            Different tools. One open workshop.
+          </h2>
+
           <div
-            className="workbench-panel"
-            role="tabpanel"
-            id={`studio-panel-${selected}`}
-            aria-labelledby={`studio-tab-${selected}`}
-            key={selected}
-            tabIndex={0}
+            className="infra-tablist"
+            role="tablist"
+            aria-label="Explore makerspaces"
           >
-            <figure className="workbench-photo">
-              <img
-                src={space.photo.src}
-                alt={space.photo.alt}
-                width={space.photo.width}
-                height={space.photo.height}
-                loading="lazy"
-              />
-              <figcaption>0{selected + 1} / Related work at ELC</figcaption>
-            </figure>
-            <div className="workbench-spec">
-              <div className="workbench-diagram" aria-hidden="true">
-                <HardwarePictogram name={studio.diagram} width={160} height={120} />
+            {spaces.map((space, idx) => {
+              const selected = idx === activeIndex
+              return (
+                <button
+                  key={space.id}
+                  ref={(el) => {
+                    tabRefs.current[idx] = el
+                  }}
+                  id={`studio-tab-${space.id}`}
+                  type="button"
+                  role="tab"
+                  className={`infra-tab ${selected ? 'is-active' : ''}`}
+                  aria-selected={selected}
+                  aria-controls={`studio-panel-${space.id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => selectTab(idx)}
+                  onKeyDown={(e) => handleTabKeyDown(e, idx)}
+                >
+                  <span className="infra-tab-code">{space.code}</span>
+                  <span className="infra-tab-name">{space.name}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <article
+            id={`studio-panel-${activeSpace.id}`}
+            role="tabpanel"
+            aria-labelledby={`studio-tab-${activeSpace.id}`}
+            className="infra-space-row infra-space-panel"
+          >
+            <div className="infra-space-media">
+              <img src={activeSpace.image} alt={activeSpace.alt} />
+            </div>
+            <div className="infra-space-copy">
+              <div className="infra-space-head">
+                <div>
+                  <p className="infra-kicker">{activeSpace.code}</p>
+                  <h3>{activeSpace.tagline}</h3>
+                </div>
+                <div className="infra-space-diagram" aria-hidden="true">
+                  <HardwarePictogram name={activeSpace.diagram} width={116} height={86} />
+                </div>
               </div>
-              <p className="centre-kicker">{studio.label}</p>
-              <h3>{space.subtitle}</h3>
-              <p>{space.detail}</p>
-              <ul>
-                {studio.tools.map((tool) => (
+              <p className="infra-space-name">{activeSpace.name}</p>
+              <p>{activeSpace.summary}</p>
+              <ul className="infra-space-tools">
+                {activeSpace.tools.map((tool) => (
                   <li key={tool}>{tool}</li>
                 ))}
               </ul>
-              <Link className="centre-text-link" to={space.link}>
-                {space.action} ↗
+              <Link to={activeSpace.link} className="home-action-link">
+                {activeSpace.action}
               </Link>
             </div>
+          </article>
+
+          <div className="infra-thumbs-row" aria-label="Quick makerspace preview">
+            {spaces.map((space, idx) => (
+              <button
+                key={space.id}
+                type="button"
+                className={`infra-thumb-card ${idx === activeIndex ? 'is-active' : ''}`}
+                onClick={() => selectTab(idx)}
+              >
+                <div className="infra-thumb-media">
+                  <img src={space.image} alt="" loading="lazy" />
+                </div>
+                <span className="infra-thumb-code">{space.code}</span>
+                <span className="infra-thumb-title">{space.name}</span>
+              </button>
+            ))}
           </div>
         </div>
       </section>
-      <div className="centre-callout">
-        <div>
-          <h2>Planning a visit or a project?</h2>
-          <p>Contact the centre about access, equipment and the right space for your work.</p>
+
+      {/* WARM STONE CALLOUT */}
+      <section className="infra-band infra-band--stone">
+        <div className="infra-inner infra-inner--tight infra-callout-row">
+          <div>
+            <h2>Planning a visit or a project?</h2>
+            <p>Contact the centre about studio access, equipment, and team scheduling.</p>
+          </div>
+          <Link className="infra-btn infra-btn--navy" to="/contact">
+            Contact ELC ↗
+          </Link>
         </div>
-        <Link className="button-link" to="/contact">
-          Contact ELC ↗
-        </Link>
+      </section>
+
+      <div className="infra-inner infra-inner--tight">
+        <SourceNote />
       </div>
-      <SourceNote />
-    </PageFrame>
+    </main>
   )
 }
