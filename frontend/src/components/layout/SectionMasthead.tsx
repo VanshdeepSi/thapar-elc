@@ -1,18 +1,46 @@
 import type { ReactNode } from 'react'
 
-/** A shared editorial opening, with a small engineering drawing rather than stock imagery. */
+export interface MastheadHeroImage {
+  src: string
+  alt: string
+  objectPosition?: string
+}
+
+/** A shared editorial opening, supporting full-bleed photographic heroes matching /about and /infrastructure. */
 export default function SectionMasthead({
   name,
   title,
   intro,
+  heroImage,
   children,
 }: {
   name: string
   title: ReactNode
   intro: string
+  heroImage?: MastheadHeroImage
   children?: ReactNode
 }) {
   const isTeamPage = name === 'Our Team'
+
+  if (heroImage) {
+    return (
+      <header className="section-masthead section-masthead--photo">
+        <img
+          src={heroImage.src}
+          alt={heroImage.alt}
+          className="masthead-photo-img"
+          style={heroImage.objectPosition ? { objectPosition: heroImage.objectPosition } : undefined}
+        />
+        <div className="masthead-photo-scrim" aria-hidden="true" />
+        <div className="masthead-photo-inner">
+          <p className="masthead-photo-kicker">{name}</p>
+          <h1>{title}</h1>
+          <p className="masthead-intro">{intro}</p>
+          {children && <div className="masthead-photo-actions">{children}</div>}
+        </div>
+      </header>
+    )
+  }
 
   return (
     <header className={`section-masthead ${isTeamPage ? 'team-section-masthead' : ''}`}>

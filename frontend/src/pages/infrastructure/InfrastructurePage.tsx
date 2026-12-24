@@ -108,7 +108,8 @@ export default function InfrastructurePage() {
       <section className="infra-hero" aria-label="Infrastructure overview">
         <img
           src="/images/gen-infra-hero.jpg"
-          alt="Bright open university makerspace hall with collaborative workbenches, prototyping tools, and shelving"
+          alt="Precision articulated robotic arm machining a large steel gear assembly inside a glass-walled engineering fabrication cell"
+          style={{ objectPosition: 'center 38%' }}
         />
         <div className="infra-hero-scrim" aria-hidden="true" />
         <div className="infra-inner infra-hero-content">

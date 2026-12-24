@@ -530,7 +530,7 @@ export default function AboutPage() {
       <section className="about-full-hero" aria-label="Institutional Mandate">
         <img
           src="/images/gen-about-hero.jpg"
-          alt="Students calibrating a CNC router inside a collaborative university fabrication lab"
+          alt="Hands-on engineering machine shop equipped with a benchtop milling machine, drill press, lathe, and organized wall tool racks"
           className="about-full-hero-img"
         />
         <div className="about-full-hero-scrim" aria-hidden="true" />

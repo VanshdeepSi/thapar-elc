@@ -15,6 +15,11 @@ export default function PublicationsPage() {
       name="Publications"
       title="The work, documented."
       intro="Read original student project posters and explore the methods, prototypes and findings recorded by ELC teams."
+      heroImage={{
+        src: '/images/hero-publications.jpg',
+        alt: 'Deep-navy structural engineering blueprint layout showing technical elevation studies',
+        objectPosition: 'center 50%',
+      }}
     >
       <div className="archive-register" aria-label="Publication collection">
         <div>

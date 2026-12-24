@@ -247,37 +247,21 @@ export default function ContactPage() {
   const sending = status === 'sending'
   return (
     <main id="page-content" className="contact-page" tabIndex={-1}>
-      <header className="contact-hero contact-rise">
-        <div className="contact-hero-copy">
+      <header className="contact-hero contact-hero--photo contact-rise">
+        <img
+          src="/images/hero-contact.jpg"
+          alt="Thapar Institute campus building facade surrounded by trees and courtyard walkway"
+          className="masthead-photo-img"
+          style={{ objectPosition: 'center 48%' }}
+        />
+        <div className="masthead-photo-scrim" aria-hidden="true" />
+        <div className="masthead-photo-inner">
+          <p className="masthead-photo-kicker">Contact</p>
           <h1 className="font-display">Start a conversation.</h1>
           <p className="contact-intro font-body">
             Have a question about learning at ELC, a project idea or a potential collaboration? Send
             an enquiry below, or find us on campus.
           </p>
-        </div>
-        <div className="masthead-drawing contact-drawing" aria-hidden="true">
-          <svg viewBox="0 0 280 180" fill="none">
-            <path className="drawing-guide" d="M20 90h240M140 15v150M25 25h230v130H25z" />
-            <path className="drawing-guide" d="M40 40h64v44H40zM40 40l32 24 32-24" />
-            <path className="contact-route" d="M108 62c28 0 42 30 62 44" />
-            <g className="drawing-orbit">
-              <path d="M172 118a24 24 0 0 1 48 0" />
-              <path d="M164 118a32 32 0 0 1 64 0" />
-              <circle cx="196" cy="118" r="5" className="drawing-hub" />
-            </g>
-            <circle cx="132" cy="72" r="4" className="drawing-node" />
-            <circle cx="156" cy="92" r="4" className="drawing-node" />
-            <path
-              className="contact-pin"
-              d="M196 82c-8 0-14 6-14 13 0 10 14 23 14 23s14-13 14-23c0-7-6-13-14-13Z"
-            />
-            <circle cx="196" cy="95" r="4.5" className="contact-pin-dot" />
-            <path
-              className="drawing-ticks"
-              d="M20 20v10m-5-5h10m230-5v10m-5-5h10M20 150v10m-5-5h10m230-5v10m-5-5h10"
-            />
-          </svg>
-          <span>Every build starts with a question.</span>
         </div>
       </header>
 

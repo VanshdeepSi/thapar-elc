@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { learningAreas, learningJourney } from '../../../data/content'
 
 const domainImages = [
@@ -22,6 +23,7 @@ const domainImages = [
 
 export default function LearningSection() {
   const [activeArea, setActiveArea] = useState<number>(0)
+  const [activeStep, setActiveStep] = useState<number>(0)
   const railRef = useRef<HTMLDivElement>(null)
   const [railDrawn, setRailDrawn] = useState(false)
 
@@ -67,8 +69,7 @@ export default function LearningSection() {
 
   const area = learningAreas[activeArea] || learningAreas[0]
   const visual = domainImages[activeArea] || domainImages[0]
-  const topSteps = learningJourney.slice(0, 4)
-  const bottomSteps = learningJourney.slice(4)
+  const currentStep = learningJourney[activeStep] || learningJourney[0]
 
   return (
     <div className="home-learning-block">
@@ -78,7 +79,7 @@ export default function LearningSection() {
           Learning at ELC
         </h2>
         <p className="home-band-lead">
-          Explore the disciplines, tools, and seven-step hands-on cycle behind every studio build.
+          Explore the disciplines, tools, and simple four-step cycle behind every studio build.
         </p>
       </div>
 
@@ -152,62 +153,90 @@ export default function LearningSection() {
         </div>
       </div>
 
-      {/* RESTORED 7-STEP CONNECTED 4 + 3 ANIMATED CRIMSON RAIL */}
+      {/* SIMPLIFIED 4-STEP INTERACTIVE PROCESS */}
       <div
         className="home-journey-rail-block"
         ref={railRef}
         role="region"
-        aria-label="Seven-step engineering journey"
+        aria-label="How a project comes together"
       >
         <div className="home-journey-rail-header">
-          <p className="home-kicker">The ELC pedagogy</p>
-          <h3>From a question to a working solution</h3>
+          <div>
+            <p className="home-kicker">How it works</p>
+            <h3>How a project comes together</h3>
+            <p className="home-journey-subtitle">
+              Four simple steps from an idea to something you can hold.
+            </p>
+          </div>
+          <span className="home-journey-count" aria-hidden="true">
+            0{activeStep + 1} / 0{learningJourney.length}
+          </span>
         </div>
 
-        <div className="home-journey-rows-stack">
-          <div className="home-journey-row-rail">
-            <div className="home-journey-trace is-top" aria-hidden="true">
-              <div className={`home-journey-trace-fill ${railDrawn ? 'is-drawn' : ''}`} />
-            </div>
-            <ol className="home-journey-steps-grid" start={1}>
-              {topSteps.map((step, index) => (
-                <li
-                  key={step.title}
-                  className={`home-journey-step-item ${railDrawn ? 'is-drawn' : ''}`}
-                  style={{ transitionDelay: `${index * 160}ms` }}
-                >
-                  <div className="home-step-node-wrap">
-                    <span className="home-journey-node">0{index + 1}</span>
-                  </div>
-                  <h4>{step.title}</h4>
-                  <p>{step.description}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
+        <div
+          className={`home-journey-track ${railDrawn ? 'is-drawn' : ''}`}
+          role="tablist"
+          aria-label="Project steps"
+        >
+          {learningJourney.map((step, index) => {
+            const isSelected = activeStep === index
+            const isCompleted = index < activeStep
+            const lineActive = railDrawn && index < activeStep
+            return (
+              <button
+                key={step.title}
+                type="button"
+                role="tab"
+                id={`journey-tab-${index}`}
+                aria-selected={isSelected}
+                aria-controls="journey-active-panel"
+                tabIndex={isSelected ? 0 : -1}
+                className={`home-journey-step-btn ${isSelected ? 'is-active' : ''} ${isCompleted ? 'is-completed' : ''} ${lineActive ? 'is-line-filled' : ''}`}
+                style={{ transitionDelay: railDrawn ? `${index * 80}ms` : '0ms' }}
+                onClick={() => setActiveStep(index)}
+                onKeyDown={(event) => {
+                  const next =
+                    event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                      ? (index + 1) % learningJourney.length
+                      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                        ? (index + learningJourney.length - 1) % learningJourney.length
+                        : event.key === 'Home'
+                          ? 0
+                          : event.key === 'End'
+                            ? learningJourney.length - 1
+                            : null
+                  if (next !== null) {
+                    event.preventDefault()
+                    setActiveStep(next)
+                    document.getElementById(`journey-tab-${next}`)?.focus()
+                  }
+                }}
+              >
+                <span className="home-step-node-wrap">
+                  <span className="home-journey-node">0{index + 1}</span>
+                </span>
+                <span className="home-step-title">{step.title}</span>
+                <span className="home-step-short">{step.short}</span>
+              </button>
+            )
+          })}
+        </div>
 
-          {bottomSteps.length > 0 && (
-            <div className="home-journey-row-rail">
-              <div className="home-journey-trace is-bottom" aria-hidden="true">
-                <div className={`home-journey-trace-fill is-delayed ${railDrawn ? 'is-drawn' : ''}`} />
-              </div>
-              <ol className="home-journey-steps-grid" start={5}>
-                {bottomSteps.map((step, index) => (
-                  <li
-                    key={step.title}
-                    className={`home-journey-step-item ${railDrawn ? 'is-drawn' : ''}`}
-                    style={{ transitionDelay: `${(index + 4) * 160}ms` }}
-                  >
-                    <div className="home-step-node-wrap">
-                      <span className="home-journey-node">0{index + 5}</span>
-                    </div>
-                    <h4>{step.title}</h4>
-                    <p>{step.description}</p>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
+        <div
+          id="journey-active-panel"
+          role="tabpanel"
+          aria-labelledby={`journey-tab-${activeStep}`}
+          className="home-journey-note"
+        >
+          <div className="home-journey-note-copy">
+            <span className="home-journey-note-label">
+              Step 0{activeStep + 1} · {currentStep.title}
+            </span>
+            <p>{currentStep.description}</p>
+          </div>
+          <Link to="/activities" className="home-action-link">
+            Browse activities <span aria-hidden="true">→</span>
+          </Link>
         </div>
       </div>
     </div>

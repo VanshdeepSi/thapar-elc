@@ -31,6 +31,11 @@ export default function ProjectsPage() {
     <main id="page-content" className="folio-page projects-folio inner-page" tabIndex={-1}>
       <SectionMasthead
         name="Projects"
+        heroImage={{
+          src: '/images/hero-projects.jpg',
+          alt: 'Multi-axis industrial robotic arms assembling an automotive chassis frame inside a fabrication bay',
+          objectPosition: 'center 42%',
+        }}
         title={
           <>
             Engineering you <br />

@@ -35,6 +35,11 @@ export default function PeoplePage() {
     <main id="page-content" className="folio-page people-folio inner-page" tabIndex={-1}>
       <SectionMasthead
         name="People"
+        heroImage={{
+          src: '/images/hero-people.jpg',
+          alt: 'Engineering students collaborating over a circuit board inside an electronics laboratory',
+          objectPosition: 'center 28%',
+        }}
         title={
           <>
             Good questions. <br />

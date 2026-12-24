@@ -64,6 +64,11 @@ export default function NewsPage() {
       name="News"
       title="Moments of progress."
       intro="A look back at student work, prototypes and project milestones documented by the centre."
+      heroImage={{
+        src: '/images/hero-news.jpg',
+        alt: 'Students and spectators gathered around a live robotics competition arena',
+        objectPosition: 'center 45%',
+      }}
     >
       <div className="archive-label">
         <span>From the archive</span>

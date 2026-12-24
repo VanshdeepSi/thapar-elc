@@ -149,39 +149,28 @@ export const learningAreas = [
 
 export const learningJourney = [
   {
-    title: 'Understand the problem',
+    title: 'Ask',
+    short: 'Start with a real problem.',
     description:
-      'Start with a real need, explore the constraints and decide what a useful solution should do.',
+      'Pick a practical need and agree on what a useful working answer should look like.',
   },
   {
-    title: 'Research & explore tools',
+    title: 'Build',
+    short: 'Sketch, wire, code, or machine it.',
     description:
-      'Study relevant course fundamentals, engineering standards and industrial-grade software or hardware tools before building.',
+      'Work in a small team with faculty guidance to turn your idea into a working prototype.',
   },
   {
-    title: 'Ideate & conceptualize',
+    title: 'Test',
+    short: 'Try it, fix it, make it better.',
     description:
-      'Collaborate in small, interdisciplinary teams with faculty mentors to compare approaches and plan the system architecture.',
+      'Measure how it behaves, spot what falls short, and refine the design until it holds up.',
   },
   {
-    title: 'Design and build',
+    title: 'Share',
+    short: 'Demo your work and move forward.',
     description:
-      'Work in a small team to turn the idea into a design, an assembly or a software prototype.',
-  },
-  {
-    title: 'Test and improve',
-    description:
-      'Program, measure and test the solution. Use what you discover to refine the next version.',
-  },
-  {
-    title: 'Document & validate outcomes',
-    description:
-      'Record experimental results, posters and verifiable project evidence to demonstrate measurable engineering outcomes.',
-  },
-  {
-    title: 'Connect the learning',
-    description:
-      'Apply course fundamentals, share the work and carry that experience into larger projects.',
+      'Present a clear demo or poster so your learning carries directly into future projects.',
   },
 ]
 

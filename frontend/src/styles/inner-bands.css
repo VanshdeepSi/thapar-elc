@@ -460,10 +460,10 @@
 }
 
 /* ==========================================================================
-   SEAMLESS FULL-BLEED WARM-STONE MASTHEAD BANDS
-   Replaces boxy rounded containers on /projects, /people, /publications,
-   /news, and /contact with edge-to-edge architectural #f0efe9 bands matching
-   /about and /activities. Zero floating grey rectangles.
+   FULL-BLEED PHOTOGRAPHIC MASTHEAD HEROES
+   Matches /about and /infrastructure across /projects, /people,
+   /publications, /news, and /contact. Flush edge-to-edge behind the
+   floating dock with a directional deep-navy scrim for high-contrast type.
    ========================================================================== */
 html,
 body {
@@ -474,8 +474,8 @@ body {
 .news-editorial.centre-page,
 .projects-folio.folio-page,
 .people-folio.folio-page,
-.contact-page.inner-page {
-  padding-top: calc(var(--header-bottom, 94px) + 18px);
+.contact-page {
+  padding-top: 0 !important;
 }
 
 .publications-editorial.centre-page::before,
@@ -483,42 +483,141 @@ body {
   background: transparent;
 }
 
-.publications-editorial .section-masthead,
-.news-editorial .section-masthead,
-.projects-folio .section-masthead,
-.people-folio .section-masthead,
-.contact-page .contact-hero {
+.publications-editorial .section-masthead.section-masthead--photo,
+.news-editorial .section-masthead.section-masthead--photo,
+.projects-folio .section-masthead.section-masthead--photo,
+.people-folio .section-masthead.section-masthead--photo,
+.contact-page .contact-hero.contact-hero--photo {
   position: relative;
-  background: #f0efe9;
-  border-radius: 0;
-  border: 0;
-  box-shadow: 0 0 0 100vmax #f0efe9;
-  clip-path: inset(-100vmax -100vmax -1px -100vmax);
-  padding: clamp(28px, 3.6vw, 44px) 0 clamp(32px, 4vw, 52px);
-  margin-bottom: clamp(36px, 4.5vw, 56px);
-}
-
-.publications-editorial .section-masthead::after,
-.news-editorial .section-masthead::after,
-.projects-folio .section-masthead::after,
-.people-folio .section-masthead::after,
-.contact-page .contact-hero::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  transform: translateX(-50%);
   width: 100vw;
-  height: 1px;
-  background: rgba(22, 51, 84, 0.14);
-  pointer-events: none;
+  max-width: none;
+  margin-left: calc(50% - 50vw);
+  margin-right: calc(50% - 50vw);
+  margin-top: 0;
+  margin-bottom: clamp(40px, 5vw, 64px);
+  min-height: clamp(390px, 48svh, 490px);
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: #163354;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  clip-path: none;
 }
 
-.publications-editorial .section-masthead .masthead-layout,
-.news-editorial .section-masthead .masthead-layout,
-.projects-folio .section-masthead .masthead-layout,
-.people-folio .section-masthead .masthead-layout {
-  padding-block: 12px 4px;
+.section-masthead--photo::after,
+.contact-hero--photo::after {
+  display: none;
+}
+
+.masthead-photo-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 45%;
+  display: block;
+}
+
+.masthead-photo-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    102deg,
+    rgba(10, 22, 40, 0.9) 0%,
+    rgba(12, 26, 46, 0.72) 48%,
+    rgba(12, 26, 46, 0.34) 100%
+  );
+  z-index: 1;
+}
+
+.masthead-photo-inner {
+  position: relative;
+  z-index: 2;
+  width: min(1240px, calc(100% - 80px));
+  margin-inline: auto;
+  padding-top: calc(var(--header-bottom, 94px) + 44px);
+  padding-bottom: clamp(40px, 5vw, 60px);
+}
+
+.masthead-photo-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-family: var(--font-note);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #f4b8be;
+}
+
+.masthead-photo-kicker::before {
+  content: '';
+  width: 18px;
+  height: 2px;
+  background: #be1e2d;
+  flex-shrink: 0;
+}
+
+.section-masthead--photo h1,
+.contact-hero--photo h1,
+.inner-page .section-masthead--photo h1,
+.folio-page .section-masthead--photo h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(38px, 4.6vw, 62px);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #ffffff !important;
+  max-width: 18ch;
+  text-wrap: balance;
+}
+
+.section-masthead--photo h1 em,
+.contact-hero--photo h1 em {
+  color: #f6e7e9 !important;
+  font-style: italic;
+}
+
+.section-masthead--photo .masthead-intro,
+.contact-hero--photo .contact-intro {
+  margin: 16px 0 0;
+  max-width: 560px;
+  font-family: var(--font-body);
+  font-size: clamp(15.5px, 1.18vw, 17.5px);
+  line-height: 1.62;
+  color: rgba(250, 249, 246, 0.9) !important;
+}
+
+.masthead-photo-actions {
+  margin-top: 22px;
+}
+
+.section-masthead--photo .folio-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #ffffff !important;
+  font-family: var(--font-note);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-decoration: none;
+  padding-bottom: 4px;
+  border-bottom: 1.5px solid #be1e2d;
+  transition: color 180ms ease, gap 180ms ease;
+}
+
+.section-masthead--photo .folio-inline:hover {
+  color: #ffd7dc !important;
+  gap: 12px;
 }
 
 .people-folio .people-leaders .folio-section-heading,
@@ -580,6 +679,10 @@ body {
     width: calc(100% - 48px);
   }
 
+  .masthead-photo-inner {
+    width: calc(100% - 48px);
+  }
+
   .people-folio .identity-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -604,6 +707,20 @@ body {
   .infra-inner {
     width: calc(100% - 32px);
     padding-block: 44px;
+  }
+
+  .masthead-photo-inner {
+    width: calc(100% - 32px);
+    padding-top: calc(var(--header-bottom, 86px) + 36px);
+    padding-bottom: 36px;
+  }
+
+  .publications-editorial .section-masthead.section-masthead--photo,
+  .news-editorial .section-masthead.section-masthead--photo,
+  .projects-folio .section-masthead.section-masthead--photo,
+  .people-folio .section-masthead.section-masthead--photo,
+  .contact-page .contact-hero.contact-hero--photo {
+    min-height: 360px;
   }
 
   .infra-tablist {
@@ -631,13 +748,5 @@ body {
 
   .people-folio .identity-grid {
     grid-template-columns: 1fr;
-  }
-
-  .publications-editorial .section-masthead,
-  .news-editorial .section-masthead,
-  .projects-folio .section-masthead,
-  .people-folio .section-masthead,
-  .contact-page .contact-hero {
-    padding: 22px 0 28px;
   }
 }
