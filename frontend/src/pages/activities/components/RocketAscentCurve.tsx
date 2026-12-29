@@ -490,7 +490,7 @@ export default function RocketAscentCurve({
             y1="50"
             x2="776"
             y2="50"
-            stroke="#D6DAD4"
+            stroke="#e3dfd6"
             strokeWidth="1"
             vectorEffect="non-scaling-stroke"
           />
@@ -505,7 +505,7 @@ export default function RocketAscentCurve({
                 y1={pt.y + 4}
                 x2={pt.x}
                 y2={50}
-                stroke="#CAD5E0"
+                stroke="#d6d1c6"
                 strokeWidth="1"
                 strokeDasharray="2 2"
                 vectorEffect="non-scaling-stroke"
@@ -523,7 +523,7 @@ export default function RocketAscentCurve({
                 y1={47}
                 x2={pt.x}
                 y2={54}
-                stroke="#163354"
+                stroke="#132b4c"
                 strokeWidth="1.25"
                 vectorEffect="non-scaling-stroke"
               />
@@ -543,7 +543,7 @@ export default function RocketAscentCurve({
                 fontSize="11"
                 fontFamily="'JetBrains Mono', monospace"
                 fontWeight="600"
-                fill="#163354"
+                fill="#132b4c"
               >
                 SEM {s.sem}
               </text>
@@ -555,7 +555,7 @@ export default function RocketAscentCurve({
             ref={mainPathRef}
             id="ascentPath"
             d={pathD}
-            stroke="#CAD5E0"
+            stroke="#d6d1c6"
             strokeWidth="2"
             fill="none"
           />
@@ -565,7 +565,7 @@ export default function RocketAscentCurve({
             ref={mainTrailRef}
             id="ascentTrail"
             d={pathD}
-            stroke="#163354"
+            stroke="#132b4c"
             strokeWidth="2.5"
             fill="none"
             strokeDasharray="1000"
@@ -575,7 +575,7 @@ export default function RocketAscentCurve({
           {/* Spent Booster Glyphs */}
           {spentBoosters.map((b) => (
             <g key={b.id} className="spent-booster-glyph" transform={`translate(${b.x}, ${b.y})`}>
-              <rect x="-2.5" y="0" width="5" height="3" rx="0.5" fill="#BE1E2D" opacity="0.8" />
+              <rect x="-2.5" y="0" width="5" height="3" rx="0.5" fill="#be1e2d" opacity="0.8" />
             </g>
           ))}
 
@@ -596,11 +596,11 @@ export default function RocketAscentCurve({
                 <circle
                   className="ascent-node-ring"
                   r={6}
-                  stroke="#163354"
+                  stroke="#132b4c"
                   strokeWidth="1.5"
-                  fill="#FAF9F6"
+                  fill="#f6f4ef"
                 />
-                <circle className="ascent-node-dot" cx="0" cy="0" r="3" fill="#163354" />
+                <circle className="ascent-node-dot" cx="0" cy="0" r="3" fill="#132b4c" />
                 <circle
                   cx="0"
                   cy="0"
@@ -632,12 +632,12 @@ export default function RocketAscentCurve({
 
             <g className="rocket-scale-wrap">
               {/* Rocket Body */}
-              <path d="M 10 0 L 2 -3 L -8 -3 L -8 3 L 2 3 Z" fill="#BE1E2D" />
+              <path d="M 10 0 L 2 -3 L -8 -3 L -8 3 L 2 3 Z" fill="#be1e2d" />
               {/* Swept Fins */}
-              <path d="M -3 -3 L -10 -6 L -8 -3 Z" fill="#BE1E2D" />
-              <path d="M -3 3 L -10 6 L -8 3 Z" fill="#BE1E2D" />
+              <path d="M -3 -3 L -10 -6 L -8 -3 Z" fill="#be1e2d" />
+              <path d="M -3 3 L -10 6 L -8 3 Z" fill="#be1e2d" />
               {/* Nozzle collar */}
-              <rect x="-10" y="-1.5" width="2" height="3" fill="#163354" rx="0.5" />
+              <rect x="-10" y="-1.5" width="2" height="3" fill="#132b4c" rx="0.5" />
               {/* 2-Frame Oscillating Flame */}
               <path
                 d={

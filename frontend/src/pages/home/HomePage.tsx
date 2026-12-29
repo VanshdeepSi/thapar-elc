@@ -131,10 +131,11 @@ export default function HomePage() {
           </Reveal>
         </section>
 
-        {/* BAND 7: WARM STONE VISIT & VERIFY CLOSING BAND */}
+        {/* BAND 7: UNIFIED OFF-WHITE VISIT & VERIFY CARD BAND */}
         <section className="home-band home-band--stone" aria-labelledby="visit-verify-heading">
-          <Reveal className="home-band-inner">
-            <div className="home-closing-grid">
+          <Reveal className="home-band-inner home-band-inner--tight">
+            <div className="home-closing-card">
+              <div className="home-closing-grid">
               <div>
                 <p className="home-kicker">Portal &amp; campus</p>
                 <h2 id="visit-verify-heading" className="home-band-title">
@@ -179,6 +180,7 @@ export default function HomePage() {
                     <a href="mailto:sharad.saxena@thapar.edu">sharad.saxena@thapar.edu</a>
                   </p>
                 </div>
+              </div>
               </div>
             </div>
           </Reveal>

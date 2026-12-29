@@ -56,14 +56,14 @@ const institutionalStats: StatItem[] = [
     value: '2018',
     targetNum: 2018,
     label: 'Established January',
-    detail: 'Founded at Thapar Institute of Engineering & Technology, Patiala.',
+    detail: 'Founded at TIET Patiala.',
   },
   {
     idx: '02',
     value: '240',
     targetNum: 240,
     label: 'Concurrent Builders',
-    detail: '60 roof-powered, networked workbenches across central wings.',
+    detail: '60 powered benches across central wings.',
   },
   {
     idx: '03',
@@ -71,13 +71,13 @@ const institutionalStats: StatItem[] = [
     targetNum: 7,
     pad: 2,
     label: 'Participating Disciplines',
-    detail: 'Biotech, Chemical, Civil, CSE, EIE, ECE, and Mechanical.',
+    detail: 'BT, CH, CE, CSE, EIE, ECE, and ME.',
   },
   {
     idx: '04',
     value: 'Sem 1–5',
     label: 'Curricular Spine',
-    detail: 'Required open-ended studio modules for every undergrad.',
+    detail: 'Hands-on modules every term.',
   },
 ]
 
@@ -123,7 +123,7 @@ const corePrinciples = [
     tag: 'EARLY IMMERSION',
     title: 'Failure-Safe Risk Taking',
     description:
-      'Eliminates the anxiety of conventional exams. Early experiential modules are non-credit and project-graded, encouraging students to fail early, test bold hypotheses, and rebuild working physical hardware.',
+      'Non-credit, project-graded early modules let students test ideas, fail safely, and rebuild real hardware.',
   },
   {
     num: '02',
@@ -131,7 +131,7 @@ const corePrinciples = [
     tag: 'CROSS-DISCIPLINARY',
     title: 'Interdisciplinary Synthesis',
     description:
-      'Breaks down departmental silos. Mechanical designers, electronics engineers, and computer vision programmers work side-by-side at networked workbenches, mirroring modern industrial R&D teams.',
+      'Mechanical, electronics, and software students share benches together—mirroring real R&D teams.',
   },
   {
     num: '03',
@@ -139,7 +139,7 @@ const corePrinciples = [
     tag: 'CONTINUOUS ARC',
     title: 'Cornerstone to Capstone',
     description:
-      'Hands-on engineering begins in Semester 1 and builds continuously through Semester 5, directly feeding into summer fellowships, national defense showcases, and flagship Capstone innovations.',
+      'Studio building runs from Semester 1 to 5 and feeds straight into fellowships and Capstone builds.',
   },
 ]
 
@@ -147,29 +147,23 @@ const paradigmLedgerRows: LedgerComparisonRow[] = [
   {
     dimension: 'DIMENSION 01: PROBLEM FORMULATION',
     conventionalTitle: 'Prescriptive Manuals',
-    conventionalText:
-      'Step-by-step "recipe-book" procedures with predetermined answers known before testing begins.',
-    elcTitle: 'Unsolved Real-World Problems',
-    elcText:
-      'Authentic design challenges requiring students to formulate and defend original physical solutions.',
+    conventionalText: 'Recipe-book procedures with answers known upfront.',
+    elcTitle: 'Open Real-World Problems',
+    elcText: 'Design briefs requiring original, tested physical builds.',
   },
   {
     dimension: 'DIMENSION 02: TEAM TOPOLOGY',
     conventionalTitle: 'Departmental Silos',
-    conventionalText:
-      'Isolated single-discipline exercises completed purely for routine course compliance.',
+    conventionalText: 'Single-branch exercises done for routine compliance.',
     elcTitle: 'Cross-Branch Teams',
-    elcText:
-      'Mechanical, electrical, and software designers co-locating at 60 networked workbenches.',
+    elcText: 'Mechanical, electrical, and software students sharing 60 benches.',
   },
   {
     dimension: 'DIMENSION 03: EVALUATION METRIC',
     conventionalTitle: 'Report Formatting',
-    conventionalText:
-      'Graded on handwriting neatness, boilerplate theory regurgitation, and formula repetition.',
+    conventionalText: 'Graded on neatness and repeating known theory.',
     elcTitle: 'Hardware Validation',
-    elcText:
-      'Graded on functioning physical prototypes, real-world data collection, and recovery from failure.',
+    elcText: 'Graded on working prototypes, real data, and iteration.',
   },
 ]
 
@@ -177,23 +171,19 @@ const curricularStages: CurricularStage[] = [
   {
     stage: 'STAGE 01',
     term: 'SEM 1–2',
-    title: 'Foundational Dissection & Build',
-    description:
-      'Reverse engineering, basic fabrication, CAD/CAM literacy, and failure-safe non-credit prototyping.',
-    builds:
-      'Laser-cut mechanical linkages, chemical PCB etching, PVT air chamber, CAD assembly dissection.',
-    outcome: 'Failure-safe tool certification.',
+    title: 'Foundational Build',
+    description: 'Hand tools, CAD basics, and safe first prototypes.',
+    builds: 'Laser-cut linkages, PCB etching, PVT air chamber, CAD dissection.',
+    outcome: 'Tool certification.',
     linkTo: '/activities#sem-1',
     linkLabel: 'Explore Sem 1–2 Activities →',
   },
   {
     stage: 'STAGE 02',
     term: 'SEM 3–4',
-    title: 'Mechatronics & Sensor Synthesis',
-    description:
-      'Embedded microcontrollers, actuation, PCB layout, and multi-disciplinary subsystem integration.',
-    builds:
-      '6-DOF Arduino robotic arm, edge/cloud IoT telemetry, linear power supply, DC motor stator rewinding.',
+    title: 'Mechatronics & Sensors',
+    description: 'Microcontrollers, actuators, PCBs, and subsystem wiring.',
+    builds: 'Arduino robotic arm, cloud-edge IoT, power supply, motor rewinding.',
     outcome: 'Subsystem synthesis.',
     linkTo: '/activities#sem-3',
     linkLabel: 'Explore Sem 3–4 Activities →',
@@ -201,11 +191,9 @@ const curricularStages: CurricularStage[] = [
   {
     stage: 'STAGE 03',
     term: 'SEM 5',
-    title: 'Autonomous & System-Level Design',
-    description:
-      'Control algorithms, computer vision, industrial automation, and full-scale physical system validation.',
-    builds:
-      'Verilog HDL digital clock on FPGA, switch-mode power amplifier, vision & voice autonomous robot.',
+    title: 'Autonomous Systems',
+    description: 'Control logic, computer vision, and full-system testing.',
+    builds: 'FPGA Verilog clock, H-bridge inverter, vision & voice robot.',
     outcome: 'Full-system validation.',
     linkTo: '/activities#sem-5',
     linkLabel: 'Explore Sem 5 Activities →',
@@ -213,11 +201,9 @@ const curricularStages: CurricularStage[] = [
   {
     stage: 'STAGE 04',
     term: 'SEM 6–8',
-    title: 'Capstone & Research Incubation',
-    description:
-      'Feeding directly into flagship R&D (THAR-EV, Autonomous Rover, ThaparSat), defense showcases, and honours fellowships.',
-    builds:
-      '2-door THAR-EV conversion, drive-by-wire outdoor autonomous vehicle, Jee-1 PGIMER ventilator, ThaparSat chamber.',
+    title: 'Capstone & R&D',
+    description: 'Flagship student projects, showcases, and research fellowships.',
+    builds: 'THAR-EV conversion, outdoor rover, Jee-1 ventilator, ThaparSat.',
     outcome: 'Flagship R&D & Capstone.',
     linkTo: '/projects',
     linkLabel: 'Explore Flagship Projects →',
@@ -228,14 +214,14 @@ const departments: DepartmentConvergence[] = [
   {
     code: 'BT',
     name: 'Biotechnology',
-    role: 'Healthcare device validation, biosensor interfaces, and environmental bioprocess instrumentation integrated onto cross-branch hardware pods.',
+    role: 'Healthcare device validation, biosensors, and environmental bioprocess rigs.',
     tags: ['[JEE-1 VENTILATOR / CIBIOD]', '[EFFLUENT BIOSORPTION]', '[HEALTHCARE SENSING]'],
     coordinators: '2 Faculty Coordinators',
   },
   {
     code: 'CH',
     name: 'Chemical Engineering',
-    role: 'Thermodynamic PVT experimental apparatus, industrial storage tank fluid dynamics, wastewater treatment design, and Soxhlet/Clevenger extraction rigs.',
+    role: 'PVT thermodynamics rigs, storage tank dynamics, wastewater design, and extraction.',
     tags: ['[PVT AIR THERMODYNAMICS]', '[OVERHEAD STORAGE TANK]', '[WASTEWATER & EXTRACTION]'],
     coordinators: '1 Faculty Coordinator',
     activityDepartment: 'Chemical Engineering',
@@ -243,14 +229,14 @@ const departments: DepartmentConvergence[] = [
   {
     code: 'CE',
     name: 'Civil Engineering',
-    role: 'Structural load framing, material deformation testing assemblies, and hydraulic/environmental civil systems for multidisciplinary capstones.',
+    role: 'Structural load framing, materials testing, and hydraulic capstone systems.',
     tags: ['[STRUCTURAL LOAD FRAMES]', '[MATERIALS TESTING RIG]', '[FLUID INFRASTRUCTURE]'],
     coordinators: '1 Faculty Coordinator',
   },
   {
     code: 'CS',
     name: 'Computer Science & Engineering',
-    role: 'Embedded Arduino & cloud-edge IoT pipelines, OpenCV computer vision, deep-learning NLP, network security, and vision/voice robotics software.',
+    role: 'Cloud-edge IoT, OpenCV vision, NLP models, network security, and robotics software.',
     tags: ['[ARDUINO ROBOTIC ARM]', '[OPENCV VISION & NLP]', '[CLOUD-EDGE IOT & CYBER]'],
     coordinators: '2 Faculty Coordinators',
     activityDepartment: 'Computer Science',
@@ -258,7 +244,7 @@ const departments: DepartmentConvergence[] = [
   {
     code: 'EIC',
     name: 'Electrical & Instrumentation',
-    role: 'Smart home IoT switching, DC motor armature rewinding & no-load diagnostics, 4-DOF servo kinematics, and single-phase H-bridge switch-mode inverters.',
+    role: 'Smart IoT switching, DC motor rewinding, servo kinematics, and H-bridge inverters.',
     tags: ['[H-BRIDGE INVERTER]', '[DC MOTOR REWINDING]', '[4-DOF SERVO KINEMATICS]'],
     coordinators: '2 Faculty Coordinators',
     activityDepartment: 'Electronics & Instrumentation',
@@ -266,7 +252,7 @@ const departments: DepartmentConvergence[] = [
   {
     code: 'ECE',
     name: 'Electronics & Communication',
-    role: 'Regulated LM317 power supply assembly, Python shape detection, ESP32 sensor nodes, Xilinx Vivado FPGA clocks, and tuned LC FM RF transmitters.',
+    role: 'LM317 power supplies, ESP32 nodes, Vivado FPGA clocks, and FM RF transmitters.',
     tags: ['[XILINX FPGA HDL CLOCK]', '[FM RF TRANSMITTER]', '[ESP32 IOT & LM317 PSU]'],
     coordinators: '2 Faculty Coordinators',
     activityDepartment: 'Electronics & Communication',
@@ -274,7 +260,7 @@ const departments: DepartmentConvergence[] = [
   {
     code: 'ME',
     name: 'Mechanical Engineering',
-    role: 'Drive-by-wire vehicle chassis fabrication, kinematic linkages, multi-axis CNC/CAD machining, and instrumented tensile/compression testing rigs.',
+    role: 'Vehicle chassis fabrication, CNC/CAD machining, kinematics, and tensile test rigs.',
     tags: ['[THAR-EV POWERTRAIN]', '[6-DOF KINEMATICS]', '[MATERIALS TESTING RIG]'],
     coordinators: '2 Faculty Coordinators',
   },
@@ -322,21 +308,21 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
         className="principle-schematic-svg"
         aria-hidden="true"
       >
-        <rect x="8" y="14" width="24" height="16" rx="2" fill="#faf9f6" stroke="#163354" strokeWidth="1.2" />
-        <rect x="44" y="14" width="24" height="16" rx="2" fill="#faf9f6" stroke="#163354" strokeWidth="1.2" />
-        <rect x="80" y="14" width="24" height="16" rx="2" fill="#faf9f6" stroke="#163354" strokeWidth="1.2" />
-        <rect x="114" y="14" width="18" height="16" rx="2" fill="#faf9f6" stroke="#be1e2d" strokeWidth="1.2" />
-        <line x1="32" y1="22" x2="44" y2="22" stroke="#163354" strokeWidth="1.2" />
-        <line x1="68" y1="22" x2="80" y2="22" stroke="#163354" strokeWidth="1.2" />
-        <line x1="104" y1="22" x2="114" y2="22" stroke="#163354" strokeWidth="1.2" />
-        <text x="20" y="25" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">HYP</text>
-        <text x="56" y="25" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">BLD</text>
-        <text x="92" y="25" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">TST</text>
+        <rect x="8" y="14" width="24" height="16" rx="2" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1.2" />
+        <rect x="44" y="14" width="24" height="16" rx="2" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1.2" />
+        <rect x="80" y="14" width="24" height="16" rx="2" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1.2" />
+        <rect x="114" y="14" width="18" height="16" rx="2" fill="#f6f4ef" stroke="#be1e2d" strokeWidth="1.2" />
+        <line x1="32" y1="22" x2="44" y2="22" stroke="#132b4c" strokeWidth="1.2" />
+        <line x1="68" y1="22" x2="80" y2="22" stroke="#132b4c" strokeWidth="1.2" />
+        <line x1="104" y1="22" x2="114" y2="22" stroke="#132b4c" strokeWidth="1.2" />
+        <text x="20" y="25" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">HYP</text>
+        <text x="56" y="25" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">BLD</text>
+        <text x="92" y="25" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">TST</text>
         <text x="123" y="25" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#be1e2d">ITR</text>
         <path
           d="M 123 30 V 50 H 20 V 33"
           fill="none"
-          stroke="#dcdad3"
+          stroke="#e3dfd6"
           strokeWidth="1.2"
           strokeDasharray="3 2"
         />
@@ -364,12 +350,12 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
         className="principle-schematic-svg"
         aria-hidden="true"
       >
-        <text x="10" y="16" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#163354">MECH</text>
-        <text x="10" y="38" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#163354">ELEC</text>
-        <text x="10" y="60" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#163354">COMP</text>
-        <path className="principle-vector" d="M 34 14 H 56 L 78 36" fill="none" stroke="#163354" strokeWidth="1.2" />
+        <text x="10" y="16" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">MECH</text>
+        <text x="10" y="38" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">ELEC</text>
+        <text x="10" y="60" fontSize="7" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">COMP</text>
+        <path className="principle-vector" d="M 34 14 H 56 L 78 36" fill="none" stroke="#132b4c" strokeWidth="1.2" />
         <path className="principle-vector" d="M 34 36 H 78" fill="none" stroke="#be1e2d" strokeWidth="1.2" />
-        <path className="principle-vector" d="M 34 58 H 56 L 78 36" fill="none" stroke="#163354" strokeWidth="1.2" />
+        <path className="principle-vector" d="M 34 58 H 56 L 78 36" fill="none" stroke="#132b4c" strokeWidth="1.2" />
         <circle
           className="principle-pulse-ring"
           cx="86"
@@ -379,9 +365,9 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
           stroke="#be1e2d"
           strokeWidth="1"
         />
-        <circle cx="86" cy="36" r="8" fill="#faf9f6" stroke="#163354" strokeWidth="1.4" />
-        <line x1="94" y1="36" x2="112" y2="36" stroke="#163354" strokeWidth="1.4" />
-        <rect x="112" y="28" width="22" height="16" rx="2" fill="#163354" />
+        <circle cx="86" cy="36" r="8" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1.4" />
+        <line x1="94" y1="36" x2="112" y2="36" stroke="#132b4c" strokeWidth="1.4" />
+        <rect x="112" y="28" width="22" height="16" rx="2" fill="#132b4c" />
         <text x="123" y="39" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#ffffff">
           SYS
         </text>
@@ -405,11 +391,11 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
       className="principle-schematic-svg"
       aria-hidden="true"
     >
-      <line x1="8" y1="62" x2="132" y2="62" stroke="#dcdad3" strokeWidth="1" />
+      <line x1="8" y1="62" x2="132" y2="62" stroke="#e3dfd6" strokeWidth="1" />
       <path
         d="M 10 54 H 34 V 45 H 58 V 36 H 82 V 27 H 106 V 18 H 128"
         fill="none"
-        stroke="#163354"
+        stroke="#132b4c"
         strokeWidth="1.3"
       />
       {steps.map((s) => (
@@ -419,8 +405,8 @@ function PrincipleSchematic({ kind }: { kind: 'feedback' | 'synthesis' | 'step' 
             cx={s.x + 8}
             cy={s.y}
             r="3"
-            fill="#faf9f6"
-            stroke="#163354"
+            fill="#f6f4ef"
+            stroke="#132b4c"
             strokeWidth="1.3"
             style={{ transitionDelay: s.delay }}
           />
@@ -526,30 +512,35 @@ export default function AboutPage() {
         aria-hidden="true"
       />
 
-      {/* BAND 1: FULL-BLEED ARCHITECTURAL HERO */}
+      {/* BAND 1: LIGHT OFF-WHITE EDITORIAL MASTHEAD + FRAMED WORKSHOP PHOTO */}
       <section className="about-full-hero" aria-label="Institutional Mandate">
-        <img
-          src="/images/gen-about-hero.jpg"
-          alt="Hands-on engineering machine shop equipped with a benchtop milling machine, drill press, lathe, and organized wall tool racks"
-          className="about-full-hero-img"
-        />
-        <div className="about-full-hero-scrim" aria-hidden="true" />
         <div className="about-band-inner about-full-hero-content">
           <div className="about-hero-text">
-            <p className="about-kicker about-kicker--light">About the centre</p>
+            <p className="about-kicker">About the centre</p>
             <h1 className="about-display-hero">
               An idea becomes <em>understanding</em> when you build it.
             </h1>
             <p className="about-hero-sub">
-              The Experiential Learning Centre (ELC) is Thapar Institute&apos;s open workshop and
-              pedagogical proving ground—replacing recipe-book labs with real engineering challenges
-              from the first semester.
+              ELC is Thapar Institute&apos;s open workshop—replacing recipe-book labs with hands-on
+              engineering from Semester 1.
             </p>
+            <blockquote className="about-hero-epigraph">
+              <p>
+                &ldquo;Tell me and I forget. Teach me and I remember. Involve me and I
+                learn.&rdquo;
+              </p>
+              <cite>Benjamin Franklin</cite>
+            </blockquote>
           </div>
-          <blockquote className="about-hero-epigraph">
-            <p>&ldquo;Tell me and I forget. Teach me and I remember. Involve me and I learn.&rdquo;</p>
-            <cite>Benjamin Franklin</cite>
-          </blockquote>
+          <figure className="about-hero-media">
+            <img
+              src="/images/gen-about-hero.jpg"
+              alt="Hands-on engineering machine shop equipped with a benchtop milling machine, drill press, lathe, and organized wall tool racks"
+              className="about-full-hero-img"
+              loading="eager"
+              decoding="async"
+            />
+          </figure>
         </div>
       </section>
 
@@ -595,13 +586,12 @@ export default function AboutPage() {
                 Founded in 2018. Built for <em>real-world</em> impact.
               </h2>
               <p>
-                In January 2018, Thapar Institute established the Experiential Learning Centre to
-                reshape undergraduate engineering around real building rather than predetermined
-                manuals.
+                Established in January 2018 at TIET Patiala to shift engineering education from
+                predetermined manuals to real hardware building.
               </p>
               <p>
-                From Semester 1, students test hypotheses at networked workbenches, measure real
-                physical loads, wire control loops, and iterate until their prototypes work.
+                From Semester 1, students measure physical loads, wire control loops, and iterate
+                until their prototypes work.
               </p>
             </div>
           </div>
@@ -658,10 +648,10 @@ export default function AboutPage() {
                 aria-label="Interactive CAD floorplan of ELC Wings A, B, and C"
               >
                 <g aria-hidden="true">
-                  <line x1="24" y1="14" x2="536" y2="14" stroke="#163354" strokeWidth="0.9" />
-                  <line x1="24" y1="9" x2="24" y2="19" stroke="#163354" strokeWidth="1" />
-                  <line x1="536" y1="9" x2="536" y2="19" stroke="#163354" strokeWidth="1" />
-                  <rect x="155" y="6" width="250" height="16" fill="#faf9f6" />
+                  <line x1="24" y1="14" x2="536" y2="14" stroke="#132b4c" strokeWidth="0.9" />
+                  <line x1="24" y1="9" x2="24" y2="19" stroke="#132b4c" strokeWidth="1" />
+                  <line x1="536" y1="9" x2="536" y2="19" stroke="#132b4c" strokeWidth="1" />
+                  <rect x="155" y="6" width="250" height="16" fill="#f6f4ef" />
                   <text
                     x="280"
                     y="17"
@@ -669,7 +659,7 @@ export default function AboutPage() {
                     fontSize="8.5"
                     fontFamily="'JetBrains Mono', monospace"
                     fontWeight="600"
-                    fill="#163354"
+                    fill="#132b4c"
                   >
                     60 BENCHES • 240 SEATS • 1GBPS DROP
                   </text>
@@ -682,7 +672,7 @@ export default function AboutPage() {
                   height="210"
                   rx="2"
                   fill="none"
-                  stroke="#163354"
+                  stroke="#132b4c"
                   strokeWidth="1.2"
                 />
 
@@ -703,8 +693,8 @@ export default function AboutPage() {
                     width="268"
                     height="194"
                     rx="2"
-                    fill={activeWingId === 'wing-a' ? 'rgba(190, 30, 45, 0.08)' : '#f7f6f1'}
-                    stroke={activeWingId === 'wing-a' ? '#be1e2d' : '#163354'}
+                    fill={activeWingId === 'wing-a' ? 'rgba(190, 30, 45, 0.08)' : '#f6f4ef'}
+                    stroke={activeWingId === 'wing-a' ? '#be1e2d' : '#132b4c'}
                     strokeWidth={activeWingId === 'wing-a' ? 2 : 1}
                   />
                   <text
@@ -713,7 +703,7 @@ export default function AboutPage() {
                     fontSize="8.5"
                     fontFamily="'JetBrains Mono', monospace"
                     fontWeight="600"
-                    fill={activeWingId === 'wing-a' ? '#be1e2d' : '#163354'}
+                    fill={activeWingId === 'wing-a' ? '#be1e2d' : '#132b4c'}
                   >
                     WING A • CENTRAL ACTIVITY CORE (6×10 ARRAY)
                   </text>
@@ -740,14 +730,14 @@ export default function AboutPage() {
                                 width="16"
                                 height="12"
                                 rx="1"
-                                fill="#faf9f6"
-                                stroke="#163354"
+                                fill="#f6f4ef"
+                                stroke="#132b4c"
                                 strokeWidth="0.9"
                               />
-                              <circle cx={benchX + 4} cy={rowY + 3} r="1" fill="#163354" />
-                              <circle cx={benchX + 12} cy={rowY + 3} r="1" fill="#163354" />
-                              <circle cx={benchX + 4} cy={rowY + 9} r="1" fill="#163354" />
-                              <circle cx={benchX + 12} cy={rowY + 9} r="1" fill="#163354" />
+                              <circle cx={benchX + 4} cy={rowY + 3} r="1" fill="#132b4c" />
+                              <circle cx={benchX + 12} cy={rowY + 3} r="1" fill="#132b4c" />
+                              <circle cx={benchX + 4} cy={rowY + 9} r="1" fill="#132b4c" />
+                              <circle cx={benchX + 12} cy={rowY + 9} r="1" fill="#132b4c" />
                             </g>
                           )
                         })}
@@ -776,8 +766,8 @@ export default function AboutPage() {
                     width="232"
                     height="94"
                     rx="2"
-                    fill={activeWingId === 'wing-b' ? 'rgba(190, 30, 45, 0.08)' : '#f7f6f1'}
-                    stroke={activeWingId === 'wing-b' ? '#be1e2d' : '#163354'}
+                    fill={activeWingId === 'wing-b' ? 'rgba(190, 30, 45, 0.08)' : '#f6f4ef'}
+                    stroke={activeWingId === 'wing-b' ? '#be1e2d' : '#132b4c'}
                     strokeWidth={activeWingId === 'wing-b' ? 2 : 1}
                   />
                   <text
@@ -786,12 +776,12 @@ export default function AboutPage() {
                     fontSize="8.5"
                     fontFamily="'JetBrains Mono', monospace"
                     fontWeight="600"
-                    fill={activeWingId === 'wing-b' ? '#be1e2d' : '#163354'}
+                    fill={activeWingId === 'wing-b' ? '#be1e2d' : '#132b4c'}
                   >
                     WING B • MECHANICAL &amp; PROCESS
                   </text>
-                  <rect x="312" y="56" width="66" height="58" rx="1" fill="#faf9f6" stroke="#163354" strokeWidth="1" />
-                  <line x1="312" y1="80" x2="378" y2="80" stroke="#163354" strokeWidth="0.9" />
+                  <rect x="312" y="56" width="66" height="58" rx="1" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1" />
+                  <line x1="312" y1="80" x2="378" y2="80" stroke="#132b4c" strokeWidth="0.9" />
                   <line
                     x1="345"
                     y1="56"
@@ -802,28 +792,28 @@ export default function AboutPage() {
                     strokeDasharray="2 2"
                   />
                   <circle className="cad-cnc-dot" cx="345" cy="80" r="2.8" fill="#be1e2d" />
-                  <text x="345" y="108" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">
+                  <text x="345" y="108" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">
                     CNC LASER
                   </text>
 
-                  <rect x="386" y="56" width="76" height="27" rx="1" fill="#faf9f6" stroke="#163354" strokeWidth="1" />
-                  <line x1="394" y1="69" x2="454" y2="69" stroke="#163354" strokeWidth="1.2" />
-                  <text x="424" y="80" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">
+                  <rect x="386" y="56" width="76" height="27" rx="1" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1" />
+                  <line x1="394" y1="69" x2="454" y2="69" stroke="#132b4c" strokeWidth="1.2" />
+                  <text x="424" y="80" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">
                     LATHE LINE
                   </text>
 
-                  <rect x="386" y="88" width="76" height="26" rx="1" fill="#faf9f6" stroke="#163354" strokeWidth="1" />
+                  <rect x="386" y="88" width="76" height="26" rx="1" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1" />
                   <rect x="404" y="93" width="40" height="10" fill="none" stroke="#be1e2d" strokeWidth="0.9" />
-                  <text x="424" y="111" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">
+                  <text x="424" y="111" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">
                     TENSILE RIG
                   </text>
 
-                  <rect x="470" y="56" width="54" height="58" rx="1" fill="#faf9f6" stroke="#163354" strokeWidth="1" />
-                  <rect x="478" y="64" width="16" height="16" fill="none" stroke="#163354" strokeWidth="0.9" />
+                  <rect x="470" y="56" width="54" height="58" rx="1" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1" />
+                  <rect x="478" y="64" width="16" height="16" fill="none" stroke="#132b4c" strokeWidth="0.9" />
                   <rect x="500" y="64" width="16" height="16" fill="none" stroke="#be1e2d" strokeWidth="0.9" />
-                  <rect x="478" y="86" width="16" height="16" fill="none" stroke="#163354" strokeWidth="0.9" />
-                  <rect x="500" y="86" width="16" height="16" fill="none" stroke="#163354" strokeWidth="0.9" />
-                  <text x="497" y="111" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">
+                  <rect x="478" y="86" width="16" height="16" fill="none" stroke="#132b4c" strokeWidth="0.9" />
+                  <rect x="500" y="86" width="16" height="16" fill="none" stroke="#132b4c" strokeWidth="0.9" />
+                  <text x="497" y="111" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">
                     FDM ARRAY
                   </text>
                 </g>
@@ -845,8 +835,8 @@ export default function AboutPage() {
                     width="232"
                     height="92"
                     rx="2"
-                    fill={activeWingId === 'wing-c' ? 'rgba(190, 30, 45, 0.08)' : '#f7f6f1'}
-                    stroke={activeWingId === 'wing-c' ? '#be1e2d' : '#163354'}
+                    fill={activeWingId === 'wing-c' ? 'rgba(190, 30, 45, 0.08)' : '#f6f4ef'}
+                    stroke={activeWingId === 'wing-c' ? '#be1e2d' : '#132b4c'}
                     strokeWidth={activeWingId === 'wing-c' ? 2 : 1}
                   />
                   <text
@@ -855,11 +845,11 @@ export default function AboutPage() {
                     fontSize="8.5"
                     fontFamily="'JetBrains Mono', monospace"
                     fontWeight="600"
-                    fill={activeWingId === 'wing-c' ? '#be1e2d' : '#163354'}
+                    fill={activeWingId === 'wing-c' ? '#be1e2d' : '#132b4c'}
                   >
                     WING C • ELECTRONICS, IOT &amp; ARENA
                   </text>
-                  <rect x="312" y="157" width="80" height="27" rx="1" fill="#faf9f6" stroke="#163354" strokeWidth="1" />
+                  <rect x="312" y="157" width="80" height="27" rx="1" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1" />
                   <polyline
                     className="cad-scope-wave"
                     points="318,170 326,170 330,162 336,176 342,170 356,170"
@@ -867,21 +857,21 @@ export default function AboutPage() {
                     stroke="#be1e2d"
                     strokeWidth="1.1"
                   />
-                  <text x="369" y="173" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">
+                  <text x="369" y="173" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">
                     DSO/FPGA
                   </text>
 
-                  <rect x="312" y="189" width="80" height="27" rx="1" fill="#faf9f6" stroke="#163354" strokeWidth="1" />
-                  <rect x="319" y="195" width="16" height="14" fill="none" stroke="#163354" strokeWidth="0.9" />
-                  <text x="364" y="205" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">
+                  <rect x="312" y="189" width="80" height="27" rx="1" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1" />
+                  <rect x="319" y="195" width="16" height="14" fill="none" stroke="#132b4c" strokeWidth="0.9" />
+                  <text x="364" y="205" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">
                     PCB ETCH
                   </text>
 
-                  <rect x="400" y="157" width="124" height="59" rx="1" fill="#faf9f6" stroke="#163354" strokeWidth="1" />
-                  <line x1="400" y1="176" x2="524" y2="176" stroke="#dcdad3" strokeWidth="0.8" />
-                  <line x1="400" y1="196" x2="524" y2="196" stroke="#dcdad3" strokeWidth="0.8" />
-                  <line x1="441" y1="157" x2="441" y2="216" stroke="#dcdad3" strokeWidth="0.8" />
-                  <line x1="482" y1="157" x2="482" y2="216" stroke="#dcdad3" strokeWidth="0.8" />
+                  <rect x="400" y="157" width="124" height="59" rx="1" fill="#f6f4ef" stroke="#132b4c" strokeWidth="1" />
+                  <line x1="400" y1="176" x2="524" y2="176" stroke="#e3dfd6" strokeWidth="0.8" />
+                  <line x1="400" y1="196" x2="524" y2="196" stroke="#e3dfd6" strokeWidth="0.8" />
+                  <line x1="441" y1="157" x2="441" y2="216" stroke="#e3dfd6" strokeWidth="0.8" />
+                  <line x1="482" y1="157" x2="482" y2="216" stroke="#e3dfd6" strokeWidth="0.8" />
                   <path
                     className="cad-rover-path"
                     d="M 412 206 Q 454 166 510 172"
@@ -891,7 +881,7 @@ export default function AboutPage() {
                     strokeDasharray="4 2"
                   />
                   <circle className="cad-rover-beacon" cx="510" cy="172" r="2.6" fill="#be1e2d" />
-                  <text x="462" y="211" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#163354">
+                  <text x="462" y="211" textAnchor="middle" fontSize="6.5" fontFamily="'JetBrains Mono', monospace" fill="#132b4c">
                     ROVER / DRONE ARENA
                   </text>
                 </g>
@@ -900,7 +890,7 @@ export default function AboutPage() {
                   <text x="18" y="250" fontSize="8" fontFamily="'JetBrains Mono', monospace" fill="#525e68">
                     CAD ARCHITECTURAL PLAN • TIET PATIALA
                   </text>
-                  <rect x="284" y="238" width="258" height="17" rx="2" fill="#163354" />
+                  <rect x="284" y="238" width="258" height="17" rx="2" fill="#132b4c" />
                   <text
                     x="413"
                     y="249.5"
@@ -1124,7 +1114,7 @@ export default function AboutPage() {
                 y1="0"
                 x2="62.5"
                 y2="28"
-                stroke={activeDept === 'ALL' ? '#163354' : '#cbd1d8'}
+                stroke={activeDept === 'ALL' ? '#132b4c' : '#cbd1d8'}
                 strokeWidth={activeDept === 'ALL' ? 1.5 : 1}
                 vectorEffect="non-scaling-stroke"
               />
@@ -1138,7 +1128,7 @@ export default function AboutPage() {
                     y1="0"
                     x2={x}
                     y2="28"
-                    stroke={isAll ? '#163354' : '#cbd1d8'}
+                    stroke={isAll ? '#132b4c' : '#cbd1d8'}
                     strokeWidth={isAll ? 1.5 : 1}
                     vectorEffect="non-scaling-stroke"
                   />
@@ -1150,7 +1140,7 @@ export default function AboutPage() {
                 y1="28"
                 x2="937.5"
                 y2="28"
-                stroke={activeDept === 'ALL' ? '#163354' : '#cbd1d8'}
+                stroke={activeDept === 'ALL' ? '#132b4c' : '#cbd1d8'}
                 strokeWidth={activeDept === 'ALL' ? 1.6 : 1}
                 vectorEffect="non-scaling-stroke"
               />

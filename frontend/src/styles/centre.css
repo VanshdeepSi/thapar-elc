@@ -41,7 +41,7 @@ body {
   left: 0;
   right: 0;
   height: var(--header-bottom, 94px);
-  background: var(--paper, #faf9f6);
+  background: var(--paper, #f6f4ef);
   z-index: 45;
   pointer-events: none;
 }
@@ -64,7 +64,7 @@ body {
 .centre-page-heading > .centre-kicker > span {
   width: 6px;
   height: 6px;
-  background: #a63642;
+  background: #be1e2d;
   border-radius: 50%;
 }
 .centre-page-heading h1 {
@@ -152,7 +152,7 @@ body {
   text-underline-offset: 5px;
 }
 .centre-text-link:hover {
-  color: #a63642;
+  color: #be1e2d;
 }
 .centre-wide-photo {
   margin: 0;
@@ -183,7 +183,7 @@ body {
   padding-top: 24px;
 }
 .centre-steps li > span {
-  color: #a63642;
+  color: #be1e2d;
   font-size: 12px;
 }
 .centre-steps h3 {
@@ -196,7 +196,7 @@ body {
 .centre-source {
   font-size: 11px;
   line-height: 1.8;
-  color: #69727a;
+  color: var(--muted, #52606c);
   max-width: 760px;
   margin: 32px 0;
 }
@@ -349,14 +349,14 @@ body {
   text-decoration: none;
 }
 .project-index a > span:first-child {
-  color: #a63642;
+  color: #be1e2d;
   font-size: 10px;
 }
 .project-index a > span:last-child {
   margin-left: auto;
 }
 .project-index a:hover {
-  color: #a63642;
+  color: #be1e2d;
 }
 .centre-projects .project-list {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -525,7 +525,7 @@ body {
   overflow-wrap: anywhere;
 }
 .contact-email:hover {
-  color: #a63642;
+  color: #be1e2d;
 }
 .contact-location {
   display: grid;

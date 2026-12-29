@@ -251,6 +251,12 @@ const photos: Record<string, ActivityPhoto> = {
   },
 }
 
+export function getActivityFallbackSvg(department: string, semester: number): string {
+  const safeDept = department.replace(/[<>&"']/g, '').slice(0, 26).toUpperCase()
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" width="640" height="400"><rect width="640" height="400" fill="#132B4C"/><g stroke="rgba(246,244,239,0.09)" stroke-width="1"><path d="M0 80h640M0 160h640M0 240h640M0 320h640M80 0v400M160 0v400M240 0v400M320 0v400M400 0v400M480 0v400M560 0v400"/></g><rect x="28" y="28" width="584" height="344" fill="none" stroke="rgba(246,244,239,0.22)" stroke-width="1.5"/><path d="M220 200h200M320 120v160" stroke="rgba(190,30,45,0.65)" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="320" cy="200" r="46" fill="none" stroke="#F6F4EF" stroke-width="1.8"/><circle cx="320" cy="200" r="7" fill="#BE1E2D"/><text x="48" y="346" fill="#F6F4EF" font-family="monospace" font-size="14" letter-spacing="2">SEM ${semester} · ${safeDept}</text></svg>`
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+}
+
 export function getActivityPresentation(activity: Activity) {
   return {
     tools: tools[activity.slug] ?? [],

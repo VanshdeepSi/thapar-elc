@@ -25,18 +25,23 @@ export default function SectionMasthead({
   if (heroImage) {
     return (
       <header className="section-masthead section-masthead--photo">
-        <img
-          src={heroImage.src}
-          alt={heroImage.alt}
-          className="masthead-photo-img"
-          style={heroImage.objectPosition ? { objectPosition: heroImage.objectPosition } : undefined}
-        />
-        <div className="masthead-photo-scrim" aria-hidden="true" />
         <div className="masthead-photo-inner">
-          <p className="masthead-photo-kicker">{name}</p>
-          <h1>{title}</h1>
-          <p className="masthead-intro">{intro}</p>
-          {children && <div className="masthead-photo-actions">{children}</div>}
+          <div className="masthead-photo-copy">
+            <p className="masthead-photo-kicker">{name}</p>
+            <h1>{title}</h1>
+            <p className="masthead-intro">{intro}</p>
+            {children && <div className="masthead-photo-actions">{children}</div>}
+          </div>
+          <figure className="masthead-photo-frame">
+            <img
+              src={heroImage.src}
+              alt={heroImage.alt}
+              className="masthead-photo-img"
+              loading="eager"
+              decoding="async"
+              style={heroImage.objectPosition ? { objectPosition: heroImage.objectPosition } : undefined}
+            />
+          </figure>
         </div>
       </header>
     )

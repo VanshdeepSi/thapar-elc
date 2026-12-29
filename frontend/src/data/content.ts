@@ -114,6 +114,10 @@ export const gallery: CentrePhoto[] = [
 export const learningAreas = [
   {
     title: 'Robotics & autonomous systems',
+    shortLabel: 'Robotics & Systems',
+    concise:
+      'In ELC studios, students design and assemble an arm, program it with Arduino, and refine it.',
+    toolList: ['Arduino', 'Actuators', 'Robotic arms', 'Simulation'],
     description:
       'Build an understanding of motion, control and navigation through robotic arms and autonomous systems.',
     detail:
@@ -122,6 +126,10 @@ export const learningAreas = [
   },
   {
     title: 'Industrial automation & PLCs',
+    shortLabel: 'Industrial PLCs',
+    concise:
+      'Connect sensors, pneumatic valves, and PLC logic to run real automated industrial processes.',
+    toolList: ['PLCs', 'Pneumatics', 'Sensors', 'SCADA'],
     description:
       'Explore how mechanical systems, sensors and programmable controllers work together.',
     detail:
@@ -130,6 +138,10 @@ export const learningAreas = [
   },
   {
     title: 'Applied AI & machine vision',
+    shortLabel: 'Applied AI & Vision',
+    concise:
+      'Pair Python and edge compute with cameras and sensor data for live detection tasks.',
+    toolList: ['NVIDIA Jetson', 'Python', 'OpenCV', 'Edge ML'],
     description:
       'Connect data and intelligent software with practical sensing and engineering applications.',
     detail:
@@ -138,6 +150,10 @@ export const learningAreas = [
   },
   {
     title: 'Industry mentorship',
+    shortLabel: 'Industry Mentorship',
+    concise:
+      'Tackle open-ended problems alongside faculty coordinators and mentors using real workshop standards.',
+    toolList: ['Faculty mentors', 'Industry briefs', 'Project proofs', 'Credentials'],
     description:
       'Work with faculty coordinators and industry experts on open-ended engineering problems.',
     detail:

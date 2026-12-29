@@ -53,8 +53,8 @@
 }
 
 :root {
-  --paper: #faf9f6;
-  --navy: #163354;
+  --paper: #f6f4ef;
+  --navy: #132b4c;
   --border: #e2e3df;
   --header-height: 100px;
   background: var(--paper);
@@ -837,7 +837,7 @@
   font-weight: 600;
 }
 .car-tag > span {
-  color: #b03b45;
+  color: #be1e2d;
   font-size: 17px;
   line-height: 1;
 }
@@ -1060,7 +1060,7 @@
     opacity: 1;
   }
   .site-header nav .button-link:hover {
-    background: linear-gradient(145deg, #345777, #163354);
+    background: linear-gradient(145deg, #345777, #132b4c);
     box-shadow:
       0 10px 20px -6px #16335466,
       inset 0 1px 0 #ffffff4d;
@@ -1143,7 +1143,7 @@
   font-size: 12.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #0f2756;
+  color: #132b4c;
   margin-bottom: 0.75rem;
 }
 
@@ -1196,8 +1196,8 @@
   font-size: 15px;
   font-weight: 600;
   color: #ffffff;
-  background-color: #0f2756;
-  border: 1px solid #0f2756;
+  background-color: #132b4c;
+  border: 1px solid #132b4c;
   border-radius: 4px;
   min-height: 44px;
   padding: 10px 22px;

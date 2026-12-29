@@ -26,8 +26,19 @@ export default class PageBoundary extends Component<{ children: ReactNode }, { f
 export function PageLoading() {
   return (
     <main className="page-recovery page-loading" data-loading="true" aria-busy="true">
-      <p role="status">Loading ELC…</p>
-      <span className="loading-rule" aria-hidden="true" />
+      <div className="loading-stage">
+        <div className="loading-monogram" aria-hidden="true">
+          <span>E</span>
+          <span>L</span>
+          <span>C</span>
+        </div>
+        <div className="loading-track" aria-hidden="true">
+          <span className="loading-rule" />
+        </div>
+        <p role="status" className="loading-label">
+          Loading ELC…
+        </p>
+      </div>
     </main>
   )
 }

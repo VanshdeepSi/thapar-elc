@@ -23,7 +23,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #a73c47;
+  background: #be1e2d;
 }
 .folio-heading {
   display: flex;
@@ -63,7 +63,7 @@
   padding-block: 8px;
 }
 .folio-inline:hover {
-  color: #a63845;
+  color: #be1e2d;
 }
 .folio-section-heading {
   display: flex;

@@ -1,25 +1,27 @@
 /* ==========================================================================
    INNER PAGES — HYUNDAI-INSPIRED EDITORIAL BAND POLISH
-   Warm stone masthead bands (#f0efe9), deep navy metric strips (#163354),
+   Warm stone masthead bands (#ede9e0), deep navy metric strips (#132b4c),
    crisp photography framing on /infrastructure, /projects, /people,
    /publications, /news, and /contact. Scoped strictly to public pages.
    ========================================================================== */
 
-/* Keep floating dock crisp and legible over dark photographic hero banners */
+/* Keep floating glass dock crisp and harmonious over #F6F4EF off-white canvas */
 .site-header {
-  background: rgba(255, 255, 255, 0.96) !important;
-  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.78) !important;
+  border-color: rgba(255, 255, 255, 0.92) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(165%);
+  backdrop-filter: blur(18px) saturate(165%);
 }
 
 /* Infrastructure Full-Bleed Editorial Layout */
 .infra-editorial-page {
-  --in-paper: #faf9f6;
-  --in-stone: #f0efe9;
-  --in-navy: #163354;
+  --in-paper: #f6f4ef;
+  --in-stone: #ede9e0;
+  --in-navy: #132b4c;
   --in-red: #be1e2d;
   --in-ink: #14171c;
   --in-muted: #52606c;
-  --in-rule: rgba(22, 51, 84, 0.14);
+  --in-rule: rgba(19, 43, 76, 0.14);
 
   width: 100%;
   max-width: 100%;
@@ -44,7 +46,7 @@
 
 .infra-band--navy {
   background: var(--in-navy);
-  color: #faf9f6;
+  color: #f6f4ef;
 }
 
 .infra-inner {
@@ -59,38 +61,40 @@
 
 .infra-hero {
   position: relative;
-  min-height: clamp(420px, 56svh, 540px);
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-  background: var(--in-navy);
-}
-
-.infra-hero img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 45%;
-}
-
-.infra-hero-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    105deg,
-    rgba(12, 24, 42, 0.88) 0%,
-    rgba(12, 24, 42, 0.62) 55%,
-    rgba(12, 24, 42, 0.25) 100%
-  );
+  background: var(--paper, #f6f4ef);
+  border-bottom: 1px solid var(--border, #e3dfd6);
 }
 
 .infra-hero-content {
-  position: relative;
-  z-index: 2;
-  padding-top: calc(var(--header-bottom, 94px) + 48px);
-  padding-bottom: clamp(40px, 5.5vw, 64px);
+  padding-top: calc(var(--header-bottom, 94px) + 40px);
+  padding-bottom: clamp(40px, 5vw, 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4.5vw, 60px);
+  align-items: center;
+}
+
+.infra-hero-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.infra-hero-media {
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--surface-tint, #ede9e0);
+  border: 1px solid var(--border, #e3dfd6);
+  box-shadow: var(--card-shadow, 0 2px 10px rgba(19, 43, 76, 0.04));
+}
+
+.infra-hero-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .infra-kicker {
@@ -120,22 +124,22 @@
 .infra-editorial-page .infra-hero h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(38px, 4.8vw, 64px);
+  font-size: clamp(36px, 4.2vw, 58px);
   font-weight: 500;
-  line-height: 1.05;
+  line-height: 1.06;
   letter-spacing: -0.025em;
-  color: #ffffff;
-  max-width: 18ch;
+  color: var(--in-navy);
+  max-width: 14ch;
   text-wrap: balance;
 }
 
 .infra-hero-lead {
-  margin: 18px 0 0;
-  max-width: 560px;
+  margin: 16px 0 0;
+  max-width: 48ch;
   font-family: var(--font-body);
-  font-size: clamp(15.5px, 1.2vw, 17.5px);
-  line-height: 1.65;
-  color: rgba(250, 249, 246, 0.88);
+  font-size: clamp(15.5px, 1.15vw, 17px);
+  line-height: 1.62;
+  color: var(--in-muted);
 }
 
 .infra-metrics-grid {
@@ -352,7 +356,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 10;
   background: var(--in-stone);
-  box-shadow: 0 24px 52px -28px rgba(22, 51, 84, 0.28);
+  box-shadow: 0 24px 52px -28px rgba(19, 43, 76, 0.28);
 }
 
 .infra-space-media img {
@@ -450,24 +454,25 @@
 .infra-btn--navy {
   background: var(--in-navy);
   border: 1.5px solid var(--in-navy);
-  color: #faf9f6;
+  color: #f6f4ef;
 }
 
 .infra-btn--navy:hover {
   background: var(--in-red);
   border-color: var(--in-red);
-  color: #faf9f6;
+  color: #f6f4ef;
 }
 
 /* ==========================================================================
-   FULL-BLEED PHOTOGRAPHIC MASTHEAD HEROES
-   Matches /about and /infrastructure across /projects, /people,
-   /publications, /news, and /contact. Flush edge-to-edge behind the
-   floating dock with a directional deep-navy scrim for high-contrast type.
+   UNIFIED LIGHT #F6F4EF OFF-WHITE MASTHEADS (ALL PUBLIC PAGES)
+   Floating glass navbar sits consistently over #F6F4EF everywhere.
+   Photos sit crisply framed beside editorial headlines with zero dark clash.
+   Deep navy (#132B4C) is reserved strictly for feature showcase bands.
    ========================================================================== */
 html,
 body {
   overflow-x: clip;
+  background: var(--paper, #f6f4ef);
 }
 
 .publications-editorial.centre-page,
@@ -476,11 +481,12 @@ body {
 .people-folio.folio-page,
 .contact-page {
   padding-top: 0 !important;
+  background: transparent;
 }
 
 .publications-editorial.centre-page::before,
 .news-editorial.centre-page::before {
-  background: transparent;
+  background: var(--paper, #f6f4ef);
 }
 
 .publications-editorial .section-masthead.section-masthead--photo,
@@ -494,13 +500,11 @@ body {
   margin-left: calc(50% - 50vw);
   margin-right: calc(50% - 50vw);
   margin-top: 0;
-  margin-bottom: clamp(40px, 5vw, 64px);
-  min-height: clamp(390px, 48svh, 490px);
-  display: flex;
-  align-items: flex-end;
-  overflow: hidden;
-  background: #163354;
+  margin-bottom: clamp(36px, 4.5vw, 56px);
+  display: block;
+  background: var(--paper, #f6f4ef);
   border: 0;
+  border-bottom: 1px solid var(--border, #e3dfd6);
   border-radius: 0;
   padding: 0;
   box-shadow: none;
@@ -512,35 +516,41 @@ body {
   display: none;
 }
 
+.masthead-photo-inner {
+  width: min(1240px, calc(100% - 80px));
+  margin-inline: auto;
+  padding-top: calc(var(--header-bottom, 94px) + 40px);
+  padding-bottom: clamp(36px, 4.5vw, 52px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4.5vw, 60px);
+  align-items: center;
+}
+
+.masthead-photo-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.masthead-photo-frame {
+  margin: 0;
+  border-radius: 10px;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background: var(--surface-tint, #ede9e0);
+  border: 1px solid var(--border, #e3dfd6);
+  box-shadow: var(--card-shadow, 0 2px 10px rgba(19, 43, 76, 0.04));
+}
+
 .masthead-photo-img {
-  position: absolute;
-  inset: 0;
+  position: static;
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center 45%;
   display: block;
-}
-
-.masthead-photo-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    102deg,
-    rgba(10, 22, 40, 0.9) 0%,
-    rgba(12, 26, 46, 0.72) 48%,
-    rgba(12, 26, 46, 0.34) 100%
-  );
-  z-index: 1;
-}
-
-.masthead-photo-inner {
-  position: relative;
-  z-index: 2;
-  width: min(1240px, calc(100% - 80px));
-  margin-inline: auto;
-  padding-top: calc(var(--header-bottom, 94px) + 44px);
-  padding-bottom: clamp(40px, 5vw, 60px);
 }
 
 .masthead-photo-kicker {
@@ -553,14 +563,14 @@ body {
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: #f4b8be;
+  color: var(--red, #be1e2d);
 }
 
 .masthead-photo-kicker::before {
   content: '';
   width: 18px;
   height: 2px;
-  background: #be1e2d;
+  background: var(--red, #be1e2d);
   flex-shrink: 0;
 }
 
@@ -570,40 +580,40 @@ body {
 .folio-page .section-masthead--photo h1 {
   margin: 0;
   font-family: var(--font-display);
-  font-size: clamp(38px, 4.6vw, 62px);
+  font-size: clamp(36px, 4.2vw, 56px);
   font-weight: 500;
-  line-height: 1.05;
+  line-height: 1.06;
   letter-spacing: -0.025em;
-  color: #ffffff !important;
-  max-width: 18ch;
+  color: var(--navy, #132b4c) !important;
+  max-width: 14ch;
   text-wrap: balance;
 }
 
 .section-masthead--photo h1 em,
 .contact-hero--photo h1 em {
-  color: #f6e7e9 !important;
+  color: var(--red, #be1e2d) !important;
   font-style: italic;
 }
 
 .section-masthead--photo .masthead-intro,
 .contact-hero--photo .contact-intro {
   margin: 16px 0 0;
-  max-width: 560px;
+  max-width: 48ch;
   font-family: var(--font-body);
-  font-size: clamp(15.5px, 1.18vw, 17.5px);
+  font-size: clamp(15.5px, 1.15vw, 17px);
   line-height: 1.62;
-  color: rgba(250, 249, 246, 0.9) !important;
+  color: var(--muted, #52606c) !important;
 }
 
 .masthead-photo-actions {
-  margin-top: 22px;
+  margin-top: 20px;
 }
 
 .section-masthead--photo .folio-inline {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: #ffffff !important;
+  color: var(--navy, #132b4c) !important;
   font-family: var(--font-note);
   font-size: 12px;
   font-weight: 600;
@@ -611,12 +621,14 @@ body {
   text-transform: uppercase;
   text-decoration: none;
   padding-bottom: 4px;
-  border-bottom: 1.5px solid #be1e2d;
-  transition: color 180ms ease, gap 180ms ease;
+  border-bottom: 1.5px solid var(--red, #be1e2d);
+  transition:
+    color 180ms ease,
+    gap 180ms ease;
 }
 
 .section-masthead--photo .folio-inline:hover {
-  color: #ffd7dc !important;
+  color: var(--red, #be1e2d) !important;
   gap: 12px;
 }
 
@@ -625,9 +637,98 @@ body {
   border-top: 0;
 }
 
+/* Balanced centered 2-column /signin card on #F6F4EF off-white canvas */
+main.auth-page.inner-page {
+  width: min(980px, calc(100% - 48px));
+  min-height: calc(100svh - 220px);
+  margin: calc(var(--header-bottom, 94px) + 40px) auto 72px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
+  align-items: stretch;
+  gap: 0;
+  background: var(--surface, #ffffff);
+  border: 1px solid var(--border, #e3dfd6);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: var(--card-shadow, 0 2px 10px rgba(19, 43, 76, 0.04));
+}
+
+main.auth-page .auth-brand {
+  margin: 0;
+  max-width: none;
+  padding: clamp(32px, 4.5vw, 48px);
+  border-radius: 0;
+  background: var(--navy, #132b4c);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+main.auth-page .auth-logo {
+  width: 148px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: #ffffff;
+  margin-bottom: 36px;
+}
+
+main.auth-page .auth-form-column {
+  padding: clamp(32px, 4.5vw, 48px);
+  border-left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface, #ffffff);
+}
+
+main.auth-page .auth-form-wrapper {
+  width: 100%;
+  max-width: 390px;
+}
+
+@media (max-width: 860px) {
+  .infra-hero-content,
+  .masthead-photo-inner {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  main.auth-page.inner-page {
+    grid-template-columns: 1fr;
+    min-height: auto;
+    margin-top: calc(var(--header-bottom, 84px) + 28px);
+    margin-bottom: 52px;
+  }
+
+  main.auth-page .auth-brand {
+    display: flex;
+    padding: 28px 28px 24px;
+  }
+
+  main.auth-page .auth-logo {
+    width: 124px;
+    margin-bottom: 20px;
+  }
+
+  main.auth-page .auth-brand h2 {
+    font-size: 26px;
+    margin-bottom: 10px;
+  }
+
+  main.auth-page .auth-brand > p {
+    font-size: 14.5px;
+    margin-bottom: 16px;
+  }
+
+  main.auth-page .auth-form-column {
+    padding: 28px 24px 32px;
+  }
+}
+
 .publications-editorial .archive-register {
-  background: #163354;
-  color: #faf9f6;
+  background: #132b4c;
+  color: #f6f4ef;
   border-radius: 6px;
   padding: 28px 32px;
   border: 0;
@@ -643,19 +744,19 @@ body {
 
 .publications-editorial .publication-item {
   background: #ffffff;
-  border: 1px solid rgba(22, 51, 84, 0.12);
-  border-radius: 6px;
+  border: 1px solid #e3dfd6;
+  border-radius: 10px;
   padding: 24px;
-  box-shadow: 0 16px 36px -24px rgba(22, 51, 84, 0.2);
+  box-shadow: 0 2px 10px rgba(19, 43, 76, 0.04);
 }
 
 .news-editorial .news-item {
   background: #ffffff;
-  border: 1px solid rgba(22, 51, 84, 0.1);
-  border-radius: 6px;
+  border: 1px solid #e3dfd6;
+  border-radius: 10px;
   padding: 24px;
   margin-bottom: 18px;
-  box-shadow: 0 14px 32px -24px rgba(22, 51, 84, 0.18);
+  box-shadow: 0 2px 10px rgba(19, 43, 76, 0.04);
 }
 
 .news-editorial .news-item img {
@@ -665,9 +766,9 @@ body {
 }
 
 .projects-folio .project-focus {
-  background: #163354;
+  background: #132b4c;
   border-radius: 8px;
-  color: #faf9f6;
+  color: #f6f4ef;
 }
 
 .people-folio .identity-grid {
@@ -711,16 +812,13 @@ body {
 
   .masthead-photo-inner {
     width: calc(100% - 32px);
-    padding-top: calc(var(--header-bottom, 86px) + 36px);
-    padding-bottom: 36px;
+    padding-top: calc(var(--header-bottom, 86px) + 32px);
+    padding-bottom: 32px;
   }
 
-  .publications-editorial .section-masthead.section-masthead--photo,
-  .news-editorial .section-masthead.section-masthead--photo,
-  .projects-folio .section-masthead.section-masthead--photo,
-  .people-folio .section-masthead.section-masthead--photo,
-  .contact-page .contact-hero.contact-hero--photo {
-    min-height: 360px;
+  .infra-hero-content {
+    padding-top: calc(var(--header-bottom, 86px) + 32px);
+    padding-bottom: 32px;
   }
 
   .infra-tablist {

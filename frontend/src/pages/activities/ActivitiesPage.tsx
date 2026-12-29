@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { activities, departments, type Activity } from '../../data/activities'
-import { getActivityPresentation } from '../../data/activityPresentation'
+import {
+  getActivityFallbackSvg,
+  getActivityPresentation,
+} from '../../data/activityPresentation'
 import ActivityDrawer from './components/ActivityDrawer'
 import ActivitySpine, { ACTIVITIES_SPINE_ITEMS } from './components/ActivitySpine'
 import RocketAscentCurve, { STAGES } from './components/RocketAscentCurve'
@@ -208,8 +211,14 @@ export default function ActivitiesPage() {
             alt={photo.alt}
             width={photo.width}
             height={photo.height}
-            loading="lazy"
+            loading="eager"
             decoding="async"
+            onError={(event) => {
+              const img = event.currentTarget
+              if (img.dataset.fallbackApplied) return
+              img.dataset.fallbackApplied = '1'
+              img.src = getActivityFallbackSvg(activity.department, activity.semester)
+            }}
           />
           {showSemBadge && (
             <span className="act-sem-badge activity-spec-sem-tag">Sem {activity.semester}</span>
@@ -221,11 +230,13 @@ export default function ActivitiesPage() {
           <h3 id={`title-${activity.slug}`} className="act-card-title">
             <Link to={`/activities/${activity.slug}${suffix}`}>{activity.title}</Link>
           </h3>
-          <p className="act-card-summary">{conciseSummary(activity.summary)}</p>
+          <p className="act-card-summary">{conciseSummary(activity.summary, 14)}</p>
           {topTools.length > 0 && (
-            <p className="act-card-tools" aria-label="Primary tools">
-              {topTools.join(' · ')}
-            </p>
+            <ul className="act-card-tags" aria-label="Primary tools">
+              {topTools.map((tool) => (
+                <li key={tool}>{tool}</li>
+              ))}
+            </ul>
           )}
           <div className="act-card-footer">
             <span className="act-card-lead">
@@ -237,7 +248,7 @@ export default function ActivitiesPage() {
               aria-label={`Preview ${activity.title}`}
               onClick={(event) => openDrawer(activity, event.currentTarget)}
             >
-              Preview +
+              Preview →
             </button>
           </div>
         </div>

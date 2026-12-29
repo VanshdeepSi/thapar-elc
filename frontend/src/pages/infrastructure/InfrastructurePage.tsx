@@ -104,21 +104,26 @@ export default function InfrastructurePage() {
 
   return (
     <main id="page-content" className="infra-editorial-page inner-page" tabIndex={-1}>
-      {/* FULL-BLEED STUDIO HERO */}
+      {/* LIGHT OFF-WHITE EDITORIAL MASTHEAD */}
       <section className="infra-hero" aria-label="Infrastructure overview">
-        <img
-          src="/images/gen-infra-hero.jpg"
-          alt="Precision articulated robotic arm machining a large steel gear assembly inside a glass-walled engineering fabrication cell"
-          style={{ objectPosition: 'center 38%' }}
-        />
-        <div className="infra-hero-scrim" aria-hidden="true" />
         <div className="infra-inner infra-hero-content">
-          <p className="infra-kicker infra-kicker--light">Infrastructure</p>
-          <h1>Room to think. Tools to make.</h1>
-          <p className="infra-hero-lead">
-            Shared activity spaces and three dedicated makerspaces carry every build from early
-            sketch to tested hardware.
-          </p>
+          <div className="infra-hero-copy">
+            <p className="infra-kicker">Infrastructure</p>
+            <h1>Room to think. Tools to make.</h1>
+            <p className="infra-hero-lead">
+              Shared activity spaces and three dedicated makerspaces carry every build from early
+              sketch to tested hardware.
+            </p>
+          </div>
+          <figure className="infra-hero-media">
+            <img
+              src="/images/gen-infra-hero.jpg"
+              alt="Precision articulated robotic arm machining a large steel gear assembly inside a glass-walled engineering fabrication cell"
+              loading="eager"
+              decoding="async"
+              style={{ objectPosition: 'center 38%' }}
+            />
+          </figure>
         </div>
       </section>
 

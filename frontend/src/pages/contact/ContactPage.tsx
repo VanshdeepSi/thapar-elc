@@ -248,20 +248,25 @@ export default function ContactPage() {
   return (
     <main id="page-content" className="contact-page" tabIndex={-1}>
       <header className="contact-hero contact-hero--photo contact-rise">
-        <img
-          src="/images/hero-contact.jpg"
-          alt="Thapar Institute campus building facade surrounded by trees and courtyard walkway"
-          className="masthead-photo-img"
-          style={{ objectPosition: 'center 48%' }}
-        />
-        <div className="masthead-photo-scrim" aria-hidden="true" />
         <div className="masthead-photo-inner">
-          <p className="masthead-photo-kicker">Contact</p>
-          <h1 className="font-display">Start a conversation.</h1>
-          <p className="contact-intro font-body">
-            Have a question about learning at ELC, a project idea or a potential collaboration? Send
-            an enquiry below, or find us on campus.
-          </p>
+          <div className="masthead-photo-copy">
+            <p className="masthead-photo-kicker">Contact</p>
+            <h1 className="font-display">Start a conversation.</h1>
+            <p className="contact-intro font-body">
+              Have a question about learning at ELC, a project idea or a potential collaboration?
+              Send an enquiry below, or find us on campus.
+            </p>
+          </div>
+          <figure className="masthead-photo-frame">
+            <img
+              src="/images/hero-contact.jpg"
+              alt="Thapar Institute campus building facade surrounded by trees and courtyard walkway"
+              className="masthead-photo-img"
+              loading="eager"
+              decoding="async"
+              style={{ objectPosition: 'center 48%' }}
+            />
+          </figure>
         </div>
       </header>
 

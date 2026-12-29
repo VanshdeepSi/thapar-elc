@@ -1,17 +1,17 @@
 /* ==========================================================================
    ACTIVITIES PAGE — VISUAL CARD GRID & CLEAN FILTER BAR
-   Warm stone hero band (#f0efe9), paper canvas (#faf9f6), navy (#163354),
+   Warm stone hero band (#ede9e0), paper canvas (#f6f4ef), navy (#132b4c),
    red (#be1e2d). Zero tag clutter, domain-matched photography, slide drawer.
    ========================================================================== */
 
 .activities-page.activity-directory {
-  --act-paper: #faf9f6;
-  --act-stone: #f0efe9;
-  --act-navy: #163354;
+  --act-paper: #f6f4ef;
+  --act-stone: #ede9e0;
+  --act-navy: #132b4c;
   --act-red: #be1e2d;
   --act-ink: #14171c;
   --act-muted: #52606c;
-  --act-rule: rgba(22, 51, 84, 0.14);
+  --act-rule: rgba(19, 43, 76, 0.14);
 
   width: 100%;
   max-width: 100%;
@@ -39,11 +39,11 @@
   margin-inline: auto;
 }
 
-/* WARM STONE HEADER & TOOLBAR BAND */
+/* WARM OFF-WHITE HEADER & TOOLBAR BAND */
 .act-hero-band {
-  background: var(--act-stone);
-  padding-top: calc(var(--header-bottom, 94px) + 44px);
-  padding-bottom: 36px;
+  background: var(--act-paper);
+  padding-top: calc(var(--header-bottom, 94px) + 40px);
+  padding-bottom: 32px;
   border-bottom: 1px solid var(--act-rule);
 }
 
@@ -116,7 +116,7 @@
   width: 100%;
   min-height: 42px;
   padding: 8px 14px;
-  border: 1px solid rgba(22, 51, 84, 0.22);
+  border: 1px solid rgba(19, 43, 76, 0.22);
   border-radius: 4px;
   background: var(--act-paper);
   color: var(--act-ink);
@@ -135,7 +135,7 @@
 .act-dropdown-btn {
   min-height: 42px;
   padding: 8px 14px;
-  border: 1px solid rgba(22, 51, 84, 0.22);
+  border: 1px solid rgba(19, 43, 76, 0.22);
   border-radius: 4px;
   background: var(--act-paper);
   color: var(--act-navy);
@@ -164,7 +164,7 @@
   background: #ffffff;
   border: 1px solid var(--act-rule);
   border-radius: 5px;
-  box-shadow: 0 18px 40px -16px rgba(22, 51, 84, 0.26);
+  box-shadow: 0 18px 40px -16px rgba(19, 43, 76, 0.26);
   padding: 6px;
   display: flex;
   flex-direction: column;
@@ -193,7 +193,7 @@
 .act-sem-select-wrap select {
   min-height: 42px;
   padding: 8px 12px;
-  border: 1px solid rgba(22, 51, 84, 0.22);
+  border: 1px solid rgba(19, 43, 76, 0.22);
   border-radius: 4px;
   background: var(--act-paper);
   color: var(--act-navy);
@@ -206,7 +206,7 @@
 .act-group-toggle {
   display: inline-flex;
   width: fit-content;
-  border: 1px solid rgba(22, 51, 84, 0.2);
+  border: 1px solid rgba(19, 43, 76, 0.2);
   border-radius: 4px;
   overflow: hidden;
 }
@@ -250,7 +250,7 @@
 
 .act-sem-tab {
   appearance: none;
-  border: 1px solid rgba(22, 51, 84, 0.18);
+  border: 1px solid rgba(19, 43, 76, 0.18);
   background: transparent;
   color: var(--act-navy);
   padding: 6px 12px;
@@ -366,9 +366,10 @@
   display: flex;
   flex-direction: column;
   background: #ffffff;
-  border: 1px solid rgba(22, 51, 84, 0.12);
-  border-radius: 6px;
+  border: 1px solid #e3dfd6;
+  border-radius: 8px;
   overflow: hidden;
+  box-shadow: 0 2px 10px rgba(19, 43, 76, 0.04);
   transition:
     transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 240ms ease,
@@ -377,8 +378,8 @@
 
 .activity-visual-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(22, 51, 84, 0.28);
-  box-shadow: 0 20px 40px -24px rgba(22, 51, 84, 0.26);
+  border-color: rgba(19, 43, 76, 0.3);
+  box-shadow: 0 18px 36px -22px rgba(19, 43, 76, 0.22);
 }
 
 .activity-visual-card.is-list {
@@ -416,7 +417,7 @@
   left: 10px;
   padding: 4px 9px;
   border-radius: 3px;
-  background: rgba(22, 51, 84, 0.9);
+  background: rgba(19, 43, 76, 0.9);
   color: #ffffff;
   font-family: var(--font-note);
   font-size: 10.5px;
@@ -472,10 +473,23 @@
   overflow: hidden;
 }
 
-.act-card-tools {
-  margin: 2px 0 0;
+.act-card-tags {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.act-card-tags li {
+  padding: 3px 8px;
+  border-radius: 3px;
+  background: var(--act-paper);
+  border: 1px solid #e3dfd6;
   font-family: var(--font-note);
-  font-size: 11.5px;
+  font-size: 10.5px;
+  font-weight: 500;
   color: var(--act-navy);
 }
 
@@ -546,7 +560,7 @@
 
 .curriculum-matrix-table thead th {
   background: var(--act-navy);
-  color: #faf9f6;
+  color: #f6f4ef;
   font-family: var(--font-note);
   font-size: 11.5px;
   font-weight: 600;
@@ -557,7 +571,7 @@
 .matrix-cell-btn {
   min-width: 36px;
   height: 36px;
-  border: 1px solid rgba(22, 51, 84, 0.22);
+  border: 1px solid rgba(19, 43, 76, 0.22);
   background: var(--act-stone);
   border-radius: 4px;
   color: var(--act-navy);
@@ -678,7 +692,7 @@
 
 .drawer-nav-btn {
   padding: 6px 10px;
-  border: 1px solid rgba(22, 51, 84, 0.22);
+  border: 1px solid rgba(19, 43, 76, 0.22);
   border-radius: 4px;
   background: var(--act-paper);
   color: var(--act-navy);
@@ -695,7 +709,7 @@
 .drawer-close-btn {
   width: 34px;
   height: 34px;
-  border: 1px solid rgba(22, 51, 84, 0.22);
+  border: 1px solid rgba(19, 43, 76, 0.22);
   border-radius: 4px;
   background: var(--act-paper);
   color: var(--act-ink);
@@ -898,8 +912,8 @@
   width: 100%;
   background: rgba(250, 249, 246, 0.96);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid #163354;
-  box-shadow: 0 8px 24px -18px rgba(22, 51, 84, 0.2);
+  border-bottom: 1px solid #132b4c;
+  box-shadow: 0 8px 24px -18px rgba(19, 43, 76, 0.2);
 }
 
 .telemetry-ribbon {
@@ -1021,12 +1035,12 @@
   gap: 6px;
   padding: 5px 11px;
   border-radius: 4px;
-  background: #f0efe9;
-  border: 1px solid #dcdad3;
+  background: #ede9e0;
+  border: 1px solid #e3dfd6;
   font-size: 11px;
   font-family: var(--font-note);
   font-weight: 600;
-  color: var(--act-navy, #163354);
+  color: var(--act-navy, #132b4c);
   white-space: nowrap;
   letter-spacing: 0.04em;
 }
@@ -1075,7 +1089,7 @@
   left: 0;
   width: 1.5px;
   height: 100%;
-  background-color: var(--act-navy, #163354);
+  background-color: var(--act-navy, #132b4c);
   transform-origin: top center;
   transform: scaleY(0);
   will-change: transform;
@@ -1131,7 +1145,7 @@
 }
 
 .spine-tick-item:focus-visible {
-  outline: 2px solid var(--act-navy, #163354);
+  outline: 2px solid var(--act-navy, #132b4c);
   outline-offset: 2px;
   border-radius: 50%;
 }
@@ -1171,7 +1185,7 @@
 
 .spine-tick-item:hover .spine-tick-point,
 .spine-tick-item.is-active .spine-tick-point {
-  background: var(--act-navy, #163354);
+  background: var(--act-navy, #132b4c);
   transform: scale(1.25);
 }
 
@@ -1183,7 +1197,7 @@
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.04em;
-  color: #163354;
+  color: #132b4c;
   white-space: nowrap;
   opacity: 0;
   pointer-events: none;
@@ -1193,8 +1207,8 @@
   background: rgba(250, 249, 246, 0.98);
   padding: 5px 10px;
   border-radius: 4px;
-  border: 1px solid rgba(22, 51, 84, 0.18);
-  box-shadow: 0 8px 20px -10px rgba(22, 51, 84, 0.25);
+  border: 1px solid rgba(19, 43, 76, 0.18);
+  box-shadow: 0 8px 20px -10px rgba(19, 43, 76, 0.25);
   z-index: 60;
 }
 
@@ -1305,7 +1319,7 @@
     white-space: nowrap;
   }
   .telemetry-mobile-stages .is-reached {
-    color: #163354;
+    color: #132b4c;
     font-weight: 700;
   }
 }

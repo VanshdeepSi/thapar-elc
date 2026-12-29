@@ -68,24 +68,86 @@ export default function LearningSection() {
   }, [])
 
   const area = learningAreas[activeArea] || learningAreas[0]
-  const visual = domainImages[activeArea] || domainImages[0]
+  const totalAreas = learningAreas.length
   const currentStep = learningJourney[activeStep] || learningJourney[0]
+
+  const stepArea = (delta: number) => {
+    setActiveArea((prev) => (prev + delta + totalAreas) % totalAreas)
+  }
 
   return (
     <div className="home-learning-block">
-      <div>
-        <p className="home-kicker">Core curricular domains</p>
-        <h2 id="learning-heading" className="home-band-title">
-          Learning at ELC
-        </h2>
-        <p className="home-band-lead">
-          Explore the disciplines, tools, and simple four-step cycle behind every studio build.
-        </p>
+      <div className="home-learning-header">
+        <div>
+          <p className="home-kicker">Core curricular domains</p>
+          <h2 id="learning-heading" className="home-band-title">
+            Learning at ELC
+          </h2>
+          <p className="home-band-lead">
+            Four tracks pairing workshop hardware with real engineering tools.
+          </p>
+        </div>
+        <span className="home-learning-counter" aria-hidden="true">
+          0{activeArea + 1} / 0{totalAreas}
+        </span>
       </div>
 
-      {/* VISUAL 4-DOMAIN INTERACTIVE SPLIT */}
-      <div className="home-domains-grid" style={{ marginTop: '36px' }}>
-        <div className="home-domains-tabs" role="tablist" aria-label="Curricular Disciplines">
+      {/* CLEAN VISUAL SHOWCASE STAGE + LEFT/RIGHT ARROWS + 4 HORIZONTAL TABS */}
+      <div className="home-domain-showcase">
+        <div
+          id={`discipline-panel-${activeArea}`}
+          role="tabpanel"
+          aria-labelledby={`discipline-tab-${activeArea}`}
+          className="discipline-detail-panel home-domain-card"
+        >
+          <div className="home-domain-media">
+            {domainImages.map((img, idx) => (
+              <img
+                key={img.src}
+                src={img.src}
+                alt={img.alt}
+                loading="eager"
+                decoding="async"
+                aria-hidden={activeArea !== idx}
+                className={`home-domain-slide ${activeArea === idx ? 'is-active' : ''}`}
+              />
+            ))}
+
+            <button
+              type="button"
+              className="home-domain-arrow is-prev"
+              aria-label="Previous discipline"
+              onClick={() => stepArea(-1)}
+            >
+              <span aria-hidden="true">←</span>
+            </button>
+            <button
+              type="button"
+              className="home-domain-arrow is-next"
+              aria-label="Next discipline"
+              onClick={() => stepArea(1)}
+            >
+              <span aria-hidden="true">→</span>
+            </button>
+          </div>
+
+          <div className="home-domain-caption">
+            <div className="home-domain-caption-main">
+              <h3>{area.title}</h3>
+              <p>{area.concise}</p>
+            </div>
+            <div className="home-domain-tools">
+              <span className="tools-box-label">TOOLS &amp; EXPOSURE:</span>
+              <ul className="home-domain-tool-list" aria-label="Tools used in this domain">
+                {area.toolList.map((tool) => (
+                  <li key={tool}>{tool}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="home-domains-tabbar" role="tablist" aria-label="Curricular Disciplines">
           {learningAreas.map((item, idx) => {
             const isActive = activeArea === idx
             return (
@@ -96,18 +158,18 @@ export default function LearningSection() {
                 id={`discipline-tab-${idx}`}
                 aria-selected={isActive}
                 aria-controls={`discipline-panel-${idx}`}
-                className={`home-domain-tab ${isActive ? 'is-active' : ''}`}
+                className={`home-domain-tab-item ${isActive ? 'is-active' : ''}`}
                 tabIndex={isActive ? 0 : -1}
                 onKeyDown={(event) => {
                   const next =
-                    event.key === 'ArrowDown' || event.key === 'ArrowRight'
-                      ? (idx + 1) % learningAreas.length
-                      : event.key === 'ArrowUp' || event.key === 'ArrowLeft'
-                        ? (idx + learningAreas.length - 1) % learningAreas.length
+                    event.key === 'ArrowRight' || event.key === 'ArrowDown'
+                      ? (idx + 1) % totalAreas
+                      : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+                        ? (idx + totalAreas - 1) % totalAreas
                         : event.key === 'Home'
                           ? 0
                           : event.key === 'End'
-                            ? learningAreas.length - 1
+                            ? totalAreas - 1
                             : null
                   if (next !== null) {
                     event.preventDefault()
@@ -118,38 +180,10 @@ export default function LearningSection() {
                 onClick={() => setActiveArea(idx)}
               >
                 <span className="tab-index">0{idx + 1}</span>
-                <span>
-                  <span className="tab-title">{item.title}</span>
-                  <span className="tab-desc">{item.description}</span>
-                </span>
+                <span className="tab-title">{item.shortLabel}</span>
               </button>
             )
           })}
-        </div>
-
-        <div
-          id={`discipline-panel-${activeArea}`}
-          role="tabpanel"
-          aria-labelledby={`discipline-tab-${activeArea}`}
-          className="discipline-detail-panel home-domain-stage"
-        >
-          <div className="home-domain-photo">
-            <img src={visual.src} alt={visual.alt} loading="lazy" />
-          </div>
-          <div className="home-domain-body">
-            <h3>{area.title}</h3>
-            <p>{area.detail}</p>
-            <div className="home-domain-tools">
-              <span className="tools-box-label">TOOLS &amp; EXPOSURE:</span>
-              <p className="tools-box-value">
-                {area.tools
-                  .split(/,\s*|\.\s*/)
-                  .map((t) => t.trim())
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </div>
-          </div>
         </div>
       </div>
 
